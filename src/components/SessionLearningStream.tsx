@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -79,8 +79,9 @@ export function SessionLearningStream({
   onClearCompletedSummary,
   onStartFocusTimer,
 }: SessionLearningStreamProps) {
-  const { mentorMode } = useMentor();
+  const { mentorMode, recordFocusTrendEvent } = useMentor();
   const { playCorrectAnswerSound } = useSound();
+  const itemShownAtRef = useRef<number>(Date.now());
 
   const [scope, setScope] = useState<'all' | 'domain'>('all');
   const [sequenceIndex, setSequenceIndex] = useState(0);
@@ -105,6 +106,10 @@ export function SessionLearningStream({
     [scope, activeDomain, seenSet, sequenceIndex]
   );
 
+  useEffect(() => {
+    itemShownAtRef.current = Date.now();
+  }, [currentItem.id]);
+
   const activePresetId = focusSnapshot?.presetId ?? 'classic';
   const focusMinutes = FOCUS_PRESETS[activePresetId].focusMinutes;
   const targetLearnings = getTargetLearningsForMinutes(focusMinutes);
@@ -121,6 +126,17 @@ export function SessionLearningStream({
     if (isAnswered) return;
     setSelectedOption(idx);
     const ok = idx === currentItem.correctIndex;
+    const elapsedSeconds = Math.max(
+      1,
+      Math.round((Date.now() - itemShownAtRef.current) / 1000)
+    );
+    recordFocusTrendEvent({
+      domain: currentItem.domain,
+      source: 'stream',
+      label: currentItem.topic,
+      isCorrect: ok,
+      responseSeconds: elapsedSeconds,
+    });
     if (ok) {
       playCorrectAnswerSound();
     }

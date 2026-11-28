@@ -121,11 +121,60 @@ export const communityChallengeMembers = pgTable(
   ]
 );
 
-export const usersRelations = relations(users, ({ many }) => ({
+export const studyBuddyProfiles = pgTable('study_buddy_profiles', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id')
+    .references(() => users.id, { onDelete: 'cascade' })
+    .notNull()
+    .unique(),
+  focusDomain: text('focus_domain').notNull(), // 'math' | 'mental' | 'science' | 'social'
+  goalFocus: text('goal_focus').notNull(), // 'accuracy' | 'speed' | 'consistency' | 'olympiad'
+  studyWindow: text('study_window').notNull(), // 'morning' | 'afternoon' | 'evening' | 'weekend'
+  weeklyTarget: integer('weekly_target').notNull().default(40),
+  studyNote: text('study_note').notNull().default(''),
+  isLooking: boolean('is_looking').notNull().default(true),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const studyBuddyPairings = pgTable('study_buddy_pairings', {
+  id: serial('id').primaryKey(),
+  requesterUserId: integer('requester_user_id')
+    .references(() => users.id, { onDelete: 'cascade' })
+    .notNull(),
+  partnerUserId: integer('partner_user_id')
+    .references(() => users.id, { onDelete: 'cascade' })
+    .notNull(),
+  focusDomain: text('focus_domain').notNull(),
+  goalFocus: text('goal_focus').notNull(),
+  studyWindow: text('study_window').notNull(),
+  sessionTitle: text('session_title').notNull(),
+  sharedTargetQuestions: integer('shared_target_questions').notNull().default(30),
+  status: text('status').notNull().default('paired'), // 'paired' | 'ended'
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const studyBuddyCheckins = pgTable('study_buddy_checkins', {
+  id: serial('id').primaryKey(),
+  pairingId: integer('pairing_id')
+    .references(() => studyBuddyPairings.id, { onDelete: 'cascade' })
+    .notNull(),
+  userId: integer('user_id')
+    .references(() => users.id, { onDelete: 'cascade' })
+    .notNull(),
+  message: text('message').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const usersRelations = relations(users, ({ one, many }) => ({
   sessions: many(assessmentSessions),
   attempts: many(questionAttempts),
   topicMastery: many(topicMastery),
   challengeMemberships: many(communityChallengeMembers),
+  studyBuddyProfile: one(studyBuddyProfiles, {
+    fields: [users.id],
+    references: [studyBuddyProfiles.userId],
+  }),
+  studyBuddyCheckins: many(studyBuddyCheckins),
 }));
 
 export const assessmentSessionsRelations = relations(assessmentSessions, ({ one, many }) => ({
@@ -175,4 +224,34 @@ export const communityChallengeMembersRelations = relations(
     }),
   })
 );
+
+export const studyBuddyProfilesRelations = relations(studyBuddyProfiles, ({ one }) => ({
+  user: one(users, {
+    fields: [studyBuddyProfiles.userId],
+    references: [users.id],
+  }),
+}));
+
+export const studyBuddyPairingsRelations = relations(studyBuddyPairings, ({ one, many }) => ({
+  requester: one(users, {
+    fields: [studyBuddyPairings.requesterUserId],
+    references: [users.id],
+  }),
+  partner: one(users, {
+    fields: [studyBuddyPairings.partnerUserId],
+    references: [users.id],
+  }),
+  checkins: many(studyBuddyCheckins),
+}));
+
+export const studyBuddyCheckinsRelations = relations(studyBuddyCheckins, ({ one }) => ({
+  pairing: one(studyBuddyPairings, {
+    fields: [studyBuddyCheckins.pairingId],
+    references: [studyBuddyPairings.id],
+  }),
+  user: one(users, {
+    fields: [studyBuddyCheckins.userId],
+    references: [users.id],
+  }),
+}));
 

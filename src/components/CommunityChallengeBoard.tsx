@@ -28,6 +28,7 @@ import {
   loadGuestJoinedSlugs,
   saveGuestJoinedSlugs,
 } from '../utils/communityChallenges';
+import { StudyBuddySection } from './StudyBuddySection';
 
 interface CommunityChallengeBoardProps {
   progress: StudentProgress;
@@ -639,6 +640,9 @@ export function CommunityChallengeBoard({
           )}
         </div>
       )}
+
+      {/* Study Buddy Goal-Matched Pairing System */}
+      <StudyBuddySection progress={progress} onStartDomainTest={onStartDomainTest} />
     </section>
   );
 }

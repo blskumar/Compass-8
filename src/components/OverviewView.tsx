@@ -8,6 +8,7 @@ import { evaluateBadges } from '../utils/badges';
 import { ConceptFocusRequest, ConceptLibrary } from './ConceptLibrary';
 import { CommunityChallengeBoard } from './CommunityChallengeBoard';
 import { DailyGoalModule } from './DailyGoalModule';
+import { DailyWisdomWidget } from './DailyWisdomWidget';
 import { DidYouKnowCard } from './DidYouKnowCard';
 import { DraftingRule, Reveal } from './Reveal';
 import { SpacedRepetitionModule } from './SpacedRepetitionModule';
@@ -224,6 +225,11 @@ export function OverviewView({
         </div>
         <DraftingRule />
       </section>
+
+      {/* Daily Wisdom — 24-Hour Rotating Learning & Growth Quote */}
+      <Reveal yOffset={14}>
+        <DailyWisdomWidget />
+      </Reveal>
 
       {/* Daily Question Target & Progress Tracker */}
       <Reveal yOffset={14}>

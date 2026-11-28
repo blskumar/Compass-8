@@ -18,10 +18,29 @@ import {
   postgresCommunityRepository,
 } from '../db/communityRepository.ts';
 import {
+  postgresStudyBuddyRepository,
+  StudyBuddyRepository,
+} from '../db/studyBuddyRepository.ts';
+import {
   ChallengeKind,
   CreateChallengeInput,
   getCurrentMonthKey,
 } from '../utils/communityChallenges.ts';
+import type {
+  StudyBuddyGoalProfile,
+  StudyGoalFocus,
+  StudyWindow,
+} from '../utils/studyBuddies.ts';
+import type {
+  ActiveLabQuestionContext,
+  StudyPartnerChatTurn,
+  StudyPartnerRequestPayload,
+} from '../utils/studyPartner.ts';
+import {
+  generateStudyPartnerReply,
+  StudyPartnerHttpError,
+  StudyPartnerResponder,
+} from './studyPartnerAi.ts';
 
 const VALID_DOMAINS = new Set<DomainId>(['math', 'mental', 'science', 'social']);
 const VALID_CHALLENGE_KINDS = new Set<ChallengeKind>(['collaborative', 'leaderboard']);
@@ -34,6 +53,8 @@ const VALID_AXES = new Set<SkillAxis>([
   'scientificInquiry',
   'socialData',
 ]);
+const VALID_GOAL_FOCUSES = new Set<StudyGoalFocus>(['accuracy', 'speed', 'consistency', 'olympiad']);
+const VALID_STUDY_WINDOWS = new Set<StudyWindow>(['morning', 'afternoon', 'evening', 'weekend']);
 
 function validateSessionBody(body: unknown): { data?: PersistSessionInput; error?: string } {
   if (!body || typeof body !== 'object') {
@@ -181,10 +202,134 @@ function validateCreateChallengeBody(body: unknown): {
   };
 }
 
+function validateStudyPartnerBody(body: unknown): {
+  data?: StudyPartnerRequestPayload;
+  error?: string;
+} {
+  if (!body || typeof body !== 'object') {
+    return { error: 'Request body must be a JSON object.' };
+  }
+  const raw = body as Record<string, unknown>;
+  const message = typeof raw.message === 'string' ? raw.message.trim() : '';
+  if (!message || message.length > 600) {
+    return { error: 'Question message must be between 1 and 600 characters.' };
+  }
+
+  const mentorMode = Boolean(raw.mentorMode);
+
+  const history: StudyPartnerChatTurn[] = [];
+  if (raw.history !== undefined) {
+    if (!Array.isArray(raw.history) || raw.history.length > 16) {
+      return { error: 'Conversation history must be an array of at most 16 messages.' };
+    }
+    for (const item of raw.history) {
+      if (!item || typeof item !== 'object') {
+        return { error: 'Invalid history entry.' };
+      }
+      const turn = item as Record<string, unknown>;
+      if (turn.role !== 'user' && turn.role !== 'assistant') {
+        return { error: 'History role must be user or assistant.' };
+      }
+      if (typeof turn.text !== 'string' || !turn.text.trim()) {
+        return { error: 'History entry text must be a non-empty string.' };
+      }
+      history.push({
+        role: turn.role,
+        text: turn.text.trim().slice(0, 1200),
+      });
+    }
+  }
+
+  let questionContext: ActiveLabQuestionContext | null = null;
+  if (raw.questionContext && typeof raw.questionContext === 'object') {
+    const qc = raw.questionContext as Record<string, unknown>;
+    const domain =
+      typeof qc.domain === 'string' && VALID_DOMAINS.has(qc.domain as DomainId)
+        ? (qc.domain as DomainId)
+        : 'math';
+    const tier = qc.tier === 'challenge' ? 'challenge' : 'core';
+    const attemptStatus =
+      qc.attemptStatus === 'correct' || qc.attemptStatus === 'wrong'
+        ? qc.attemptStatus
+        : 'idle';
+
+    questionContext = {
+      domain,
+      moduleId: typeof qc.moduleId === 'string' ? qc.moduleId.slice(0, 60) : 'skill-lab',
+      moduleLabel: typeof qc.moduleLabel === 'string' ? qc.moduleLabel.slice(0, 80) : 'Skill Lab',
+      contextKey: typeof qc.contextKey === 'string' ? qc.contextKey.slice(0, 100) : '',
+      title: typeof qc.title === 'string' ? qc.title.slice(0, 120) : 'Skill Lab Check',
+      prompt: typeof qc.prompt === 'string' ? qc.prompt.slice(0, 500) : '',
+      unitLabel: typeof qc.unitLabel === 'string' ? qc.unitLabel.slice(0, 24) : '',
+      tier,
+      attemptStatus,
+      studentGuess: typeof qc.studentGuess === 'string' ? qc.studentGuess.slice(0, 40) : '',
+      hint: typeof qc.hint === 'string' ? qc.hint.slice(0, 300) : '',
+      reasoningSteps: Array.isArray(qc.reasoningSteps)
+        ? qc.reasoningSteps
+            .filter((s): s is string => typeof s === 'string')
+            .slice(0, 5)
+            .map((s) => s.slice(0, 300))
+        : [],
+    };
+  }
+
+  return {
+    data: {
+      message,
+      history,
+      mentorMode,
+      questionContext,
+    },
+  };
+}
+
+function validateBuddyGoalBody(body: unknown): {
+  data?: StudyBuddyGoalProfile;
+  error?: string;
+} {
+  if (!body || typeof body !== 'object') {
+    return { error: 'Request body must be a JSON object.' };
+  }
+  const raw = body as Record<string, unknown>;
+  if (typeof raw.focusDomain !== 'string' || !VALID_DOMAINS.has(raw.focusDomain as DomainId)) {
+    return { error: 'Invalid focusDomain value.' };
+  }
+  if (typeof raw.goalFocus !== 'string' || !VALID_GOAL_FOCUSES.has(raw.goalFocus as StudyGoalFocus)) {
+    return { error: 'Invalid goalFocus value.' };
+  }
+  if (typeof raw.studyWindow !== 'string' || !VALID_STUDY_WINDOWS.has(raw.studyWindow as StudyWindow)) {
+    return { error: 'Invalid studyWindow value.' };
+  }
+  if (
+    typeof raw.weeklyTarget !== 'number' ||
+    !Number.isInteger(raw.weeklyTarget) ||
+    raw.weeklyTarget < 10 ||
+    raw.weeklyTarget > 300
+  ) {
+    return { error: 'weeklyTarget must be a whole number between 10 and 300.' };
+  }
+  const studyNote = typeof raw.studyNote === 'string' ? raw.studyNote.trim().slice(0, 160) : '';
+  const isLooking = typeof raw.isLooking === 'boolean' ? raw.isLooking : true;
+
+  return {
+    data: {
+      focusDomain: raw.focusDomain as DomainId,
+      goalFocus: raw.goalFocus as StudyGoalFocus,
+      studyWindow: raw.studyWindow as StudyWindow,
+      weeklyTarget: raw.weeklyTarget,
+      studyNote,
+      isLooking,
+    },
+  };
+}
+
 export interface ApiAppDependencies {
   verifyToken?: TokenVerifier;
   repo?: ProgressRepository;
   communityRepo?: CommunityRepository;
+  studyBuddyRepo?: StudyBuddyRepository;
+  studyPartnerResponder?: StudyPartnerResponder;
 }
 
 export function createApiRouter(deps: ApiAppDependencies = {}) {
@@ -193,6 +338,8 @@ export function createApiRouter(deps: ApiAppDependencies = {}) {
   const requireAuth = createRequireAuth(verifyToken);
   const repo = deps.repo ?? postgresProgressRepository;
   const communityRepo = deps.communityRepo ?? postgresCommunityRepository;
+  const studyBuddyRepo = deps.studyBuddyRepo ?? postgresStudyBuddyRepository;
+  const studyPartnerResponder = deps.studyPartnerResponder ?? generateStudyPartnerReply;
 
   // Public health endpoint (no DB probe on startup/healthcheck)
   router.get('/health', (_req, res) => {
@@ -383,6 +530,175 @@ export function createApiRouter(deps: ApiAppDependencies = {}) {
       }
       console.error('Failed to leave community challenge:', error);
       return res.status(500).json({ error: 'Failed to leave community challenge.' });
+    }
+  });
+
+  // Study Buddy board (public opted-in match preview or personalized matches when signed in)
+  router.get('/community/buddies', async (req, res) => {
+    let viewerUid: string | null = null;
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const token = authHeader.slice('Bearer '.length).trim();
+      if (token) {
+        try {
+          const verified = await verifyToken(token);
+          viewerUid = verified.uid;
+        } catch {
+          // Proceed as public viewer if token is invalid/expired
+        }
+      }
+    }
+
+    try {
+      const board = await studyBuddyRepo.getBuddyBoard(viewerUid);
+      return res.json(board);
+    } catch (error) {
+      console.error('Failed to load study buddy board:', error);
+      return res.status(500).json({ error: 'Failed to load study buddy matches.' });
+    }
+  });
+
+  // Save or update student's Study Buddy learning goal profile
+  router.put('/community/buddies/goal', requireAuth, async (req: AuthRequest, res) => {
+    const validation = validateBuddyGoalBody(req.body);
+    if (validation.error || !validation.data) {
+      return res.status(400).json({ error: validation.error ?? 'Invalid study goal payload.' });
+    }
+
+    try {
+      const user = req.user!;
+      const board = await studyBuddyRepo.upsertGoalProfile(
+        user.uid,
+        user.email,
+        validation.data,
+        user.name
+      );
+      return res.json(board);
+    } catch (error) {
+      console.error('Failed to update study buddy goal:', error);
+      return res.status(500).json({ error: 'Failed to save your study goal.' });
+    }
+  });
+
+  // Pair with a matched Study Buddy for a collaborative study session
+  router.post('/community/buddies/pair', requireAuth, async (req: AuthRequest, res) => {
+    const rawTarget = req.body?.targetProfileId;
+    if (typeof rawTarget !== 'number' || !Number.isInteger(rawTarget) || rawTarget <= 0) {
+      return res.status(400).json({ error: 'targetProfileId must be a valid positive integer.' });
+    }
+    const rawSharedTarget = req.body?.sharedTargetQuestions;
+    const sharedTarget =
+      typeof rawSharedTarget === 'number' &&
+      Number.isInteger(rawSharedTarget) &&
+      rawSharedTarget >= 10 &&
+      rawSharedTarget <= 300
+        ? rawSharedTarget
+        : undefined;
+
+    try {
+      const user = req.user!;
+      const board = await studyBuddyRepo.pairWithBuddy(
+        user.uid,
+        user.email,
+        rawTarget,
+        sharedTarget,
+        user.name
+      );
+      return res.status(201).json(board);
+    } catch (error) {
+      if (error instanceof Error && error.message === 'BUDDY_NOT_FOUND') {
+        return res.status(404).json({ error: 'Study buddy profile not found.' });
+      }
+      if (error instanceof Error && error.message === 'CANNOT_PAIR_SELF') {
+        return res.status(400).json({ error: 'You cannot pair with your own profile.' });
+      }
+      console.error('Failed to pair study buddies:', error);
+      return res.status(500).json({ error: 'Failed to create study buddy pair.' });
+    }
+  });
+
+  // End an active Study Buddy session pairing
+  router.delete('/community/buddies/pair/:id', requireAuth, async (req: AuthRequest, res) => {
+    const pairId = Number(req.params.id);
+    if (!Number.isInteger(pairId) || pairId <= 0) {
+      return res.status(400).json({ error: 'Invalid pairing ID.' });
+    }
+
+    try {
+      const user = req.user!;
+      const board = await studyBuddyRepo.endPairing(user.uid, user.email, pairId);
+      return res.json(board);
+    } catch (error) {
+      if (error instanceof Error && error.message === 'PAIRING_NOT_FOUND') {
+        return res.status(404).json({ error: 'Study buddy pairing not found.' });
+      }
+      if (error instanceof Error && error.message === 'PAIRING_FORBIDDEN') {
+        return res.status(403).json({ error: 'You do not have permission to end this pairing.' });
+      }
+      console.error('Failed to end study buddy pairing:', error);
+      return res.status(500).json({ error: 'Failed to end study buddy pairing.' });
+    }
+  });
+
+  // Post a collaborative check-in note inside an active Study Buddy pairing
+  router.post(
+    '/community/buddies/pair/:id/checkins',
+    requireAuth,
+    async (req: AuthRequest, res) => {
+      const pairId = Number(req.params.id);
+      if (!Number.isInteger(pairId) || pairId <= 0) {
+        return res.status(400).json({ error: 'Invalid pairing ID.' });
+      }
+      const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+      if (!message || message.length > 200) {
+        return res
+          .status(400)
+          .json({ error: 'Check-in note must be between 1 and 200 characters.' });
+      }
+
+      try {
+        const user = req.user!;
+        const board = await studyBuddyRepo.postCheckin(
+          user.uid,
+          user.email,
+          pairId,
+          message,
+          user.name
+        );
+        return res.status(201).json(board);
+      } catch (error) {
+        if (error instanceof Error && error.message === 'PAIRING_NOT_FOUND') {
+          return res.status(404).json({ error: 'Active study buddy pairing not found.' });
+        }
+        if (error instanceof Error && error.message === 'PAIRING_FORBIDDEN') {
+          return res
+            .status(403)
+            .json({ error: 'You do not have permission to post to this pairing.' });
+        }
+        console.error('Failed to post buddy check-in:', error);
+        return res.status(500).json({ error: 'Failed to post study check-in.' });
+      }
+    }
+  );
+
+  // Skill Lab Study Partner AI assistant (server-side Gemini proxy)
+  router.post('/study-partner', async (req, res) => {
+    const validation = validateStudyPartnerBody(req.body);
+    if (validation.error || !validation.data) {
+      return res.status(400).json({ error: validation.error ?? 'Invalid Study Partner payload.' });
+    }
+
+    try {
+      const result = await studyPartnerResponder(validation.data);
+      return res.json(result);
+    } catch (error) {
+      if (error instanceof StudyPartnerHttpError) {
+        return res.status(error.status).json({ error: error.message });
+      }
+      console.error('Study Partner AI error:', error);
+      return res
+        .status(500)
+        .json({ error: 'Study Partner encountered an unexpected error. Please try again.' });
     }
   });
 

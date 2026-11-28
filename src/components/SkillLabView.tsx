@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Check, CheckCircle2, Compass, RotateCcw, XCircle } from 'lucide-react';
 import { DOMAIN_META, DomainId } from '../types/aptitude';
 import { useMentor } from '../context/MentorContext';
@@ -18,6 +18,7 @@ import {
   SkillSubModuleId,
 } from '../utils/labRotation';
 import { FocusSessionBar, FocusTimerSnapshot } from './FocusSessionBar';
+import { FocusTrendsDashboard } from './FocusTrendsDashboard';
 import { CompletedFocusSessionInfo, SessionLearningStream } from './SessionLearningStream';
 import {
   ClockAngleLab,
@@ -30,6 +31,7 @@ import {
   SoundWaveLab,
   TrainCrossingLab,
 } from './SkillLabExplorers';
+import { StudyPartnerChatBubble } from './StudyPartnerChatBubble';
 
 interface SkillLabViewProps {
   initialDomain?: DomainId;
@@ -1219,7 +1221,7 @@ export function SkillLabView({
   userId,
   onStartDomainTest,
 }: SkillLabViewProps) {
-  const { mentorMode } = useMentor();
+  const { mentorMode, setActiveLabMeta, syncFocusTrendsUser } = useMentor();
   const resolvedInitialMeta = initialModuleId ? getModuleMeta(initialModuleId) : null;
   const startDomain: DomainId = initialDomain ?? resolvedInitialMeta?.domain ?? 'math';
 
@@ -1260,6 +1262,24 @@ export function SkillLabView({
   const currentModuleMeta = getModuleMeta(currentModuleId);
   const domainModules = DOMAIN_MODULES[activeTab];
   const visitedSet = useMemo(() => new Set(visitedLabIds), [visitedLabIds]);
+
+  useEffect(() => {
+    setActiveLabMeta({
+      domain: activeTab,
+      moduleId: currentModuleId,
+      moduleLabel: currentModuleMeta.label,
+    });
+  }, [setActiveLabMeta, activeTab, currentModuleId, currentModuleMeta.label]);
+
+  useEffect(() => {
+    syncFocusTrendsUser(userId);
+  }, [syncFocusTrendsUser, userId]);
+
+  useEffect(() => {
+    return () => {
+      setActiveLabMeta(null);
+    };
+  }, [setActiveLabMeta]);
 
   const handleSelectDomainTab = (domain: DomainId) => {
     setActiveTab(domain);
@@ -1330,6 +1350,9 @@ export function SkillLabView({
         onClearCompletedSummary={() => setCompletedSessionInfo(null)}
         onStartFocusTimer={() => setExternalStartNonce((n) => n + 1)}
       />
+
+      {/* Real-Time Focus Trends Dashboard (Rolling 30 Minutes) */}
+      <FocusTrendsDashboard />
 
       {/* Domain Pillar Switcher & Interactive Visualizer Sub-Modules */}
       <div className="space-y-4">
@@ -1430,6 +1453,8 @@ export function SkillLabView({
       <p className="text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
         Active pillar: {DOMAIN_META[activeTab].name} · {DOMAIN_META[activeTab].syllabusFocus.join(' · ')}
       </p>
+
+      <StudyPartnerChatBubble />
     </div>
   );
 }

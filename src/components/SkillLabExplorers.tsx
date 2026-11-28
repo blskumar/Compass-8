@@ -1,4 +1,4 @@
-import { ReactNode, useMemo, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
 import { useMentor } from '../context/MentorContext';
 import { useSound } from '../context/SoundContext';
@@ -43,6 +43,72 @@ export function LabChallengeBox({
   mentorContextKey,
   headerAction,
 }: LabChallengeBoxProps) {
+  const { setActiveLabChallenge, recordFocusTrendEvent } = useMentor();
+  const promptStartedAtRef = useRef<number>(Date.now());
+  const pendingVerifyRef = useRef<boolean>(false);
+  const [verifyAttemptNonce, setVerifyAttemptNonce] = useState(0);
+
+  useEffect(() => {
+    promptStartedAtRef.current = Date.now();
+    pendingVerifyRef.current = false;
+  }, [mentorContextKey]);
+
+  const handleVerifyTrigger = () => {
+    const trimmed = inputValue.trim();
+    if (trimmed !== '' && Number.isFinite(Number(trimmed))) {
+      pendingVerifyRef.current = true;
+      setVerifyAttemptNonce((n) => n + 1);
+    }
+    onVerify();
+  };
+
+  useEffect(() => {
+    if (!pendingVerifyRef.current || result === 'idle') return;
+    pendingVerifyRef.current = false;
+    const elapsedSeconds = Math.max(
+      1,
+      Math.round((Date.now() - promptStartedAtRef.current) / 1000)
+    );
+    promptStartedAtRef.current = Date.now();
+    recordFocusTrendEvent({
+      source: 'simulator',
+      label: spec.title,
+      isCorrect: result === 'correct',
+      responseSeconds: elapsedSeconds,
+    });
+  }, [result, verifyAttemptNonce, spec.title, recordFocusTrendEvent]);
+
+  useEffect(() => {
+    setActiveLabChallenge({
+      contextKey: mentorContextKey,
+      title: spec.title,
+      prompt: spec.prompt,
+      unitLabel: spec.unitLabel,
+      tier,
+      attemptStatus: result,
+      studentGuess: inputValue,
+      hint: spec.hint,
+      reasoningSteps: spec.reasoningSteps,
+    });
+  }, [
+    setActiveLabChallenge,
+    mentorContextKey,
+    spec.title,
+    spec.prompt,
+    spec.unitLabel,
+    spec.hint,
+    spec.reasoningSteps,
+    tier,
+    result,
+    inputValue,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      setActiveLabChallenge(null);
+    };
+  }, [setActiveLabChallenge]);
+
   return (
     <div className="p-4 rounded-lg bg-[#FAF9F5] dark:bg-[#151714] border border-[#E5E2D9] dark:border-[#2C2F29] space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -87,7 +153,7 @@ export function LabChallengeBox({
             value={inputValue}
             onChange={(e) => onInputChange(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') onVerify();
+              if (e.key === 'Enter') handleVerifyTrigger();
             }}
             placeholder={placeholder}
             className="w-36 px-3 py-2 text-sm font-mono bg-white dark:bg-[#191B17] border border-[#D6D2C7] dark:border-[#32352E] rounded-md text-[#18181B] dark:text-[#F3F1EA] placeholder:text-[#8C8A80] dark:placeholder:text-[#6E6C64]"
@@ -100,7 +166,7 @@ export function LabChallengeBox({
         </div>
         <button
           type="button"
-          onClick={onVerify}
+          onClick={handleVerifyTrigger}
           className="px-4 py-2 text-xs font-semibold text-[#FAF9F6] dark:text-[#111210] bg-[#18181B] dark:bg-[#EDEAE2] rounded-md hover:bg-[#2E2E33] dark:hover:bg-[#FFFFFF] transition-colors cursor-pointer whitespace-nowrap"
         >
           Check Answer

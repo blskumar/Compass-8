@@ -4,6 +4,14 @@ import type {
   CommunityChallenge,
   CreateChallengeInput,
 } from '../utils/communityChallenges';
+import type {
+  StudyBuddyBoardData,
+  StudyBuddyGoalProfile,
+} from '../utils/studyBuddies';
+import type {
+  StudyPartnerRequestPayload,
+  StudyPartnerResponsePayload,
+} from '../utils/studyPartner';
 
 export interface CloudProgressResponse {
   studentName: string;
@@ -138,4 +146,91 @@ export async function createCommunityChallenge(
     method: 'POST',
     body: JSON.stringify(input),
   });
+}
+
+export async function askStudyPartner(
+  payload: StudyPartnerRequestPayload
+): Promise<StudyPartnerResponsePayload> {
+  const response = await fetch('/api/study-partner', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    let message = 'Study Partner could not answer right now.';
+    try {
+      const errBody = (await response.json()) as { error?: string };
+      if (errBody.error) message = errBody.error;
+    } catch {
+      // Ignore parse error
+    }
+    throw new Error(message);
+  }
+
+  return (await response.json()) as StudyPartnerResponsePayload;
+}
+
+export async function fetchStudyBuddyBoard(
+  token?: string | null
+): Promise<StudyBuddyBoardData> {
+  const headers: Record<string, string> = {};
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  const response = await fetch('/api/community/buddies', {
+    method: 'GET',
+    headers,
+  });
+  if (!response.ok) {
+    throw new Error('Could not load Study Buddy matches');
+  }
+  return (await response.json()) as StudyBuddyBoardData;
+}
+
+export async function saveStudyBuddyGoal(
+  token: string,
+  goal: StudyBuddyGoalProfile
+): Promise<StudyBuddyBoardData> {
+  return authorizedFetch<StudyBuddyBoardData>('/api/community/buddies/goal', token, {
+    method: 'PUT',
+    body: JSON.stringify(goal),
+  });
+}
+
+export async function pairStudyBuddy(
+  token: string,
+  targetProfileId: number,
+  sharedTargetQuestions?: number
+): Promise<StudyBuddyBoardData> {
+  return authorizedFetch<StudyBuddyBoardData>('/api/community/buddies/pair', token, {
+    method: 'POST',
+    body: JSON.stringify({ targetProfileId, sharedTargetQuestions }),
+  });
+}
+
+export async function endStudyBuddyPair(
+  token: string,
+  pairId: number
+): Promise<StudyBuddyBoardData> {
+  return authorizedFetch<StudyBuddyBoardData>(`/api/community/buddies/pair/${pairId}`, token, {
+    method: 'DELETE',
+  });
+}
+
+export async function postStudyBuddyCheckin(
+  token: string,
+  pairId: number,
+  message: string
+): Promise<StudyBuddyBoardData> {
+  return authorizedFetch<StudyBuddyBoardData>(
+    `/api/community/buddies/pair/${pairId}/checkins`,
+    token,
+    {
+      method: 'POST',
+      body: JSON.stringify({ message }),
+    }
+  );
 }
