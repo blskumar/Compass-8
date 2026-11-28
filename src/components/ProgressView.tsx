@@ -22,7 +22,11 @@ import { analyzeKnowledgeGaps } from '../utils/knowledgeGaps';
 import {
   BadgeActionTarget,
   BadgeCategory,
+  BadgeStatus,
+  DOMAIN_EXPERT_MIN_ATTEMPTS,
   evaluateBadges,
+  evaluateCoreBadges,
+  evaluateDomainExpertBadges,
   getNextClosestBadge,
 } from '../utils/badges';
 import { useAuth } from '../context/AuthContext';
@@ -39,6 +43,7 @@ import { DailyStreakTracker } from './DailyStreakTracker';
 import { LearningJournalModule } from './LearningJournalModule';
 import { LearningVelocityModule } from './LearningVelocityModule';
 import { Reveal } from './Reveal';
+import { StudyHistoryTimeline } from './StudyHistoryTimeline';
 import { SubjectMasteryHeatmap } from './SubjectMasteryHeatmap';
 
 interface ProgressViewProps {
@@ -51,6 +56,7 @@ interface ProgressViewProps {
   onStartDomainTest: (domain: DomainId) => void;
   onStartDiagnostic: () => void;
   onStartSprint?: () => void;
+  onOpenLab?: (domain: DomainId) => void;
   onRefreshConcept?: (conceptId: string, domain: DomainId) => void;
   onResetProgress: () => void;
 }
@@ -185,6 +191,7 @@ export function ProgressView({
   onStartDomainTest,
   onStartDiagnostic,
   onStartSprint,
+  onOpenLab,
   onRefreshConcept,
   onResetProgress,
 }: ProgressViewProps) {
@@ -208,6 +215,13 @@ export function ProgressView({
   const catalog = getAllTopicCatalog();
   const knowledgeGaps = analyzeKnowledgeGaps(progress);
   const badges = evaluateBadges(progress);
+  const coreBadges = evaluateCoreBadges(progress);
+  const domainExpertBadges = evaluateDomainExpertBadges(progress);
+  const sortedDomainExpertBadges = [...domainExpertBadges].sort(
+    (a, b) => Number(b.unlocked) - Number(a.unlocked)
+  );
+  const domainExpertUnlockedCount = domainExpertBadges.filter((b) => b.unlocked).length;
+
   const unlockedBadgeIds = new Set(badges.filter((b) => b.unlocked).map((b) => b.id));
   const unlockedCount = unlockedBadgeIds.size;
   const avatarStage = getEvolutionStage(unlockedCount);
@@ -215,16 +229,25 @@ export function ProgressView({
   const completionPct = Math.round((unlockedCount / Math.max(1, badges.length)) * 100);
   const closestBadge = getNextClosestBadge(badges);
 
-  const filteredBadges = badges.filter((b) => {
-    const matchesStatus =
-      badgeFilter === 'all'
-        ? true
-        : badgeFilter === 'unlocked'
-          ? b.unlocked
-          : !b.unlocked;
-    const matchesCategory = badgeCategory === 'all' ? true : b.category === badgeCategory;
-    return matchesStatus && matchesCategory;
-  });
+  const filterByStatus = (list: BadgeStatus[]) =>
+    list.filter((b) =>
+      badgeFilter === 'all' ? true : badgeFilter === 'unlocked' ? b.unlocked : !b.unlocked
+    );
+
+  const filteredPrimaryBadges =
+    badgeCategory === 'all'
+      ? filterByStatus(coreBadges)
+      : badgeCategory === 'Domain Expert'
+        ? filterByStatus(sortedDomainExpertBadges)
+        : filterByStatus(badges.filter((b) => b.category === badgeCategory));
+
+  const filteredDomainExpertSection =
+    badgeCategory === 'all' ? filterByStatus(sortedDomainExpertBadges) : [];
+
+  const filteredBadges =
+    badgeCategory === 'all'
+      ? [...filteredPrimaryBadges, ...filteredDomainExpertSection]
+      : filteredPrimaryBadges;
 
   const handleBadgeAction = (target: BadgeActionTarget) => {
     if (target.type === 'domain') {
@@ -722,6 +745,17 @@ export function ProgressView({
         <LearningJournalModule progress={progress} userId={userId} />
       </Reveal>
 
+      {/* Study History Timeline */}
+      <Reveal yOffset={12}>
+        <StudyHistoryTimeline
+          progress={progress}
+          onStartDiagnostic={onStartDiagnostic}
+          onStartDomainTest={onStartDomainTest}
+          onStartSprint={onStartSprint}
+          onOpenLab={onOpenLab}
+        />
+      </Reveal>
+
       {/* Scholar Avatar Customizer */}
       <Reveal yOffset={12}>
         <AvatarCustomizerModule
@@ -800,6 +834,10 @@ export function ProgressView({
               { id: 'Milestone', label: 'Learning Milestones' },
               { id: 'Consistency', label: 'Consistency & Streaks' },
               { id: 'Domain Mastery', label: 'Domain Perfection' },
+              {
+                id: 'Domain Expert',
+                label: `Domain Expert (${domainExpertUnlockedCount}/${domainExpertBadges.length})`,
+              },
               { id: 'Speed', label: 'Mental Speed' },
             ] as const
           ).map((cat) => (
@@ -827,21 +865,23 @@ export function ProgressView({
             </p>
             <p className="text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
               {badgeFilter === 'unlocked'
-                ? 'Complete a diagnostic, solve 10 domain problems, or build a weekly streak to unlock your first virtual seal.'
+                ? 'Complete a diagnostic, solve 10 domain problems, or reach 100% mastery in any sub-topic to unlock your first virtual seal.'
                 : 'Switch filters to inspect your earned seals across all four Class 8 pillars.'}
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {filteredBadges.map((badge, idx) => {
-              const pct = Math.min(
-                100,
-                Math.round((badge.progressCurrent / Math.max(1, badge.progressTarget)) * 100)
-              );
-              return (
-                <Reveal key={badge.id} delay={Math.min(idx * 0.04, 0.24)} yOffset={12}>
-                  <article
-                    className={`h-full rounded-lg border p-5 flex flex-col justify-between gap-4 transition-colors ${
+          <div className="space-y-8">
+            {filteredPrimaryBadges.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {filteredPrimaryBadges.map((badge, idx) => {
+                  const pct = Math.min(
+                    100,
+                    Math.round((badge.progressCurrent / Math.max(1, badge.progressTarget)) * 100)
+                  );
+                  return (
+                    <Reveal key={badge.id} delay={Math.min(idx * 0.04, 0.24)} yOffset={12}>
+                      <article
+                        className={`h-full rounded-lg border p-5 flex flex-col justify-between gap-4 transition-colors ${
                       badge.unlocked
                         ? 'bg-white dark:bg-[#1B1D19] border-[#D4B475] dark:border-[#B45309]/70'
                         : 'bg-[#FAF9F5] dark:bg-[#151714] border-[#E5E2D9] dark:border-[#262924]'
@@ -926,8 +966,119 @@ export function ProgressView({
                     </div>
                   </article>
                 </Reveal>
-              );
-            })}
+                  );
+                })}
+              </div>
+            )}
+
+            {filteredDomainExpertSection.length > 0 && (
+              <div className="space-y-4 pt-2 border-t border-[#E5E2D9] dark:border-[#262924]">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                  <div>
+                    <h3 className="font-display text-lg font-semibold text-[#18181B] dark:text-[#F3F1EA]">
+                      Domain Expert · 100% Sub-Topic Mastery
+                    </h3>
+                    <p className="text-xs text-[#57564F] dark:text-[#A3A095]">
+                      Awarded automatically when you achieve 100% accuracy across at least{' '}
+                      {DOMAIN_EXPERT_MIN_ATTEMPTS} solved questions in a syllabus sub-topic.
+                    </p>
+                  </div>
+                  <span className="font-mono text-xs font-semibold text-[#B45309] dark:text-[#FBBF24] tabular-nums shrink-0">
+                    {domainExpertUnlockedCount} / {domainExpertBadges.length} sub-topics mastered
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {filteredDomainExpertSection.map((badge, idx) => {
+                    const pct = Math.min(
+                      100,
+                      Math.round((badge.progressCurrent / Math.max(1, badge.progressTarget)) * 100)
+                    );
+                    return (
+                      <Reveal key={badge.id} delay={Math.min(idx * 0.03, 0.2)} yOffset={10}>
+                        <article
+                          className={`h-full rounded-lg border p-4 flex flex-col justify-between gap-3.5 transition-colors ${
+                            badge.unlocked
+                              ? 'bg-white dark:bg-[#1B1D19] border-[#D4B475] dark:border-[#B45309]/70'
+                              : 'bg-[#FAF9F5] dark:bg-[#151714] border-[#E5E2D9] dark:border-[#262924]'
+                          }`}
+                        >
+                          <div className="space-y-3">
+                            <div className="flex items-start justify-between gap-3">
+                              <BadgeSeal
+                                icon={badge.icon}
+                                unlocked={badge.unlocked}
+                                tier={badge.tier}
+                              />
+                              <span
+                                className={`inline-flex items-center gap-1 text-[11px] font-medium ${
+                                  badge.unlocked
+                                    ? 'text-[#134E4A] dark:text-[#2DD4BF]'
+                                    : 'text-[#6B6A62] dark:text-[#8D8A7F]'
+                                }`}
+                              >
+                                {badge.unlocked ? (
+                                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                ) : (
+                                  <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                )}
+                                {badge.unlocked ? 'Earned' : 'In Progress'}
+                              </span>
+                            </div>
+
+                            <div>
+                              <p className="text-[11px] text-[#6B6A62] dark:text-[#8D8A7F]">
+                                {badge.domain ? DOMAIN_META[badge.domain].shortName : badge.category}{' '}
+                                <span aria-hidden="true">·</span> Gold Seal
+                              </p>
+                              <h4 className="mt-0.5 font-display text-sm font-semibold text-[#18181B] dark:text-[#F3F1EA] leading-snug">
+                                {badge.subTopic ?? badge.title}
+                              </h4>
+                            </div>
+                          </div>
+
+                          <div className="space-y-2 pt-2.5 border-t border-[#EFECE5] dark:border-[#262924]">
+                            <div className="flex items-center justify-between text-[11px]">
+                              <span className="text-[#6B6A62] dark:text-[#8D8A7F]">Mastery</span>
+                              <span
+                                className={`font-mono font-medium tabular-nums ${
+                                  badge.unlocked
+                                    ? 'text-[#B45309] dark:text-[#FBBF24]'
+                                    : 'text-[#57564F] dark:text-[#A3A095]'
+                                }`}
+                              >
+                                {badge.progressLabel}
+                              </span>
+                            </div>
+                            <div className="w-full h-1.5 bg-[#EAE7DF] dark:bg-[#262924] rounded-full overflow-hidden">
+                              <div
+                                style={{
+                                  width: `${badge.unlocked ? 100 : Math.max(pct, 4)}%`,
+                                }}
+                                className={`h-full rounded-full ${
+                                  badge.unlocked
+                                    ? 'bg-[#B45309] dark:bg-[#F59E0B]'
+                                    : 'bg-[#134E4A]/55 dark:bg-[#2DD4BF]/55'
+                                }`}
+                              />
+                            </div>
+                            <div className="flex items-center justify-end">
+                              <button
+                                type="button"
+                                onClick={() => handleBadgeAction(badge.actionTarget)}
+                                className="text-[11px] font-semibold text-[#134E4A] dark:text-[#2DD4BF] hover:underline underline-offset-4 whitespace-nowrap cursor-pointer"
+                              >
+                                {badge.unlocked ? 'Practice again →' : `${badge.actionLabel} →`}
+                              </button>
+                            </div>
+                          </div>
+                        </article>
+                      </Reveal>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </section>

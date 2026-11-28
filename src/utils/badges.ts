@@ -1,4 +1,5 @@
-import { DOMAIN_META, DomainId, StudentProgress } from '../types/aptitude';
+import { getAllTopicCatalog } from '../data/questionEngine';
+import { DOMAIN_META, DomainId, StudentProgress, TopicStat } from '../types/aptitude';
 import { classifyQuadrant, getDomainMetrics } from './storage';
 
 export type BadgeIconId =
@@ -14,7 +15,12 @@ export type BadgeIconId =
   | 'target'
   | 'trophy';
 
-export type BadgeCategory = 'Consistency' | 'Domain Mastery' | 'Speed' | 'Milestone';
+export type BadgeCategory =
+  | 'Consistency'
+  | 'Domain Mastery'
+  | 'Domain Expert'
+  | 'Speed'
+  | 'Milestone';
 export type BadgeTier = 'Bronze' | 'Silver' | 'Gold';
 
 export type BadgeActionTarget =
@@ -35,6 +41,31 @@ export interface BadgeStatus {
   progressLabel: string;
   actionLabel: string;
   actionTarget: BadgeActionTarget;
+  domain?: DomainId;
+  subTopic?: string;
+}
+
+export const CORE_BADGE_COUNT = 12;
+export const DOMAIN_EXPERT_MIN_ATTEMPTS = 2;
+
+const DOMAIN_ICON_MAP: Record<DomainId, BadgeIconId> = {
+  math: 'calculator',
+  mental: 'brain',
+  science: 'flask',
+  social: 'globe',
+};
+
+export function getDomainExpertBadgeId(domain: DomainId, topic: string): string {
+  const slug = topic
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return `domain-expert-${domain}-${slug}`;
+}
+
+export function isSubTopicDomainExpert(stat: TopicStat | undefined): boolean {
+  if (!stat) return false;
+  return stat.attempts >= DOMAIN_EXPERT_MIN_ATTEMPTS && stat.correct === stat.attempts;
 }
 
 function hasPerfectDomainScore(progress: StudentProgress, domain: DomainId): boolean {
@@ -89,10 +120,11 @@ function buildDomainPerfectBadge(
         : 'Not tested yet',
     actionLabel: `Practice ${DOMAIN_META[domain].shortName}`,
     actionTarget: { type: 'domain', domain },
+    domain,
   };
 }
 
-export function evaluateBadges(progress: StudentProgress): BadgeStatus[] {
+export function evaluateCoreBadges(progress: StudentProgress): BadgeStatus[] {
   const hasDiagnostic = progress.sessions.some((s) => s.mode === 'diagnostic');
   const mathMetrics = getDomainMetrics(progress, 'math');
   const mentalMetrics = getDomainMetrics(progress, 'mental');
@@ -233,6 +265,76 @@ export function evaluateBadges(progress: StudentProgress): BadgeStatus[] {
       actionTarget: { type: 'diagnostic' },
     },
   ];
+}
+
+export function evaluateDomainExpertBadges(progress: StudentProgress): BadgeStatus[] {
+  const catalog = getAllTopicCatalog();
+  const seenKeys = new Set<string>();
+  const entries: { domain: DomainId; topic: string }[] = [];
+
+  for (const item of catalog) {
+    const key = `${item.domain}::${item.topic}`;
+    if (!seenKeys.has(key)) {
+      seenKeys.add(key);
+      entries.push(item);
+    }
+  }
+
+  for (const stat of Object.values(progress.topicStats)) {
+    const key = `${stat.domain}::${stat.topic}`;
+    if (!seenKeys.has(key)) {
+      seenKeys.add(key);
+      entries.push({ domain: stat.domain, topic: stat.topic });
+    }
+  }
+
+  return entries.map(({ domain, topic }) => {
+    const stat = progress.topicStats[`${domain}::${topic}`];
+    const attempts = stat?.attempts ?? 0;
+    const correct = stat?.correct ?? 0;
+    const unlocked = isSubTopicDomainExpert(stat);
+    const domainShort = DOMAIN_META[domain].shortName;
+
+    let progressCurrent = 0;
+    let progressTarget = DOMAIN_EXPERT_MIN_ATTEMPTS;
+    let progressLabel = `0 / ${DOMAIN_EXPERT_MIN_ATTEMPTS} solved`;
+
+    if (unlocked) {
+      progressCurrent = 100;
+      progressTarget = 100;
+      progressLabel = `100% mastery (${correct}/${attempts})`;
+    } else if (attempts > 0 && correct === attempts) {
+      progressCurrent = attempts;
+      progressTarget = DOMAIN_EXPERT_MIN_ATTEMPTS;
+      progressLabel = `${attempts} / ${DOMAIN_EXPERT_MIN_ATTEMPTS} at 100%`;
+    } else if (attempts > 0) {
+      const accuracy = Math.round((correct / attempts) * 100);
+      progressCurrent = accuracy;
+      progressTarget = 100;
+      progressLabel = `${accuracy}% (${correct}/${attempts}) · needs 100%`;
+    }
+
+    return {
+      id: getDomainExpertBadgeId(domain, topic),
+      title: `Domain Expert: ${topic}`,
+      description: `Achieve 100% mastery in ${topic} (${domainShort}) across at least ${DOMAIN_EXPERT_MIN_ATTEMPTS} questions.`,
+      category: 'Domain Expert',
+      tier: 'Gold',
+      icon: DOMAIN_ICON_MAP[domain],
+      unlocked,
+      progressCurrent,
+      progressTarget,
+      progressLabel,
+      actionLabel: `Practice ${domainShort}`,
+      actionTarget: { type: 'domain', domain },
+      domain,
+      subTopic: topic,
+    };
+  });
+}
+
+export function evaluateBadges(progress: StudentProgress): BadgeStatus[] {
+  return [...evaluateCoreBadges(progress), ...evaluateDomainExpertBadges(progress)];
 }
 
 export function detectNewlyUnlockedBadges(

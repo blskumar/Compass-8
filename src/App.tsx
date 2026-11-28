@@ -27,7 +27,13 @@ import { OverviewView } from './components/OverviewView';
 import { DiagnosticView } from './components/DiagnosticView';
 import { SkillLabView } from './components/SkillLabView';
 import { ProgressView } from './components/ProgressView';
+import {
+  BadgeStatus,
+  detectNewlyUnlockedBadges,
+  evaluateBadges,
+} from './utils/badges';
 import { KnowledgeCheckpointPopup } from './components/KnowledgeCheckpointPopup';
+import { AchievementCelebrationPopup } from './components/AchievementCelebrationPopup';
 import { SoundToggle } from './components/SoundToggle';
 
 const STUDENT_NAME_KEY = 'compass8_student_name';
@@ -64,12 +70,21 @@ export default function App() {
     question: KnowledgeCheckpointQuestion;
     milestoneCount: number;
   } | null>(null);
+  const [activeCelebrationBadges, setActiveCelebrationBadges] = useState<BadgeStatus[]>([]);
 
   const progressRef = useRef<StudentProgress>(progress);
   progressRef.current = progress;
   const prevAuthUidRef = useRef<string | null>(null);
   const seenCheckpointIdsRef = useRef<Set<string>>(new Set());
   const triggeredMilestonesRef = useRef<Set<string>>(new Set());
+  const queuedCelebrationRef = useRef<BadgeStatus[]>([]);
+  const notifiedBadgeIdsRef = useRef<Set<string>>(
+    new Set(
+      evaluateBadges(progress)
+        .filter((b) => b.unlocked)
+        .map((b) => b.id)
+    )
+  );
 
   const triggerKnowledgeCheckpoint = useCallback((domain: DomainId, milestoneCount: number) => {
     const milestoneKey = `${domain}:${milestoneCount}`;
@@ -87,7 +102,15 @@ export default function App() {
 
     async function hydrateFromAccount() {
       if (!user) {
-        setProgress(loadProgress());
+        const localProgress = loadProgress();
+        setProgress(localProgress);
+        notifiedBadgeIdsRef.current = new Set(
+          evaluateBadges(localProgress)
+            .filter((b) => b.unlocked)
+            .map((b) => b.id)
+        );
+        queuedCelebrationRef.current = [];
+        setActiveCelebrationBadges([]);
         setStudentName(loadSavedStudentName());
         setSyncNotice(null);
         return;
@@ -100,6 +123,13 @@ export default function App() {
         if (cancelled) return;
         setProgress(snapshot.progress);
         saveProgress(snapshot.progress);
+        notifiedBadgeIdsRef.current = new Set(
+          evaluateBadges(snapshot.progress)
+            .filter((b) => b.unlocked)
+            .map((b) => b.id)
+        );
+        queuedCelebrationRef.current = [];
+        setActiveCelebrationBadges([]);
         const resolvedName = snapshot.studentName || user.displayName || '';
         setStudentName(resolvedName);
         try {
@@ -173,6 +203,20 @@ export default function App() {
         triggerKnowledgeCheckpoint(checkpointTrigger.domain, checkpointTrigger.milestoneCount);
       }
 
+      const newlyUnlocked = detectNewlyUnlockedBadges(prevSnapshot, nextSnapshot).filter(
+        (b) => !notifiedBadgeIdsRef.current.has(b.id)
+      );
+      if (newlyUnlocked.length > 0) {
+        for (const badge of newlyUnlocked) {
+          notifiedBadgeIdsRef.current.add(badge.id);
+        }
+        if (checkpointTrigger || activeCheckpoint !== null) {
+          queuedCelebrationRef.current = [...queuedCelebrationRef.current, ...newlyUnlocked];
+        } else {
+          setActiveCelebrationBadges((prev) => [...prev, ...newlyUnlocked]);
+        }
+      }
+
       if (user) {
         void (async () => {
           try {
@@ -188,7 +232,7 @@ export default function App() {
         })();
       }
     },
-    [user, getIdToken, triggerKnowledgeCheckpoint]
+    [user, getIdToken, triggerKnowledgeCheckpoint, activeCheckpoint]
   );
 
   const handleStudentNameChange = useCallback(
@@ -223,7 +267,10 @@ export default function App() {
     setProgress(fresh);
     triggeredMilestonesRef.current.clear();
     seenCheckpointIdsRef.current.clear();
+    notifiedBadgeIdsRef.current.clear();
+    queuedCelebrationRef.current = [];
     setActiveCheckpoint(null);
+    setActiveCelebrationBadges([]);
 
     if (user) {
       void (async () => {
@@ -304,6 +351,7 @@ export default function App() {
             onStartDomainTest={(domain) => triggerAssessment('domain', domain)}
             onStartDiagnostic={() => triggerAssessment('diagnostic')}
             onStartSprint={() => triggerAssessment('sprint')}
+            onOpenLab={handleOpenLab}
             onRefreshConcept={handleRefreshConcept}
             onResetProgress={handleResetProgress}
           />
@@ -327,13 +375,33 @@ export default function App() {
       </footer>
 
       <AnimatePresence>
-        {activeCheckpoint && (
+        {activeCheckpoint ? (
           <KnowledgeCheckpointPopup
             key={activeCheckpoint.question.id}
             question={activeCheckpoint.question}
             milestoneCount={activeCheckpoint.milestoneCount}
-            onDismiss={() => setActiveCheckpoint(null)}
+            onDismiss={() => {
+              setActiveCheckpoint(null);
+              if (queuedCelebrationRef.current.length > 0) {
+                const queued = queuedCelebrationRef.current;
+                queuedCelebrationRef.current = [];
+                setActiveCelebrationBadges((prev) => [...prev, ...queued]);
+              }
+            }}
           />
+        ) : (
+          activeCelebrationBadges.length > 0 && (
+            <AchievementCelebrationPopup
+              key={activeCelebrationBadges.map((b) => b.id).join('|')}
+              badges={activeCelebrationBadges}
+              onViewProgress={() => {
+                setActiveCelebrationBadges([]);
+                setActiveView('progress');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onDismiss={() => setActiveCelebrationBadges([])}
+            />
+          )
         )}
       </AnimatePresence>
     </div>

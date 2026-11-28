@@ -87,6 +87,7 @@ describe('Unit Tests: Printable Learning Report PDF Export', () => {
     expect(combined).toContain('Weekly Consistency Streak');
     expect(combined).toContain('Math Perfectionist');
     expect(combined).toContain('Mental Speed Sprinter');
+    expect(combined).toContain('Domain Expert: Ratio & Proportion');
     expect(combined).toContain('Recent Assessment Sessions');
   });
 
@@ -95,7 +96,7 @@ describe('Unit Tests: Printable Learning Report PDF Export', () => {
     const filename = generateMasteryPdfReport(getInitialProgress());
     expect(filename).toMatch(/^compass8-mastery-report-class-8-student-\d{4}-\d{2}-\d{2}\.pdf$/);
     const combined = capturedPdfStrings.join('\n');
-    expect(combined).toContain('Earned Achievement Badges (0 of 12)');
+    expect(combined).toContain('Earned Achievement Badges (0 of 34)');
     expect(combined).toContain('No badges unlocked yet.');
   });
 });

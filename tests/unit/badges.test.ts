@@ -1,17 +1,29 @@
 import { describe, expect, it } from 'vitest';
+import { getAllTopicCatalog } from '../../src/data/questionEngine.ts';
 import {
+  CORE_BADGE_COUNT,
+  DOMAIN_EXPERT_MIN_ATTEMPTS,
   detectNewlyUnlockedBadges,
   evaluateBadges,
+  evaluateCoreBadges,
+  evaluateDomainExpertBadges,
+  getDomainExpertBadgeId,
   getNextClosestBadge,
 } from '../../src/utils/badges.ts';
 import { getInitialProgress } from '../../src/utils/storage.ts';
 import type { StudentProgress } from '../../src/types/aptitude.ts';
 
 describe('Unit Tests: Achievement Badges System', () => {
-  it('starts with all 12 virtual badges locked for a fresh student profile', () => {
-    const badges = evaluateBadges(getInitialProgress());
-    expect(badges).toHaveLength(12);
-    expect(badges.every((b) => !b.unlocked)).toBe(true);
+  it('starts with all core and Domain Expert virtual badges locked for a fresh student profile', () => {
+    const initial = getInitialProgress();
+    const coreBadges = evaluateCoreBadges(initial);
+    const domainExpertBadges = evaluateDomainExpertBadges(initial);
+    const allBadges = evaluateBadges(initial);
+
+    expect(coreBadges).toHaveLength(CORE_BADGE_COUNT);
+    expect(domainExpertBadges).toHaveLength(getAllTopicCatalog().length);
+    expect(allBadges).toHaveLength(CORE_BADGE_COUNT + getAllTopicCatalog().length);
+    expect(allBadges.every((b) => !b.unlocked)).toBe(true);
   });
 
   it('unlocks 5-Day Study Streak, Baseline Explorer, and Mental Speed Sprinter at exact thresholds', () => {
@@ -96,6 +108,73 @@ describe('Unit Tests: Achievement Badges System', () => {
     expect(byId['total-25-solved'].unlocked).toBe(true);
     expect(byId['weekly-consistency-streak'].unlocked).toBe(true);
     expect(byId['weekly-consistency-streak'].progressLabel).toBe('7 / 7 days');
+
+    const linearExpertId = getDomainExpertBadgeId('math', 'Linear Equations');
+    expect(byId[linearExpertId].unlocked).toBe(true);
+    expect(byId[linearExpertId].category).toBe('Domain Expert');
+    expect(byId[linearExpertId].progressLabel).toBe('100% mastery (4/4)');
+  });
+
+  it('triggers Domain Expert badge only upon achieving 100% mastery across minimum attempts in a sub-topic', () => {
+    const oneCorrect: StudentProgress = {
+      ...getInitialProgress(),
+      totalSolved: 1,
+      totalCorrect: 1,
+      topicStats: {
+        'science::Light & Reflection': {
+          topic: 'Light & Reflection',
+          domain: 'science',
+          axis: 'scientificInquiry',
+          attempts: 1,
+          correct: 1,
+          totalSeconds: 20,
+          targetSecondsTotal: 30,
+          lastPracticed: Date.now(),
+        },
+        'math::Ratio & Proportion': {
+          topic: 'Ratio & Proportion',
+          domain: 'math',
+          axis: 'quantitative',
+          attempts: 3,
+          correct: 2,
+          totalSeconds: 70,
+          targetSecondsTotal: 90,
+          lastPracticed: Date.now(),
+        },
+      },
+    };
+
+    const lightExpertId = getDomainExpertBadgeId('science', 'Light & Reflection');
+    const ratioExpertId = getDomainExpertBadgeId('math', 'Ratio & Proportion');
+
+    const beforeMap = Object.fromEntries(evaluateBadges(oneCorrect).map((b) => [b.id, b]));
+    expect(beforeMap[lightExpertId].unlocked).toBe(false);
+    expect(beforeMap[lightExpertId].progressLabel).toBe(
+      `1 / ${DOMAIN_EXPERT_MIN_ATTEMPTS} at 100%`
+    );
+    expect(beforeMap[ratioExpertId].unlocked).toBe(false);
+    expect(beforeMap[ratioExpertId].progressLabel).toContain('67%');
+
+    const afterSecondCorrect: StudentProgress = {
+      ...oneCorrect,
+      totalSolved: 2,
+      totalCorrect: 2,
+      topicStats: {
+        ...oneCorrect.topicStats,
+        'science::Light & Reflection': {
+          ...oneCorrect.topicStats['science::Light & Reflection'],
+          attempts: DOMAIN_EXPERT_MIN_ATTEMPTS,
+          correct: DOMAIN_EXPERT_MIN_ATTEMPTS,
+        },
+      },
+    };
+
+    const newlyUnlocked = detectNewlyUnlockedBadges(oneCorrect, afterSecondCorrect);
+    expect(newlyUnlocked.map((b) => b.id)).toContain(lightExpertId);
+    const unlockedBadge = newlyUnlocked.find((b) => b.id === lightExpertId);
+    expect(unlockedBadge?.title).toBe('Domain Expert: Light & Reflection');
+    expect(unlockedBadge?.category).toBe('Domain Expert');
+    expect(unlockedBadge?.tier).toBe('Gold');
   });
 
   it('detects newly unlocked badges between two progress snapshots and identifies next closest milestone', () => {
