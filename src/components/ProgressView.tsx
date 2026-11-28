@@ -28,7 +28,9 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { BadgeSeal } from './BadgeSeal';
 import { DailyStreakTracker } from './DailyStreakTracker';
+import { LearningVelocityModule } from './LearningVelocityModule';
 import { Reveal } from './Reveal';
+import { SubjectMasteryHeatmap } from './SubjectMasteryHeatmap';
 
 interface ProgressViewProps {
   progress: StudentProgress;
@@ -497,6 +499,24 @@ export function ProgressView({
           )}
         </div>
       </div>
+
+      {/* Learning Velocity & Domain Mastery Forecast */}
+      <Reveal yOffset={12}>
+        <LearningVelocityModule
+          progress={progress}
+          onStartDomainTest={onStartDomainTest}
+          onStartDiagnostic={onStartDiagnostic}
+        />
+      </Reveal>
+
+      {/* Subject Mastery Heatmap */}
+      <Reveal yOffset={12}>
+        <SubjectMasteryHeatmap
+          progress={progress}
+          onStartDomainTest={onStartDomainTest}
+          onRefreshConcept={onRefreshConcept}
+        />
+      </Reveal>
 
       {/* Knowledge Gaps & Direct Concept Library Refresh */}
       <Reveal yOffset={12}>

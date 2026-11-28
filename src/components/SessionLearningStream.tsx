@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -37,14 +37,43 @@ interface UnlockedLearningEntry {
 
 interface SessionLearningStreamProps {
   activeDomain: DomainId;
+  userId?: string | null;
   focusSnapshot: FocusTimerSnapshot | null;
   completedSessionInfo: CompletedFocusSessionInfo | null;
   onClearCompletedSummary: () => void;
   onStartFocusTimer: () => void;
 }
 
+const STREAM_SEEN_KEY_PREFIX = 'compass8_stream_seen_v1';
+
+function getSeenStorageKey(userId?: string | null): string {
+  return `${STREAM_SEEN_KEY_PREFIX}:${userId || 'guest'}`;
+}
+
+function loadPersistedSeenIds(userId?: string | null): string[] {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return [];
+    const raw = window.localStorage.getItem(getSeenStorageKey(userId));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function savePersistedSeenIds(userId: string | null | undefined, ids: string[]): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    window.localStorage.setItem(getSeenStorageKey(userId), JSON.stringify(ids.slice(-64)));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function SessionLearningStream({
   activeDomain,
+  userId,
   focusSnapshot,
   completedSessionInfo,
   onClearCompletedSummary,
@@ -55,9 +84,14 @@ export function SessionLearningStream({
 
   const [scope, setScope] = useState<'all' | 'domain'>('all');
   const [sequenceIndex, setSequenceIndex] = useState(0);
-  const [seenIds, setSeenIds] = useState<string[]>([]);
+  const [seenIds, setSeenIds] = useState<string[]>(() => loadPersistedSeenIds(userId));
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [unlockedLog, setUnlockedLog] = useState<UnlockedLearningEntry[]>([]);
+
+  useEffect(() => {
+    setSeenIds(loadPersistedSeenIds(userId));
+    setSelectedOption(null);
+  }, [userId]);
 
   const seenSet = useMemo(() => new Set(seenIds), [seenIds]);
 
@@ -107,9 +141,11 @@ export function SessionLearningStream({
   };
 
   const handleNextLearning = () => {
-    setSeenIds((prev) =>
-      prev.includes(currentItem.id) ? prev : [...prev, currentItem.id]
-    );
+    setSeenIds((prev) => {
+      const next = prev.includes(currentItem.id) ? prev : [...prev, currentItem.id];
+      savePersistedSeenIds(userId, next);
+      return next;
+    });
     setSelectedOption(null);
     setSequenceIndex((prev) => prev + 1);
   };
@@ -121,6 +157,7 @@ export function SessionLearningStream({
 
   const handleRestartStream = () => {
     setSeenIds([]);
+    savePersistedSeenIds(userId, []);
     setUnlockedLog([]);
     setSelectedOption(null);
     setSequenceIndex(0);

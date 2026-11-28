@@ -165,6 +165,8 @@ export function ProfitDiscountLab({ onPractice }: { onPractice: () => void }) {
     if (ok) playCorrectAnswerSound();
   };
 
+  const isSolved = feedback === 'correct';
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div className="lg:col-span-8 bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-lg p-6 space-y-6">
@@ -177,15 +179,21 @@ export function ProfitDiscountLab({ onPractice }: { onPractice: () => void }) {
               See why markup raises Cost Price first and discount always cuts from the higher Marked Price.
             </p>
           </div>
-          <span
-            className={`font-mono text-sm font-semibold tabular-nums ${
-              netDelta >= 0
-                ? 'text-emerald-700 dark:text-emerald-400'
-                : 'text-rose-700 dark:text-rose-400'
-            }`}
-          >
-            Net {netDelta >= 0 ? `+${netPct}% Profit` : `${netPct}% Loss`}
-          </span>
+          {isSolved ? (
+            <span
+              className={`font-mono text-sm font-semibold tabular-nums ${
+                netDelta >= 0
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : 'text-rose-700 dark:text-rose-400'
+              }`}
+            >
+              Net {netDelta >= 0 ? `+${netPct}% Profit` : `${netPct}% Loss`}
+            </span>
+          ) : (
+            <span className="font-mono text-sm font-semibold text-[#6B6A62] dark:text-[#8D8A7F] tabular-nums">
+              Markup +{markupPct}% · Discount −{discountPct}%
+            </span>
+          )}
         </div>
 
         <div className="bg-[#FAF9F5] dark:bg-[#151714] border border-[#E5E2D9] dark:border-[#2C2F29] rounded-lg p-5">
@@ -245,7 +253,7 @@ export function ProfitDiscountLab({ onPractice }: { onPractice: () => void }) {
               textAnchor="middle"
               className="fill-[#B45309] dark:fill-[#FBBF24] font-mono text-[12px] font-semibold"
             >
-              ₹{markedPrice}
+              {isSolved ? `₹${markedPrice}` : '₹?'}
             </text>
             <text
               x="230"
@@ -279,7 +287,7 @@ export function ProfitDiscountLab({ onPractice }: { onPractice: () => void }) {
                   : 'fill-rose-700 dark:fill-rose-400 font-mono text-[12px] font-semibold'
               }
             >
-              ₹{sellingPrice}
+              {isSolved ? `₹${sellingPrice}` : '₹?'}
             </text>
             <text
               x="357"
@@ -420,12 +428,21 @@ export function ProfitDiscountLab({ onPractice }: { onPractice: () => void }) {
         </div>
 
         <div className="pt-4 border-t border-[#EFECE5] dark:border-[#262924] space-y-2">
-          <p className="text-xs font-semibold text-[#3F3E38] dark:text-[#D6D3C8]">Live Waterfall</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-[#3F3E38] dark:text-[#D6D3C8]">Live Waterfall</p>
+            <span className="text-[11px] text-[#6B6A62] dark:text-[#8D8A7F]">
+              {isSolved ? 'Unlocked' : 'Solve check to reveal'}
+            </span>
+          </div>
           <div className="font-mono text-xs bg-[#FAF9F5] dark:bg-[#151714] border border-[#E5E2D9] dark:border-[#2C2F29] rounded-md p-3 space-y-1 text-[#18181B] dark:text-[#E5E2D8] tabular-nums">
-            <p>MP = ₹{costPrice} × {(1 + markupPct / 100).toFixed(2)} = ₹{markedPrice}</p>
-            <p>Discount = {discountPct}% of ₹{markedPrice} = ₹{discountAmt}</p>
+            <p>
+              MP = ₹{costPrice} × {(1 + markupPct / 100).toFixed(2)} = {isSolved ? `₹${markedPrice}` : '₹?'}
+            </p>
+            <p>
+              Discount = {discountPct}% of {isSolved ? `₹${markedPrice}` : 'MP'} = {isSolved ? `₹${discountAmt}` : '₹?'}
+            </p>
             <p className="font-semibold text-[#134E4A] dark:text-[#2DD4BF]">
-              SP = ₹{sellingPrice} ({netDelta >= 0 ? `+₹${netDelta}` : `−₹${Math.abs(netDelta)}`})
+              SP = {isSolved ? `₹${sellingPrice} (${netDelta >= 0 ? `+₹${netDelta}` : `−₹${Math.abs(netDelta)}`})` : '₹?'}
             </p>
           </div>
         </div>
@@ -479,6 +496,8 @@ export function TrainCrossingLab({ onPractice }: { onPractice: () => void }) {
     if (ok) playCorrectAnswerSound();
   };
 
+  const isSolved = feedback === 'correct';
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div className="lg:col-span-8 bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-lg p-6 space-y-6">
@@ -492,7 +511,7 @@ export function TrainCrossingLab({ onPractice }: { onPractice: () => void }) {
             </p>
           </div>
           <span className="font-mono text-sm font-semibold text-[#134E4A] dark:text-[#2DD4BF] tabular-nums">
-            {speedKmh} km/h = {speedMs} m/s
+            {isSolved ? `${speedKmh} km/h = ${speedMs} m/s` : `${speedKmh} km/h = ? m/s`}
           </span>
         </div>
 
@@ -580,7 +599,7 @@ export function TrainCrossingLab({ onPractice }: { onPractice: () => void }) {
               textAnchor="middle"
               className="fill-[#18181B] dark:fill-[#F3F1EA] font-mono text-[11px] font-semibold"
             >
-              Total Clearance Distance = {trainLenM} + {bridgeLenM} = {totalClearanceM} m
+              Total Clearance Distance = {trainLenM} + {bridgeLenM}{isSolved ? ` = ${totalClearanceM} m` : ' m'}
             </text>
           </svg>
         </div>
@@ -702,12 +721,17 @@ export function TrainCrossingLab({ onPractice }: { onPractice: () => void }) {
         </div>
 
         <div className="pt-4 border-t border-[#EFECE5] dark:border-[#262924] space-y-2">
-          <p className="text-xs font-semibold text-[#3F3E38] dark:text-[#D6D3C8]">Live Conversion</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-[#3F3E38] dark:text-[#D6D3C8]">Live Conversion</p>
+            <span className="text-[11px] text-[#6B6A62] dark:text-[#8D8A7F]">
+              {isSolved ? 'Unlocked' : 'Solve check to reveal'}
+            </span>
+          </div>
           <div className="font-mono text-xs bg-[#FAF9F5] dark:bg-[#151714] border border-[#E5E2D9] dark:border-[#2C2F29] rounded-md p-3 space-y-1 text-[#18181B] dark:text-[#E5E2D8] tabular-nums">
-            <p>{speedKmh} × (5/18) = {speedMs} m/s</p>
-            <p>Pole crossing = {poleTimeS} s</p>
+            <p>{speedKmh} × (5/18) = {isSolved ? `${speedMs} m/s` : '? m/s'}</p>
+            <p>Pole crossing = {isSolved ? `${poleTimeS} s` : '? s'}</p>
             <p className="font-semibold text-[#134E4A] dark:text-[#2DD4BF]">
-              Bridge clearance = {bridgeTimeS} s
+              Bridge clearance = {isSolved ? `${bridgeTimeS} s` : '? s'}
             </p>
           </div>
         </div>
@@ -770,6 +794,8 @@ export function DirectionVectorLab({ onPractice }: { onPractice: () => void }) {
     if (ok) playCorrectAnswerSound();
   };
 
+  const isSolved = feedback === 'correct';
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div className="lg:col-span-8 bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-lg p-6 space-y-6">
@@ -783,7 +809,7 @@ export function DirectionVectorLab({ onPractice }: { onPractice: () => void }) {
             </p>
           </div>
           <span className="font-mono text-sm font-semibold text-[#134E4A] dark:text-[#2DD4BF] tabular-nums">
-            Walked {totalWalked} km · Direct {straightDist} km
+            Walked {totalWalked} km · Direct {isSolved ? `${straightDist} km` : '? km'}
           </span>
         </div>
 
@@ -927,14 +953,27 @@ export function DirectionVectorLab({ onPractice }: { onPractice: () => void }) {
         </div>
 
         <div className="pt-4 border-t border-[#EFECE5] dark:border-[#262924] space-y-2">
-          <p className="text-xs font-semibold text-[#3F3E38] dark:text-[#D6D3C8]">
-            Axis Reduction
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-[#3F3E38] dark:text-[#D6D3C8]">
+              Axis Reduction
+            </p>
+            <span className="text-[11px] text-[#6B6A62] dark:text-[#8D8A7F]">
+              {isSolved ? 'Unlocked' : 'Solve check to reveal'}
+            </span>
+          </div>
           <div className="font-mono text-xs bg-[#FAF9F5] dark:bg-[#151714] border border-[#E5E2D9] dark:border-[#2C2F29] rounded-md p-3 space-y-1 text-[#18181B] dark:text-[#E5E2D8] tabular-nums">
-            <p>Δx = {eastKm}E − {westKm}W = {netX >= 0 ? `${netX} km E` : `${Math.abs(netX)} km W`}</p>
-            <p>Δy = {northKm}N − {southKm}S = {netY >= 0 ? `${netY} km N` : `${Math.abs(netY)} km S`}</p>
+            <p>
+              Δx = {eastKm}E − {westKm}W ={' '}
+              {isSolved ? (netX >= 0 ? `${netX} km E` : `${Math.abs(netX)} km W`) : '? km'}
+            </p>
+            <p>
+              Δy = {northKm}N − {southKm}S ={' '}
+              {isSolved ? (netY >= 0 ? `${netY} km N` : `${Math.abs(netY)} km S`) : '? km'}
+            </p>
             <p className="font-semibold text-[#134E4A] dark:text-[#2DD4BF]">
-              Direct = √({Math.abs(netX)}² + {Math.abs(netY)}²) = {straightDist} km
+              {isSolved
+                ? `Direct = √(${Math.abs(netX)}² + ${Math.abs(netY)}²) = ${straightDist} km`
+                : 'Direct = √(Δx² + Δy²) = ? km'}
             </p>
           </div>
         </div>
@@ -988,6 +1027,8 @@ export function ClockAngleLab({ onPractice }: { onPractice: () => void }) {
     if (ok) playCorrectAnswerSound();
   };
 
+  const isSolved = feedback === 'correct';
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div className="lg:col-span-8 bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-lg p-6 space-y-6">
@@ -1001,7 +1042,7 @@ export function ClockAngleLab({ onPractice }: { onPractice: () => void }) {
             </p>
           </div>
           <span className="font-mono text-sm font-semibold text-[#134E4A] dark:text-[#2DD4BF] tabular-nums">
-            {hour}:{String(minute).padStart(2, '0')} · Gap {smallerAngle}°
+            {hour}:{String(minute).padStart(2, '0')} · Gap {isSolved ? `${smallerAngle}°` : '?°'}
           </span>
         </div>
 
@@ -1063,19 +1104,19 @@ export function ClockAngleLab({ onPractice }: { onPractice: () => void }) {
             <div>
               <p className="text-[#6B6A62] dark:text-[#8D8A7F]">Hour Hand Position</p>
               <p className="text-base font-semibold text-[#B45309] dark:text-[#FBBF24]">
-                {hourDeg.toFixed(1)}° from 12
+                {isSolved ? `${hourDeg.toFixed(1)}° from 12` : '?° from 12'}
               </p>
             </div>
             <div>
               <p className="text-[#6B6A62] dark:text-[#8D8A7F]">Minute Hand Position</p>
               <p className="text-base font-semibold text-[#134E4A] dark:text-[#2DD4BF]">
-                {minDeg}° from 12
+                {isSolved ? `${minDeg}° from 12` : '?° from 12'}
               </p>
             </div>
             <div>
               <p className="text-[#6B6A62] dark:text-[#8D8A7F]">Smaller Angle Between Hands</p>
               <p className="text-base font-semibold text-[#18181B] dark:text-[#F3F1EA]">
-                {smallerAngle}°
+                {isSolved ? `${smallerAngle}°` : '?°'}
               </p>
             </div>
           </div>
@@ -1173,14 +1214,19 @@ export function ClockAngleLab({ onPractice }: { onPractice: () => void }) {
         </div>
 
         <div className="pt-4 border-t border-[#EFECE5] dark:border-[#262924] space-y-2">
-          <p className="text-xs font-semibold text-[#3F3E38] dark:text-[#D6D3C8]">
-            Exact Formula
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-[#3F3E38] dark:text-[#D6D3C8]">
+              Exact Formula
+            </p>
+            <span className="text-[11px] text-[#6B6A62] dark:text-[#8D8A7F]">
+              {isSolved ? 'Unlocked' : 'Solve check to reveal'}
+            </span>
+          </div>
           <div className="font-mono text-xs bg-[#FAF9F5] dark:bg-[#151714] border border-[#E5E2D9] dark:border-[#2C2F29] rounded-md p-3 space-y-1 text-[#18181B] dark:text-[#E5E2D8] tabular-nums">
             <p>Angle = |30H − 5.5M|</p>
             <p>= |30({hour % 12}) − 5.5({minute})|</p>
             <p className="font-semibold text-[#134E4A] dark:text-[#2DD4BF]">
-              Smaller angle = {smallerAngle}°
+              Smaller angle = {isSolved ? `${smallerAngle}°` : '?°'}
             </p>
           </div>
         </div>
@@ -1234,6 +1280,8 @@ export function MirrorOpticsLab({ onPractice }: { onPractice: () => void }) {
     if (ok) playCorrectAnswerSound();
   };
 
+  const isSolved = feedback === 'correct';
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div className="lg:col-span-8 bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-lg p-6 space-y-6">
@@ -1247,7 +1295,7 @@ export function MirrorOpticsLab({ onPractice }: { onPractice: () => void }) {
             </p>
           </div>
           <span className="font-mono text-sm font-semibold text-[#134E4A] dark:text-[#2DD4BF] tabular-nums">
-            ∠i = ∠r = {incidentDeg}° · {imageCount} images
+            {isSolved ? `∠i = ∠r = ${incidentDeg}° · ${imageCount} images` : `∠i = ${incidentDeg}° · θ = ${mirrorAngleDeg}°`}
           </span>
         </div>
 
@@ -1317,7 +1365,7 @@ export function MirrorOpticsLab({ onPractice }: { onPractice: () => void }) {
               textAnchor="start"
               className="fill-[#134E4A] dark:fill-[#2DD4BF] font-mono text-[11px] font-semibold"
             >
-              Reflected ∠r={incidentDeg}°
+              Reflected ∠r={isSolved ? `${incidentDeg}°` : '?°'}
             </text>
             <circle cx="230" cy="155" r="4" className="fill-[#18181B] dark:fill-[#EDEAE2]" />
           </svg>
@@ -1416,14 +1464,19 @@ export function MirrorOpticsLab({ onPractice }: { onPractice: () => void }) {
         </div>
 
         <div className="pt-4 border-t border-[#EFECE5] dark:border-[#262924] space-y-2">
-          <p className="text-xs font-semibold text-[#3F3E38] dark:text-[#D6D3C8]">
-            Optics Readout
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-[#3F3E38] dark:text-[#D6D3C8]">
+              Optics Readout
+            </p>
+            <span className="text-[11px] text-[#6B6A62] dark:text-[#8D8A7F]">
+              {isSolved ? 'Unlocked' : 'Solve check to reveal'}
+            </span>
+          </div>
           <div className="font-mono text-xs bg-[#FAF9F5] dark:bg-[#151714] border border-[#E5E2D9] dark:border-[#2C2F29] rounded-md p-3 space-y-1 text-[#18181B] dark:text-[#E5E2D8] tabular-nums">
-            <p>Surface glance = 90° − {incidentDeg}° = {90 - incidentDeg}°</p>
-            <p>Ray total turn = ∠i + ∠r = {incidentDeg * 2}°</p>
+            <p>Surface glance = 90° − {incidentDeg}° = {isSolved ? `${90 - incidentDeg}°` : '?°'}</p>
+            <p>Ray total turn = ∠i + ∠r = {isSolved ? `${incidentDeg * 2}°` : '?°'}</p>
             <p className="font-semibold text-[#134E4A] dark:text-[#2DD4BF]">
-              Images (360/{mirrorAngleDeg} − 1) = {imageCount}
+              Images (360/{mirrorAngleDeg} − 1) = {isSolved ? imageCount : '?'}
             </p>
           </div>
         </div>
@@ -1478,6 +1531,8 @@ export function SoundWaveLab({ onPractice }: { onPractice: () => void }) {
     if (ok) playCorrectAnswerSound();
   };
 
+  const isSolved = feedback === 'correct';
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div className="lg:col-span-8 bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-lg p-6 space-y-6">
@@ -1491,7 +1546,7 @@ export function SoundWaveLab({ onPractice }: { onPractice: () => void }) {
             </p>
           </div>
           <span className="font-mono text-sm font-semibold text-[#134E4A] dark:text-[#2DD4BF] tabular-nums">
-            {freqHz} Hz · {amplitudeMm * amplitudeMm}× energy
+            {freqHz} Hz · {isSolved ? `${amplitudeMm * amplitudeMm}× energy` : `Amplitude ${amplitudeMm} mm`}
           </span>
         </div>
 
@@ -1620,14 +1675,19 @@ export function SoundWaveLab({ onPractice }: { onPractice: () => void }) {
         </div>
 
         <div className="pt-4 border-t border-[#EFECE5] dark:border-[#262924] space-y-2">
-          <p className="text-xs font-semibold text-[#3F3E38] dark:text-[#D6D3C8]">
-            Wave Physics
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-[#3F3E38] dark:text-[#D6D3C8]">
+              Wave Physics
+            </p>
+            <span className="text-[11px] text-[#6B6A62] dark:text-[#8D8A7F]">
+              {isSolved ? 'Unlocked' : 'Solve check to reveal'}
+            </span>
+          </div>
           <div className="font-mono text-xs bg-[#FAF9F5] dark:bg-[#151714] border border-[#E5E2D9] dark:border-[#2C2F29] rounded-md p-3 space-y-1 text-[#18181B] dark:text-[#E5E2D8] tabular-nums">
-            <p>Time period T = 1/{freqHz} = {(1 / freqHz).toFixed(4)} s</p>
-            <p>In 10 s: {freqHz * 10} oscillations</p>
+            <p>Time period T = 1/{freqHz} = {isSolved ? `${(1 / freqHz).toFixed(4)} s` : '? s'}</p>
+            <p>In 10 s: {isSolved ? `${freqHz * 10} oscillations` : '? oscillations'}</p>
             <p className="font-semibold text-[#134E4A] dark:text-[#2DD4BF]">
-              Relative loudness = {amplitudeMm}² = {amplitudeMm * amplitudeMm}×
+              Relative loudness = {amplitudeMm}² = {isSolved ? `${amplitudeMm * amplitudeMm}×` : '?×'}
             </p>
           </div>
         </div>
@@ -1674,6 +1734,8 @@ export function MapScaleLab({ onPractice }: { onPractice: () => void }) {
     if (ok) playCorrectAnswerSound();
   };
 
+  const isSolved = feedback === 'correct';
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div className="lg:col-span-8 bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-lg p-6 space-y-6">
@@ -1687,7 +1749,7 @@ export function MapScaleLab({ onPractice }: { onPractice: () => void }) {
             </p>
           </div>
           <span className="font-mono text-sm font-semibold text-[#134E4A] dark:text-[#2DD4BF] tabular-nums">
-            1 : {scaleDenominator.toLocaleString()} · {groundKm} km
+            1 : {scaleDenominator.toLocaleString()} · {isSolved ? `${groundKm} km` : `${mapDistCm} cm map span`}
           </span>
         </div>
 
@@ -1740,7 +1802,7 @@ export function MapScaleLab({ onPractice }: { onPractice: () => void }) {
               textAnchor="middle"
               className="fill-[#134E4A] dark:fill-[#2DD4BF] font-mono text-[11px] font-semibold"
             >
-              {groundKm} km
+              {isSolved ? `${groundKm} km` : '? km'}
             </text>
           </svg>
         </div>
@@ -1838,14 +1900,19 @@ export function MapScaleLab({ onPractice }: { onPractice: () => void }) {
         </div>
 
         <div className="pt-4 border-t border-[#EFECE5] dark:border-[#262924] space-y-2">
-          <p className="text-xs font-semibold text-[#3F3E38] dark:text-[#D6D3C8]">
-            Unit Formula
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-[#3F3E38] dark:text-[#D6D3C8]">
+              Unit Formula
+            </p>
+            <span className="text-[11px] text-[#6B6A62] dark:text-[#8D8A7F]">
+              {isSolved ? 'Unlocked' : 'Solve check to reveal'}
+            </span>
+          </div>
           <div className="font-mono text-xs bg-[#FAF9F5] dark:bg-[#151714] border border-[#E5E2D9] dark:border-[#2C2F29] rounded-md p-3 space-y-1 text-[#18181B] dark:text-[#E5E2D8] tabular-nums">
             <p>1 km = 100,000 cm</p>
             <p>Ground = {mapDistCm} × {scaleDenominator.toLocaleString()}</p>
             <p className="font-semibold text-[#134E4A] dark:text-[#2DD4BF]">
-              = {groundKm} km
+              = {isSolved ? `${groundKm} km` : '? km'}
             </p>
           </div>
         </div>
@@ -1895,6 +1962,8 @@ export function PopulationDensityLab({ onPractice }: { onPractice: () => void })
     if (ok) playCorrectAnswerSound();
   };
 
+  const isSolved = feedback === 'correct';
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div className="lg:col-span-8 bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-lg p-6 space-y-6">
@@ -1908,7 +1977,7 @@ export function PopulationDensityLab({ onPractice }: { onPractice: () => void })
             </p>
           </div>
           <span className="font-mono text-sm font-semibold text-[#134E4A] dark:text-[#2DD4BF] tabular-nums">
-            {density} persons / km²
+            {isSolved ? `${density} persons / km²` : `${population.toLocaleString()} people · ${areaKm2.toLocaleString()} km²`}
           </span>
         </div>
 
@@ -1948,7 +2017,7 @@ export function PopulationDensityLab({ onPractice }: { onPractice: () => void })
             <div>
               <p className="text-[#6B6A62] dark:text-[#8D8A7F]">Current vs +20% Growth</p>
               <p className="text-base font-semibold text-[#134E4A] dark:text-[#2DD4BF]">
-                {density}/km² → {projectedDensity}/km²
+                {isSolved ? `${density}/km² → ${projectedDensity}/km²` : '?/km² → ?/km²'}
               </p>
             </div>
           </div>
@@ -2046,14 +2115,19 @@ export function PopulationDensityLab({ onPractice }: { onPractice: () => void })
         </div>
 
         <div className="pt-4 border-t border-[#EFECE5] dark:border-[#262924] space-y-2">
-          <p className="text-xs font-semibold text-[#3F3E38] dark:text-[#D6D3C8]">
-            Density Equation
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-[#3F3E38] dark:text-[#D6D3C8]">
+              Density Equation
+            </p>
+            <span className="text-[11px] text-[#6B6A62] dark:text-[#8D8A7F]">
+              {isSolved ? 'Unlocked' : 'Solve check to reveal'}
+            </span>
+          </div>
           <div className="font-mono text-xs bg-[#FAF9F5] dark:bg-[#151714] border border-[#E5E2D9] dark:border-[#2C2F29] rounded-md p-3 space-y-1 text-[#18181B] dark:text-[#E5E2D8] tabular-nums">
             <p>Density = Population ÷ Area</p>
             <p>{population.toLocaleString()} ÷ {areaKm2.toLocaleString()}</p>
             <p className="font-semibold text-[#134E4A] dark:text-[#2DD4BF]">
-              = {density} persons/km²
+              = {isSolved ? `${density} persons/km²` : '? persons/km²'}
             </p>
           </div>
         </div>

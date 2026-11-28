@@ -6,12 +6,14 @@ import { useMentor } from '../context/MentorContext';
 import { getDomainMetrics, getWeakestDomain } from '../utils/storage';
 import { evaluateBadges } from '../utils/badges';
 import { ConceptFocusRequest, ConceptLibrary } from './ConceptLibrary';
+import { DailyGoalModule } from './DailyGoalModule';
 import { DidYouKnowCard } from './DidYouKnowCard';
 import { DraftingRule, Reveal } from './Reveal';
 import { SpacedRepetitionModule } from './SpacedRepetitionModule';
 
 interface OverviewViewProps {
   progress: StudentProgress;
+  userId?: string | null;
   conceptFocusRequest?: ConceptFocusRequest | null;
   onStartDiagnostic: () => void;
   onStartDomainTest: (domain: DomainId) => void;
@@ -24,6 +26,7 @@ const HERO_IMAGE_PATH = '/src/assets/images/hero_aptitude_studio_1795332271669.j
 
 export function OverviewView({
   progress,
+  userId,
   conceptFocusRequest,
   onStartDiagnostic,
   onStartDomainTest,
@@ -219,6 +222,16 @@ export function OverviewView({
         </div>
         <DraftingRule />
       </section>
+
+      {/* Daily Question Target & Progress Tracker */}
+      <Reveal yOffset={14}>
+        <DailyGoalModule
+          progress={progress}
+          userId={userId}
+          onStartDiagnostic={onStartDiagnostic}
+          onStartSprint={onStartSprint}
+        />
+      </Reveal>
 
       {/* Spaced Repetition Review Queue (7-Day Retention & Reinforcement) */}
       <Reveal yOffset={14}>

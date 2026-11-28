@@ -130,4 +130,23 @@ describe('Mentor Mode persistence and Skill Lab reasoning builders', () => {
     const popCh = buildPopulationLabChallenge(480, 1200, 'challenge');
     expect(popCh.expectedValue).toBe(480); // +20%
   });
+
+  it('does not leak final expected answers inside prompts or wrong-answer feedback before solving', () => {
+    const specs = [
+      buildProfitLabChallenge(400, 50, 20, 'core'),
+      buildProfitLabChallenge(400, 50, 20, 'challenge'),
+      buildTrainLabChallenge(72, 140, 220, 'core'),
+      buildTrainLabChallenge(72, 140, 220, 'challenge'),
+      buildClockLabChallenge(4, 20, 'core'),
+      buildClockLabChallenge(4, 20, 'challenge'),
+      buildMapScaleLabChallenge(50000, 8, 'core'),
+      buildMapScaleLabChallenge(50000, 8, 'challenge'),
+    ];
+    for (const spec of specs) {
+      const ans = String(spec.expectedValue);
+      expect(spec.prompt).not.toContain(`= ${ans}`);
+      expect(spec.wrongFeedback).not.toContain(`= ${ans}`);
+      expect(spec.wrongFeedback).not.toContain(`(${ans}`);
+    }
+  });
 });

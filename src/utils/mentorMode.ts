@@ -359,7 +359,7 @@ export function buildProfitLabChallenge(
         `Final Selling Price = ₹${markedPrice} − ₹${Math.round((markedPrice * discountPct) / 100)} = ₹${sellingPrice}.`,
       ],
       correctFeedback: `Spot on! Marked Price ₹${markedPrice} after ${discountPct}% off sells for ₹${sellingPrice}.`,
-      wrongFeedback: `First find Marked Price (₹${markedPrice}), then apply the ${discountPct}% discount to ₹${markedPrice}.`,
+      wrongFeedback: `First add ${markupPct}% to ₹${costPrice} to get Marked Price, then subtract ${discountPct}% of that Marked Price.`,
     };
   }
 
@@ -396,29 +396,29 @@ export function buildTrainLabChallenge(
     return {
       tier: 'core',
       title: 'Signal Pole Crossing Time',
-      prompt: `At ${speedKmh} km/h (${speedMs} m/s), how many seconds does this ${trainLenM} m train take to pass a stationary signal pole?`,
+      prompt: `At ${speedKmh} km/h, how many seconds does this ${trainLenM} m train take to pass a stationary signal pole?`,
       unitLabel: 's',
       expectedValue: poleSec,
       tolerance: 0.25,
-      hint: `A stationary pole has zero width, so the train travels only its own length (${trainLenM} m).`,
+      hint: `Convert ${speedKmh} km/h to m/s first (× 5/18); a pole has zero width, so distance = ${trainLenM} m.`,
       reasoningSteps: [
         `Convert speed to m/s: ${speedKmh} × (5 / 18) = ${speedMs} m/s.`,
         `Distance needed to clear a pole = ${trainLenM} m.`,
         `Time = ${trainLenM} ÷ ${speedMs} = ${poleSec} seconds.`,
       ],
       correctFeedback: `Exact! ${trainLenM} m ÷ ${speedMs} m/s = ${poleSec} seconds.`,
-      wrongFeedback: `Convert ${speedKmh} km/h with × 5/18 first, then divide ${trainLenM} m by m/s.`,
+      wrongFeedback: `Convert ${speedKmh} km/h with × 5/18 first, then divide ${trainLenM} m by that speed in m/s.`,
     };
   }
 
   return {
     tier: 'challenge',
     title: 'Challenging Bridge Clearance',
-    prompt: `At ${speedKmh} km/h (${speedMs} m/s), how many seconds does the ${trainLenM} m train need to COMPLETELY clear a ${bridgeLenM} m bridge?`,
+    prompt: `At ${speedKmh} km/h, how many seconds does the ${trainLenM} m train need to COMPLETELY clear a ${bridgeLenM} m bridge?`,
     unitLabel: 's',
     expectedValue: bridgeSec,
     tolerance: 0.3,
-    hint: `From engine entering to last coach exiting, total distance = Train Length + Bridge Length.`,
+    hint: `Convert ${speedKmh} km/h to m/s (× 5/18), and use total distance = Train Length + Bridge Length.`,
     reasoningSteps: [
       `Convert speed: ${speedKmh} × (5 / 18) = ${speedMs} m/s.`,
       `Add both lengths: ${trainLenM} m + ${bridgeLenM} m = ${totalDist} m.`,
@@ -522,7 +522,7 @@ export function buildClockLabChallenge(
       `Difference = |${hourDeg.toFixed(1)}° − ${minDeg}°| = ${rawDiff.toFixed(1)}° → smaller angle = ${smallerAngle}°.`,
     ],
     correctFeedback: `Exact! Smaller angle at ${hour}:${String(minute).padStart(2, '0')} is ${smallerAngle}°.`,
-    wrongFeedback: `Compute |30(${hour % 12}) − 5.5(${minute})| = ${rawDiff.toFixed(1)}°, and take min(angle, 360 − angle).`,
+    wrongFeedback: `Compute |30(${hour % 12}) − 5.5(${minute})|, and if above 180°, take 360° minus that value.`,
   };
 }
 
@@ -661,7 +661,7 @@ export function buildMapScaleLabChallenge(
       `Total round-trip distance = ${scaledDistKm} km.`,
     ],
     correctFeedback: `Exact! Round trip covers 2 × ${groundKm} = ${scaledDistKm} km.`,
-    wrongFeedback: `Find one-way distance (${groundKm} km) and multiply by 2.`,
+    wrongFeedback: `Convert ${mapDistCm} cm at 1 : ${scaleDenominator.toLocaleString()} to one-way km first, then multiply by 2.`,
   };
 }
 

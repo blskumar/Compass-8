@@ -3,6 +3,12 @@ import { AnimatePresence } from 'motion/react';
 import { AnswerAttempt, AppView, DomainId, StudentProgress, TestMode } from './types/aptitude';
 import { loadProgress, recordCompletedSession, resetProgressStorage, saveProgress } from './utils/storage';
 import {
+  advanceLabForLogin,
+  getOrCreateSessionLab,
+  selectLabForDomain,
+  SkillModuleMeta,
+} from './utils/labRotation';
+import {
   detectCheckpointTrigger,
   KnowledgeCheckpointQuestion,
   pickCheckpointQuestion,
@@ -41,7 +47,13 @@ export default function App() {
   const [studentName, setStudentName] = useState<string>(() => loadSavedStudentName());
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [hasActiveTest, setHasActiveTest] = useState<boolean>(false);
-  const [labInitialDomain, setLabInitialDomain] = useState<DomainId>('math');
+  const [labSelection, setLabSelection] = useState<{
+    module: SkillModuleMeta;
+    nonce: number;
+  }>(() => ({
+    module: getOrCreateSessionLab(null).module,
+    nonce: 1,
+  }));
   const [launchRequest, setLaunchRequest] = useState<{
     mode: TestMode;
     domain?: DomainId;
@@ -55,6 +67,7 @@ export default function App() {
 
   const progressRef = useRef<StudentProgress>(progress);
   progressRef.current = progress;
+  const prevAuthUidRef = useRef<string | null>(null);
   const seenCheckpointIdsRef = useRef<Set<string>>(new Set());
   const triggeredMilestonesRef = useRef<Set<string>>(new Set());
 
@@ -108,17 +121,35 @@ export default function App() {
     };
   }, [user, getIdToken]);
 
+  // Each time a user logs in, rotate to a separate, non-repeating Skill Lab
+  useEffect(() => {
+    const prevUid = prevAuthUidRef.current;
+    const nextUid = user?.uid ?? null;
+    prevAuthUidRef.current = nextUid;
+
+    if (nextUid && nextUid !== prevUid) {
+      const next = advanceLabForLogin(nextUid, user?.metadata?.lastSignInTime ?? null);
+      setLabSelection({ module: next.module, nonce: Date.now() });
+    }
+  }, [user]);
+
   const triggerAssessment = useCallback((mode: TestMode, domain?: DomainId) => {
     setLaunchRequest({ mode, domain, nonce: Date.now() });
     setActiveView('diagnostic');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  const handleOpenLab = useCallback((domain?: DomainId) => {
-    if (domain) setLabInitialDomain(domain);
-    setActiveView('lab');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  const handleOpenLab = useCallback(
+    (domain?: DomainId) => {
+      if (domain) {
+        const picked = selectLabForDomain(user?.uid ?? null, domain);
+        setLabSelection({ module: picked.module, nonce: Date.now() });
+      }
+      setActiveView('lab');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [user]
+  );
 
   const handleRefreshConcept = useCallback((conceptId: string, domain: DomainId) => {
     setConceptFocusRequest({ conceptId, domain, nonce: Date.now() });
@@ -231,6 +262,7 @@ export default function App() {
         {activeView === 'overview' && (
           <OverviewView
             progress={progress}
+            userId={user?.uid ?? null}
             conceptFocusRequest={conceptFocusRequest}
             onStartDiagnostic={() => triggerAssessment('diagnostic')}
             onStartDomainTest={(domain) => triggerAssessment('domain', domain)}
@@ -253,8 +285,10 @@ export default function App() {
 
         {activeView === 'lab' && (
           <SkillLabView
-            key={labInitialDomain}
-            initialDomain={labInitialDomain}
+            key={`${labSelection.module.id}-${labSelection.nonce}`}
+            initialDomain={labSelection.module.domain}
+            initialModuleId={labSelection.module.id}
+            userId={user?.uid ?? null}
             onStartDomainTest={(domain) => triggerAssessment('domain', domain)}
           />
         )}

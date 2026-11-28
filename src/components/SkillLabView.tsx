@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { ArrowRight, CheckCircle2, Compass, RotateCcw, XCircle } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, Compass, RotateCcw, XCircle } from 'lucide-react';
 import { DOMAIN_META, DomainId } from '../types/aptitude';
 import { useMentor } from '../context/MentorContext';
 import { useSound } from '../context/SoundContext';
@@ -10,6 +10,13 @@ import {
   buildSocialLabChallenge,
   LabChallengeTier,
 } from '../utils/mentorMode';
+import {
+  getModuleMeta,
+  loadLabRotationState,
+  markLabVisited,
+  SKILL_MODULE_CATALOG,
+  SkillSubModuleId,
+} from '../utils/labRotation';
 import { FocusSessionBar, FocusTimerSnapshot } from './FocusSessionBar';
 import { CompletedFocusSessionInfo, SessionLearningStream } from './SessionLearningStream';
 import {
@@ -26,6 +33,8 @@ import {
 
 interface SkillLabViewProps {
   initialDomain?: DomainId;
+  initialModuleId?: SkillSubModuleId;
+  userId?: string | null;
   onStartDomainTest: (domain: DomainId) => void;
 }
 
@@ -36,41 +45,13 @@ const LAB_TABS: { id: DomainId; label: string }[] = [
   { id: 'social', label: 'Social · 3 Labs' },
 ];
 
-type SubModuleId =
-  | 'math-ratio'
-  | 'math-profit'
-  | 'math-train'
-  | 'mental-seq'
-  | 'mental-vector'
-  | 'mental-clock'
-  | 'science-pressure'
-  | 'science-optics'
-  | 'science-sound'
-  | 'social-longitude'
-  | 'social-scale'
-  | 'social-density';
+type SubModuleId = SkillSubModuleId;
 
 const DOMAIN_MODULES: Record<DomainId, { id: SubModuleId; label: string }[]> = {
-  math: [
-    { id: 'math-ratio', label: 'Ratio & Alloy' },
-    { id: 'math-profit', label: 'Markup & Discount' },
-    { id: 'math-train', label: 'Train & Speed' },
-  ],
-  mental: [
-    { id: 'mental-seq', label: 'Sequence Decoder' },
-    { id: 'mental-vector', label: 'Compass Vectors' },
-    { id: 'mental-clock', label: 'Clock Angles' },
-  ],
-  science: [
-    { id: 'science-pressure', label: 'Force & Pressure' },
-    { id: 'science-optics', label: 'Mirror Optics' },
-    { id: 'science-sound', label: 'Sound Waves' },
-  ],
-  social: [
-    { id: 'social-longitude', label: 'Longitude & Time' },
-    { id: 'social-scale', label: 'Map Scale' },
-    { id: 'social-density', label: 'Population Density' },
-  ],
+  math: SKILL_MODULE_CATALOG.filter((m) => m.domain === 'math').map(({ id, label }) => ({ id, label })),
+  mental: SKILL_MODULE_CATALOG.filter((m) => m.domain === 'mental').map(({ id, label }) => ({ id, label })),
+  science: SKILL_MODULE_CATALOG.filter((m) => m.domain === 'science').map(({ id, label }) => ({ id, label })),
+  social: SKILL_MODULE_CATALOG.filter((m) => m.domain === 'social').map(({ id, label }) => ({ id, label })),
 };
 
 // ============================================================================
@@ -107,6 +88,8 @@ function RatioMixerLab({ onPractice }: { onPractice: () => void }) {
     }
   };
 
+  const isSolved = checkResult === 'correct';
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Left 65% Interactive Visual Stage */}
@@ -130,21 +113,21 @@ function RatioMixerLab({ onPractice }: { onPractice: () => void }) {
           {/* Proportional stacked bar */}
           <div className="space-y-2">
             <div className="flex justify-between text-xs font-medium text-[#3F3E38] dark:text-[#D6D3C8]">
-              <span>Zinc ({partA} parts · {pctA}%)</span>
-              <span>Copper ({partB} parts · {pctB}%)</span>
+              <span>Zinc ({partA} parts · {isSolved ? `${pctA}%` : '?%'})</span>
+              <span>Copper ({partB} parts · {isSolved ? `${pctB}%` : '?%'})</span>
             </div>
             <div className="h-12 w-full rounded-md overflow-hidden flex border border-[#D6D2C7] dark:border-[#32352E] bg-white dark:bg-[#191B17]">
               <div
                 className="bg-[#134E4A] dark:bg-[#0F766E] text-[#FAF9F6] font-mono text-xs font-semibold flex items-center justify-center transition-all duration-150 tabular-nums"
                 style={{ width: `${(partA / sumParts) * 100}%` }}
               >
-                {massA} g
+                {isSolved ? `${massA} g` : `${partA} parts`}
               </div>
               <div
                 className="bg-[#D97706] dark:bg-[#F59E0B] text-[#18181B] font-mono text-xs font-semibold flex items-center justify-center transition-all duration-150 tabular-nums"
                 style={{ width: `${(partB / sumParts) * 100}%` }}
               >
-                {massB} g
+                {isSolved ? `${massB} g` : `${partB} parts`}
               </div>
             </div>
           </div>
@@ -154,7 +137,7 @@ function RatioMixerLab({ onPractice }: { onPractice: () => void }) {
             <p className="text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
               Visual Unit-Part Tiles (1 single part ={' '}
               <span className="font-mono font-semibold text-[#18181B] dark:text-[#F3F1EA] tabular-nums">
-                {(totalMass / sumParts).toFixed(1)} g
+                {isSolved ? `${(totalMass / sumParts).toFixed(1)} g` : '? g'}
               </span>
               )
             </p>
@@ -293,11 +276,19 @@ function RatioMixerLab({ onPractice }: { onPractice: () => void }) {
         </div>
 
         <div className="pt-4 border-t border-[#EFECE5] dark:border-[#262924] space-y-2">
-          <p className="text-xs font-semibold text-[#3F3E38] dark:text-[#D6D3C8]">Live Calculation</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-[#3F3E38] dark:text-[#D6D3C8]">Live Calculation</p>
+            <span className="text-[11px] text-[#6B6A62] dark:text-[#8D8A7F]">
+              {isSolved ? 'Unlocked' : 'Solve check to reveal'}
+            </span>
+          </div>
           <div className="font-mono text-xs bg-[#FAF9F5] dark:bg-[#151714] border border-[#E5E2D9] dark:border-[#2C2F29] rounded-md p-3 space-y-1 text-[#18181B] dark:text-[#E5E2D8] tabular-nums">
-            <p>1 part = {totalMass} ÷ ({partA} + {partB}) = {(totalMass / sumParts).toFixed(1)} g</p>
-            <p>Zinc = {partA} × {(totalMass / sumParts).toFixed(1)} = {massA} g ({pctA}%)</p>
-            <p>Copper = {partB} × {(totalMass / sumParts).toFixed(1)} = {massB} g ({pctB}%)</p>
+            <p>
+              1 part = {totalMass} ÷ ({partA} + {partB}) ={' '}
+              {isSolved ? `${(totalMass / sumParts).toFixed(1)} g` : '? g'}
+            </p>
+            <p>Zinc = {isSolved ? `${partA} × ${(totalMass / sumParts).toFixed(1)} = ${massA} g (${pctA}%)` : '? g (?%)'}</p>
+            <p>Copper = {isSolved ? `${partB} × ${(totalMass / sumParts).toFixed(1)} = ${massB} g (${pctB}%)` : '? g (?%)'}</p>
           </div>
         </div>
 
@@ -462,6 +453,7 @@ function SequenceDecoderLab({ onPractice }: { onPractice: () => void }) {
           tier={tier}
           onTierChange={(nextTier) => {
             setTier(nextTier);
+            setRevealSixth(false);
             setGuess('');
             setFeedback('idle');
           }}
@@ -476,13 +468,15 @@ function SequenceDecoderLab({ onPractice }: { onPractice: () => void }) {
           mentorMode={mentorMode}
           mentorContextKey={`seq-${tier}-${patternType}-${startVal}-${stepVal}`}
           headerAction={
-            <button
-              type="button"
-              onClick={() => setRevealSixth((v) => !v)}
-              className="text-xs font-medium text-[#134E4A] dark:text-[#2DD4BF] hover:underline underline-offset-4 whitespace-nowrap cursor-pointer"
-            >
-              {revealSixth ? 'Hide 6th Term' : 'Reveal 6th Term'}
-            </button>
+            feedback === 'correct' ? (
+              <button
+                type="button"
+                onClick={() => setRevealSixth((v) => !v)}
+                className="text-xs font-medium text-[#134E4A] dark:text-[#2DD4BF] hover:underline underline-offset-4 whitespace-nowrap cursor-pointer"
+              >
+                {revealSixth ? 'Hide 6th Term' : 'Show 6th Term'}
+              </button>
+            ) : undefined
           }
         />
       </div>
@@ -635,6 +629,8 @@ function ForcePressureLab({ onPractice }: { onPractice: () => void }) {
         ? { label: 'MODERATE PRESSURE · FIRM INDENT', color: 'text-[#B45309] dark:text-[#FBBF24]' }
         : { label: 'DISTRIBUTED LOAD · LOW SINK', color: 'text-emerald-700 dark:text-emerald-400' };
 
+  const isSolved = feedback === 'correct';
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div className="lg:col-span-8 bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-lg p-6 space-y-6">
@@ -699,10 +695,10 @@ function ForcePressureLab({ onPractice }: { onPractice: () => void }) {
 
             {/* Depth ruler indicator */}
             <text x="34" y="192" className="fill-[#78350F] dark:fill-[#FDE68A] font-mono text-[11px] font-medium">
-              Sand bed indentation: {(sinkPx * 0.4).toFixed(1)} mm
+              Sand bed indentation: {isSolved ? `${(sinkPx * 0.4).toFixed(1)} mm` : 'Live visual'}
             </text>
             <text x="426" y="192" textAnchor="end" className="fill-[#18181B] dark:fill-[#F3F1EA] font-mono text-[13px] font-semibold">
-              P = {pressurePa.toLocaleString()} Pa ({pressureKPa} kPa)
+              {isSolved ? `P = ${pressurePa.toLocaleString()} Pa (${pressureKPa} kPa)` : 'P = ? Pa (? kPa)'}
             </text>
           </svg>
         </div>
@@ -842,14 +838,19 @@ function ForcePressureLab({ onPractice }: { onPractice: () => void }) {
         </div>
 
         <div className="pt-4 border-t border-[#EFECE5] dark:border-[#262924] space-y-2">
-          <p className="text-xs font-semibold text-[#3F3E38] dark:text-[#D6D3C8]">
-            SI Unit Conversion &amp; Formula
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-[#3F3E38] dark:text-[#D6D3C8]">
+              SI Unit Conversion &amp; Formula
+            </p>
+            <span className="text-[11px] text-[#6B6A62] dark:text-[#8D8A7F]">
+              {isSolved ? 'Unlocked' : 'Solve check to reveal'}
+            </span>
+          </div>
           <div className="font-mono text-xs bg-[#FAF9F5] dark:bg-[#151714] border border-[#E5E2D9] dark:border-[#2C2F29] rounded-md p-3 space-y-1 text-[#18181B] dark:text-[#E5E2D8] tabular-nums">
-            <p>A = {areaCm2} cm² = {areaM2.toFixed(4)} m²</p>
-            <p>P = F ÷ A = {forceN} ÷ {areaM2.toFixed(4)}</p>
+            <p>A = {areaCm2} cm² = {isSolved ? `${areaM2.toFixed(4)} m²` : '? m²'}</p>
+            <p>P = F ÷ A = {forceN} ÷ {isSolved ? areaM2.toFixed(4) : 'A (m²)'}</p>
             <p className="font-semibold text-[#134E4A] dark:text-[#2DD4BF]">
-              P = {pressurePa.toLocaleString()} Pa
+              P = {isSolved ? `${pressurePa.toLocaleString()} Pa (${pressureKPa} kPa)` : '? Pa (? kPa)'}
             </p>
           </div>
           <p className="text-xs text-[#57564F] dark:text-[#A3A095] leading-relaxed pt-1">
@@ -923,6 +924,8 @@ function LongitudeTimeLab({ onPractice }: { onPractice: () => void }) {
 
   // Map -180..+180 onto x=40..420
   const mapLonToX = (lon: number) => 230 + (lon / 180) * 190;
+
+  const isSolved = feedback === 'correct';
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -1043,7 +1046,7 @@ function LongitudeTimeLab({ onPractice }: { onPractice: () => void }) {
                 Selected ({lonLabel.split(' ')[0]})
               </p>
               <p className="font-mono text-lg font-semibold text-[#134E4A] dark:text-[#2DD4BF] tabular-nums">
-                {formatClock(localTotalMin)}
+                {isSolved ? formatClock(localTotalMin) : '?:??'}
               </p>
             </div>
             <div>
@@ -1051,7 +1054,7 @@ function LongitudeTimeLab({ onPractice }: { onPractice: () => void }) {
                 India (82.5°E IST)
               </p>
               <p className="font-mono text-lg font-semibold text-[#B45309] dark:text-[#FBBF24] tabular-nums">
-                {formatClock(istTotalMin)}
+                {isSolved ? formatClock(istTotalMin) : '?:??'}
               </p>
             </div>
           </div>
@@ -1174,17 +1177,22 @@ function LongitudeTimeLab({ onPractice }: { onPractice: () => void }) {
         </div>
 
         <div className="pt-4 border-t border-[#EFECE5] dark:border-[#262924] space-y-2">
-          <p className="text-xs font-semibold text-[#3F3E38] dark:text-[#D6D3C8]">
-            Quantitative Time Rule
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-[#3F3E38] dark:text-[#D6D3C8]">
+              Quantitative Time Rule
+            </p>
+            <span className="text-[11px] text-[#6B6A62] dark:text-[#8D8A7F]">
+              {isSolved ? 'Unlocked' : 'Solve check to reveal'}
+            </span>
+          </div>
           <div className="font-mono text-xs bg-[#FAF9F5] dark:bg-[#151714] border border-[#E5E2D9] dark:border-[#2C2F29] rounded-md p-3 space-y-1 text-[#18181B] dark:text-[#E5E2D8] tabular-nums">
-            <p>Offset = {Math.abs(longitude)}° × 4 min = {absOffsetMin} min</p>
+            <p>Offset = {Math.abs(longitude)}° × 4 min = {isSolved ? `${absOffsetMin} min` : '? min'}</p>
             <p>
               Direction: {longitude >= 0 ? 'East Gain Add (+)' : 'West Lose Subtract (−)'}{' '}
-              {offsetH}h {offsetM}m
+              {isSolved ? `${offsetH}h ${offsetM}m` : '?h ?m'}
             </p>
             <p className="font-semibold text-[#134E4A] dark:text-[#2DD4BF]">
-              Local Time = {formatClock(localTotalMin)}
+              Local Time = {isSolved ? formatClock(localTotalMin) : '?:??'}
             </p>
           </div>
         </div>
@@ -1205,14 +1213,35 @@ function LongitudeTimeLab({ onPractice }: { onPractice: () => void }) {
 // ============================================================================
 // MAIN SKILL LAB VIEW
 // ============================================================================
-export function SkillLabView({ initialDomain = 'math', onStartDomainTest }: SkillLabViewProps) {
+export function SkillLabView({
+  initialDomain,
+  initialModuleId,
+  userId,
+  onStartDomainTest,
+}: SkillLabViewProps) {
   const { mentorMode } = useMentor();
-  const [activeTab, setActiveTab] = useState<DomainId>(initialDomain);
-  const [activeModuleByDomain, setActiveModuleByDomain] = useState<Record<DomainId, SubModuleId>>({
-    math: 'math-ratio',
-    mental: 'mental-seq',
-    science: 'science-pressure',
-    social: 'social-longitude',
+  const resolvedInitialMeta = initialModuleId ? getModuleMeta(initialModuleId) : null;
+  const startDomain: DomainId = initialDomain ?? resolvedInitialMeta?.domain ?? 'math';
+
+  const [activeTab, setActiveTab] = useState<DomainId>(startDomain);
+  const [activeModuleByDomain, setActiveModuleByDomain] = useState<Record<DomainId, SubModuleId>>(() => {
+    const base: Record<DomainId, SubModuleId> = {
+      math: 'math-ratio',
+      mental: 'mental-seq',
+      science: 'science-pressure',
+      social: 'social-longitude',
+    };
+    if (resolvedInitialMeta) {
+      base[resolvedInitialMeta.domain] = resolvedInitialMeta.id;
+    }
+    return base;
+  });
+  const [visitedLabIds, setVisitedLabIds] = useState<SubModuleId[]>(() => {
+    const saved = loadLabRotationState(userId).seenIds;
+    if (resolvedInitialMeta && !saved.includes(resolvedInitialMeta.id)) {
+      return [...saved, resolvedInitialMeta.id];
+    }
+    return saved;
   });
   const [focusSnapshot, setFocusSnapshot] = useState<FocusTimerSnapshot | null>(null);
   const [completedSessionInfo, setCompletedSessionInfo] =
@@ -1228,18 +1257,52 @@ export function SkillLabView({ initialDomain = 'math', onStartDomainTest }: Skil
   }, []);
 
   const currentModuleId = activeModuleByDomain[activeTab];
+  const currentModuleMeta = getModuleMeta(currentModuleId);
   const domainModules = DOMAIN_MODULES[activeTab];
+  const visitedSet = useMemo(() => new Set(visitedLabIds), [visitedLabIds]);
+
+  const handleSelectDomainTab = (domain: DomainId) => {
+    setActiveTab(domain);
+    const domainPool = DOMAIN_MODULES[domain];
+    const currentInDomain = activeModuleByDomain[domain];
+    const nextUnvisited = domainPool.find((m) => !visitedSet.has(m.id));
+    const chosenId = !visitedSet.has(currentInDomain)
+      ? currentInDomain
+      : nextUnvisited?.id ?? currentInDomain;
+    setActiveModuleByDomain((prev) => ({ ...prev, [domain]: chosenId }));
+    markLabVisited(userId, chosenId);
+    setVisitedLabIds((prev) => (prev.includes(chosenId) ? prev : [...prev, chosenId]));
+  };
+
+  const handleSelectModule = (modId: SubModuleId) => {
+    setActiveModuleByDomain((prev) => ({
+      ...prev,
+      [activeTab]: modId,
+    }));
+    markLabVisited(userId, modId);
+    setVisitedLabIds((prev) => (prev.includes(modId) ? prev : [...prev, modId]));
+  };
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-8">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-1.5">
+          <p className="text-xs font-medium text-[#6B6A62] dark:text-[#8D8A7F]">
+            Session Skill:{' '}
+            <span className="font-semibold text-[#134E4A] dark:text-[#2DD4BF]">
+              {DOMAIN_META[activeTab].shortName} · {currentModuleMeta.label}
+            </span>{' '}
+            <span aria-hidden="true">·</span>{' '}
+            <span className="font-mono tabular-nums">
+              {visitedLabIds.length} of {SKILL_MODULE_CATALOG.length} labs explored
+            </span>
+          </p>
           <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[#18181B] dark:text-[#F3F1EA]">
             Interactive Skill Upgrade Labs
           </h1>
           <p className="text-sm sm:text-base text-[#57564F] dark:text-[#A3A095] max-w-2xl">
-            Explore 12 interactive Class 8 simulators and keep solving continuous timed learnings
-            until your Focus Session finishes.
+            Each login opens a fresh, non-repeating Class 8 simulator alongside continuous timed
+            learnings until your Focus Session finishes.
           </p>
         </div>
         {mentorMode && (
@@ -1261,6 +1324,7 @@ export function SkillLabView({ initialDomain = 'math', onStartDomainTest }: Skil
       {/* Continuous Timed Learning Stream Synced to Focus Session */}
       <SessionLearningStream
         activeDomain={activeTab}
+        userId={userId}
         focusSnapshot={focusSnapshot}
         completedSessionInfo={completedSessionInfo}
         onClearCompletedSummary={() => setCompletedSessionInfo(null)}
@@ -1277,7 +1341,7 @@ export function SkillLabView({ initialDomain = 'math', onStartDomainTest }: Skil
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => handleSelectDomainTab(tab.id)}
                   className={`px-3.5 py-2 text-xs font-medium rounded whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     isActive
                       ? 'bg-white dark:bg-[#2C2F29] text-[#18181B] dark:text-[#F3F1EA] shadow-xs'
@@ -1297,22 +1361,21 @@ export function SkillLabView({ initialDomain = 'math', onStartDomainTest }: Skil
           >
             {domainModules.map((mod) => {
               const isSelected = currentModuleId === mod.id;
+              const isVisited = visitedSet.has(mod.id);
               return (
                 <button
                   key={mod.id}
                   type="button"
-                  onClick={() =>
-                    setActiveModuleByDomain((prev) => ({
-                      ...prev,
-                      [activeTab]: mod.id,
-                    }))
-                  }
-                  className={`px-3 py-1.5 text-xs font-medium rounded whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  onClick={() => handleSelectModule(mod.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     isSelected
                       ? 'bg-[#134E4A] dark:bg-[#0F766E] text-[#FAF9F6]'
                       : 'text-[#57564F] dark:text-[#9D9A8F] hover:text-[#18181B] dark:hover:text-[#F3F1EA]'
                   }`}
                 >
+                  {isVisited && !isSelected && (
+                    <Check className="w-3 h-3 text-emerald-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+                  )}
                   {mod.label}
                 </button>
               );
