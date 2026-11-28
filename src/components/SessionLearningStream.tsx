@@ -17,8 +17,11 @@ import {
   pickNextSkillLearning,
   SkillLabLearningItem,
 } from '../data/skillLabLearnings';
+import { getStreamQuickTip } from '../utils/quickTips';
 import { FocusTimerSnapshot } from './FocusSessionBar';
 import { MentorGuidePanel } from './MentorGuidePanel';
+import { LabScratchpad } from './LabScratchpad';
+import { QuickTipBanner } from './QuickTipBanner';
 
 export interface CompletedFocusSessionInfo {
   presetId: FocusPresetId;
@@ -79,7 +82,7 @@ export function SessionLearningStream({
   onClearCompletedSummary,
   onStartFocusTimer,
 }: SessionLearningStreamProps) {
-  const { mentorMode, recordFocusTrendEvent } = useMentor();
+  const { mentorMode, quickTips, recordFocusTrendEvent } = useMentor();
   const { playCorrectAnswerSound } = useSound();
   const itemShownAtRef = useRef<number>(Date.now());
 
@@ -104,6 +107,11 @@ export function SessionLearningStream({
         sequenceIndex
       ),
     [scope, activeDomain, seenSet, sequenceIndex]
+  );
+
+  const quickTip = useMemo(
+    () => (quickTips ? getStreamQuickTip(currentItem.topic, currentItem.domain) : null),
+    [quickTips, currentItem.topic, currentItem.domain]
   );
 
   useEffect(() => {
@@ -393,6 +401,8 @@ export function SessionLearningStream({
             </p>
           </div>
 
+          {quickTip && <QuickTipBanner category={quickTip.category} tip={quickTip.tip} />}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {currentItem.options.map((opt, idx) => {
               const isSelected = selectedOption === idx;
@@ -466,6 +476,11 @@ export function SessionLearningStream({
               </button>
             </div>
           )}
+
+          <LabScratchpad
+            contextKey={`stream-${currentItem.id}`}
+            questionLabel={`Item #${sequenceIndex + 1} · ${currentItem.topic}`}
+          />
 
           {mentorMode && (
             <MentorGuidePanel

@@ -1,4 +1,6 @@
 import { AppView } from '../types/aptitude';
+import { SkillModuleMeta, SkillSubModuleId } from '../utils/labRotation';
+import { QuickJumpMenu } from './QuickJumpMenu';
 import { ScrollProgressRule } from './Reveal';
 import { ThemeSwitcher } from './ThemeSwitcher';
 
@@ -7,6 +9,9 @@ interface HeaderProps {
   onNavigate: (view: AppView) => void;
   onQuickStartDiagnostic: () => void;
   hasActiveSession: boolean;
+  recentLabs: SkillModuleMeta[];
+  activeModuleId?: SkillSubModuleId;
+  onJumpToLabModule: (module: SkillModuleMeta) => void;
 }
 
 const NAV_ITEMS: { id: AppView; label: string }[] = [
@@ -21,10 +26,13 @@ export function Header({
   onNavigate,
   onQuickStartDiagnostic,
   hasActiveSession,
+  recentLabs,
+  activeModuleId,
+  onJumpToLabModule,
 }: HeaderProps) {
   return (
     <header className="sticky top-0 z-30 bg-[#F7F6F2]/95 dark:bg-[#111210]/95 backdrop-blur-sm border-b border-[#E5E2D9] dark:border-[#262924] transition-colors">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 sm:gap-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-6">
         {/* Zone 1: Single-element editorial serif wordmark */}
         <button
           type="button"
@@ -35,7 +43,7 @@ export function Header({
         </button>
 
         {/* Zone 2: Clean single-line text navigation links */}
-        <nav className="flex items-center gap-5 sm:gap-8 overflow-x-auto" aria-label="Primary navigation">
+        <nav className="flex items-center gap-4 sm:gap-7 overflow-x-auto" aria-label="Primary navigation">
           {NAV_ITEMS.map((item) => {
             const isActive = activeView === item.id;
             return (
@@ -61,8 +69,15 @@ export function Header({
           })}
         </nav>
 
-        {/* Zone 3: Theme selector & primary action */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        {/* Zone 3: Quick Jump, theme selector & primary action */}
+        <div className="flex items-center gap-2 shrink-0">
+          <QuickJumpMenu
+            recentLabs={recentLabs}
+            activeView={activeView}
+            activeModuleId={activeModuleId}
+            onJumpToModule={onJumpToLabModule}
+            onOpenAllLabs={() => onNavigate('lab')}
+          />
           <ThemeSwitcher variant="dropdown" />
           <button
             type="button"

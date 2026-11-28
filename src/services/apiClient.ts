@@ -12,6 +12,10 @@ import type {
   StudyPartnerRequestPayload,
   StudyPartnerResponsePayload,
 } from '../utils/studyPartner';
+import type {
+  CommunityTipsResponse,
+  CreateCommunityTipInput,
+} from '../utils/communityTips';
 
 export interface CloudProgressResponse {
   studentName: string;
@@ -234,3 +238,47 @@ export async function postStudyBuddyCheckin(
     }
   );
 }
+
+export async function fetchCommunityTips(token?: string | null): Promise<CommunityTipsResponse> {
+  const headers: Record<string, string> = {};
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  const response = await fetch('/api/community/tips', {
+    method: 'GET',
+    headers,
+  });
+  if (!response.ok) {
+    throw new Error('Could not load Community Tips');
+  }
+  return (await response.json()) as CommunityTipsResponse;
+}
+
+export async function submitCommunityTip(
+  token: string,
+  input: CreateCommunityTipInput
+): Promise<CommunityTipsResponse> {
+  return authorizedFetch<CommunityTipsResponse>('/api/community/tips', token, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function toggleCommunityTipVote(
+  token: string,
+  tipId: number
+): Promise<CommunityTipsResponse> {
+  return authorizedFetch<CommunityTipsResponse>(`/api/community/tips/${tipId}/vote`, token, {
+    method: 'POST',
+  });
+}
+
+export async function deleteCommunityTip(
+  token: string,
+  tipId: number
+): Promise<CommunityTipsResponse> {
+  return authorizedFetch<CommunityTipsResponse>(`/api/community/tips/${tipId}`, token, {
+    method: 'DELETE',
+  });
+}
+

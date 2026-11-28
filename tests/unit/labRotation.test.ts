@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   advanceLabForLogin,
+  getRecentActiveLabs,
   LabRotationState,
   loadLabRotationState,
   markLabVisited,
   pickNextUnseenLab,
+  pushRecentLabId,
   selectLabForDomain,
   SKILL_MODULE_CATALOG,
 } from '../../src/utils/labRotation.ts';
@@ -126,5 +128,26 @@ describe('Unit Tests: Non-Repeating Per-Login Skill Lab Rotation', () => {
     expect(stored.seenIds).toContain(login2.module.id);
     expect(stored.seenIds).toContain('science-pressure');
     expect(stored.seenIds).toContain(login3.module.id);
+  });
+
+  it('tracks the last 3 active Skill Lab modules in most-recent-first order without duplicates', () => {
+    expect(pushRecentLabId(['math-ratio', 'science-optics'], 'math-ratio')).toEqual([
+      'math-ratio',
+      'science-optics',
+    ]);
+
+    installMockWindowStorage();
+    markLabVisited('uid-bob', 'math-ratio');
+    markLabVisited('uid-bob', 'mental-seq');
+    markLabVisited('uid-bob', 'science-optics');
+    markLabVisited('uid-bob', 'social-longitude');
+    markLabVisited('uid-bob', 'mental-seq'); // revisit moves to front
+
+    const recent = getRecentActiveLabs('uid-bob');
+    expect(recent.map((m) => m.id)).toEqual([
+      'mental-seq',
+      'social-longitude',
+      'science-optics',
+    ]);
   });
 });

@@ -22,6 +22,15 @@ import {
   StudyBuddyRepository,
 } from '../db/studyBuddyRepository.ts';
 import {
+  CommunityTipsRepository,
+  postgresCommunityTipsRepository,
+} from '../db/communityTipsRepository.ts';
+import {
+  CreateCommunityTipInput,
+  findCommunityTipConcept,
+  validateOneSentenceTip,
+} from '../utils/communityTips.ts';
+import {
   ChallengeKind,
   CreateChallengeInput,
   getCurrentMonthKey,
@@ -329,7 +338,33 @@ export interface ApiAppDependencies {
   repo?: ProgressRepository;
   communityRepo?: CommunityRepository;
   studyBuddyRepo?: StudyBuddyRepository;
+  communityTipsRepo?: CommunityTipsRepository;
   studyPartnerResponder?: StudyPartnerResponder;
+}
+
+function validateCreateCommunityTipBody(body: unknown): {
+  data?: CreateCommunityTipInput;
+  error?: string;
+} {
+  if (!body || typeof body !== 'object') {
+    return { error: 'Request body must be a JSON object.' };
+  }
+  const raw = body as Record<string, unknown>;
+  const conceptId = typeof raw.conceptId === 'string' ? raw.conceptId.trim() : '';
+  if (!conceptId || !findCommunityTipConcept(conceptId)) {
+    return { error: 'Please select a valid Math or Science concept.' };
+  }
+  const tipText = typeof raw.tipText === 'string' ? raw.tipText : '';
+  const check = validateOneSentenceTip(tipText);
+  if (!check.ok) {
+    return { error: check.error ?? 'Invalid community tip text.' };
+  }
+  return {
+    data: {
+      conceptId,
+      tipText: check.normalized,
+    },
+  };
 }
 
 export function createApiRouter(deps: ApiAppDependencies = {}) {
@@ -339,6 +374,7 @@ export function createApiRouter(deps: ApiAppDependencies = {}) {
   const repo = deps.repo ?? postgresProgressRepository;
   const communityRepo = deps.communityRepo ?? postgresCommunityRepository;
   const studyBuddyRepo = deps.studyBuddyRepo ?? postgresStudyBuddyRepository;
+  const communityTipsRepo = deps.communityTipsRepo ?? postgresCommunityTipsRepository;
   const studyPartnerResponder = deps.studyPartnerResponder ?? generateStudyPartnerReply;
 
   // Public health endpoint (no DB probe on startup/healthcheck)
@@ -680,6 +716,99 @@ export function createApiRouter(deps: ApiAppDependencies = {}) {
       }
     }
   );
+
+  // Community Tips & Memory Hacks board (publicly readable, enriched when signed in)
+  router.get('/community/tips', async (req, res) => {
+    let viewerUid: string | null = null;
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const token = authHeader.slice('Bearer '.length).trim();
+      if (token) {
+        try {
+          const verified = await verifyToken(token);
+          viewerUid = verified.uid;
+        } catch {
+          // Proceed as public viewer if optional token is invalid/expired
+        }
+      }
+    }
+
+    try {
+      const board = await communityTipsRepo.listTips(viewerUid);
+      return res.json(board);
+    } catch (error) {
+      console.error('Failed to load community tips:', error);
+      return res.status(500).json({ error: 'Failed to load community tips.' });
+    }
+  });
+
+  // Submit a 1-sentence quick trick or memory hack for a Math or Science concept
+  router.post('/community/tips', requireAuth, async (req: AuthRequest, res) => {
+    const validation = validateCreateCommunityTipBody(req.body);
+    if (validation.error || !validation.data) {
+      return res.status(400).json({ error: validation.error ?? 'Invalid tip payload.' });
+    }
+
+    try {
+      const user = req.user!;
+      const board = await communityTipsRepo.createTip(
+        user.uid,
+        user.email,
+        validation.data,
+        user.name
+      );
+      return res.status(201).json(board);
+    } catch (error) {
+      if (error instanceof Error && (error.message === 'INVALID_CONCEPT' || error.message === 'INVALID_TIP_TEXT')) {
+        return res.status(400).json({ error: 'Invalid concept or 1-sentence tip format.' });
+      }
+      console.error('Failed to submit community tip:', error);
+      return res.status(500).json({ error: 'Failed to submit community tip.' });
+    }
+  });
+
+  // Toggle helpful vote on a community tip
+  router.post('/community/tips/:id/vote', requireAuth, async (req: AuthRequest, res) => {
+    const tipId = Number(req.params.id);
+    if (!Number.isInteger(tipId) || tipId <= 0) {
+      return res.status(400).json({ error: 'Invalid tip ID.' });
+    }
+
+    try {
+      const user = req.user!;
+      const board = await communityTipsRepo.toggleVote(user.uid, user.email, tipId, user.name);
+      return res.json(board);
+    } catch (error) {
+      if (error instanceof Error && error.message === 'TIP_NOT_FOUND') {
+        return res.status(404).json({ error: 'Community tip not found.' });
+      }
+      console.error('Failed to toggle community tip vote:', error);
+      return res.status(500).json({ error: 'Failed to record vote.' });
+    }
+  });
+
+  // Delete an authored community tip
+  router.delete('/community/tips/:id', requireAuth, async (req: AuthRequest, res) => {
+    const tipId = Number(req.params.id);
+    if (!Number.isInteger(tipId) || tipId <= 0) {
+      return res.status(400).json({ error: 'Invalid tip ID.' });
+    }
+
+    try {
+      const user = req.user!;
+      const board = await communityTipsRepo.deleteTip(user.uid, user.email, tipId);
+      return res.json(board);
+    } catch (error) {
+      if (error instanceof Error && error.message === 'TIP_NOT_FOUND') {
+        return res.status(404).json({ error: 'Community tip not found.' });
+      }
+      if (error instanceof Error && error.message === 'TIP_FORBIDDEN') {
+        return res.status(403).json({ error: 'You can only remove tips that you authored.' });
+      }
+      console.error('Failed to delete community tip:', error);
+      return res.status(500).json({ error: 'Failed to delete community tip.' });
+    }
+  });
 
   // Skill Lab Study Partner AI assistant (server-side Gemini proxy)
   router.post('/study-partner', async (req, res) => {

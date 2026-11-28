@@ -5,8 +5,11 @@ import { loadProgress, recordCompletedSession, resetProgressStorage, saveProgres
 import {
   advanceLabForLogin,
   getOrCreateSessionLab,
+  getRecentActiveLabs,
+  markLabVisited,
   selectLabForDomain,
   SkillModuleMeta,
+  SkillSubModuleId,
 } from './utils/labRotation';
 import {
   detectCheckpointTrigger,
@@ -21,6 +24,7 @@ import {
   updateCloudProfileName,
 } from './services/apiClient';
 import { Header } from './components/Header';
+import { AmbientSoundscapeToggle } from './components/AmbientSoundscapeToggle';
 import { ThemeSwitcher } from './components/ThemeSwitcher';
 import { ConceptFocusRequest } from './components/ConceptLibrary';
 import { OverviewView } from './components/OverviewView';
@@ -60,6 +64,10 @@ export default function App() {
     module: getOrCreateSessionLab(null).module,
     nonce: 1,
   }));
+  const [recentLabs, setRecentLabs] = useState<SkillModuleMeta[]>(() => getRecentActiveLabs(null));
+  const [activeLabModuleId, setActiveLabModuleId] = useState<SkillSubModuleId>(
+    () => labSelection.module.id
+  );
   const [launchRequest, setLaunchRequest] = useState<{
     mode: TestMode;
     domain?: DomainId;
@@ -160,6 +168,10 @@ export default function App() {
     if (nextUid && nextUid !== prevUid) {
       const next = advanceLabForLogin(nextUid, user?.metadata?.lastSignInTime ?? null);
       setLabSelection({ module: next.module, nonce: Date.now() });
+      setActiveLabModuleId(next.module.id);
+      setRecentLabs(getRecentActiveLabs(nextUid));
+    } else if (nextUid !== prevUid) {
+      setRecentLabs(getRecentActiveLabs(nextUid));
     }
   }, [user]);
 
@@ -174,9 +186,32 @@ export default function App() {
       if (domain) {
         const picked = selectLabForDomain(user?.uid ?? null, domain);
         setLabSelection({ module: picked.module, nonce: Date.now() });
+        setActiveLabModuleId(picked.module.id);
+        setRecentLabs(getRecentActiveLabs(user?.uid ?? null));
       }
       setActiveView('lab');
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [user]
+  );
+
+  const handleJumpToLabModule = useCallback(
+    (module: SkillModuleMeta) => {
+      const uid = user?.uid ?? null;
+      markLabVisited(uid, module.id);
+      setLabSelection({ module, nonce: Date.now() });
+      setActiveLabModuleId(module.id);
+      setRecentLabs(getRecentActiveLabs(uid));
+      setActiveView('lab');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [user]
+  );
+
+  const handleModuleVisit = useCallback(
+    (moduleId: SkillSubModuleId) => {
+      setActiveLabModuleId(moduleId);
+      setRecentLabs(getRecentActiveLabs(user?.uid ?? null));
     },
     [user]
   );
@@ -303,6 +338,9 @@ export default function App() {
           }
         }}
         hasActiveSession={hasActiveTest}
+        recentLabs={recentLabs}
+        activeModuleId={activeLabModuleId}
+        onJumpToLabModule={handleJumpToLabModule}
       />
 
       <main className="flex-1">
@@ -337,6 +375,7 @@ export default function App() {
             initialModuleId={labSelection.module.id}
             userId={user?.uid ?? null}
             onStartDomainTest={(domain) => triggerAssessment('domain', domain)}
+            onModuleVisit={handleModuleVisit}
           />
         )}
 
@@ -367,7 +406,8 @@ export default function App() {
             <span className="hidden sm:inline" aria-hidden="true">·</span>
             <p>Mathematics · Mental Ability · Science · Social Studies</p>
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2.5">
+            <AmbientSoundscapeToggle />
             <SoundToggle variant="footer" />
             <ThemeSwitcher variant="segmented" />
           </div>

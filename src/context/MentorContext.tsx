@@ -16,6 +16,7 @@ import {
   saveFocusTrendEvents,
 } from '../utils/focusTrends';
 import { loadMentorMode, saveMentorMode } from '../utils/mentorMode';
+import { loadQuickTipsEnabled, saveQuickTipsEnabled } from '../utils/quickTips';
 import {
   ActiveLabChallenge,
   ActiveLabMeta,
@@ -35,6 +36,9 @@ interface MentorContextValue {
   mentorMode: boolean;
   setMentorMode: (enabled: boolean) => void;
   toggleMentorMode: () => void;
+  quickTips: boolean;
+  setQuickTips: (enabled: boolean) => void;
+  toggleQuickTips: () => void;
   activeLabQuestion: ActiveLabQuestionContext | null;
   setActiveLabMeta: (meta: ActiveLabMeta | null) => void;
   setActiveLabChallenge: (challenge: ActiveLabChallenge | null) => void;
@@ -48,6 +52,7 @@ const MentorContext = createContext<MentorContextValue | undefined>(undefined);
 
 export function MentorProvider({ children }: { children: ReactNode }) {
   const [mentorMode, setMentorModeState] = useState<boolean>(() => loadMentorMode());
+  const [quickTips, setQuickTipsState] = useState<boolean>(() => loadQuickTipsEnabled());
   const [activeLabMeta, setActiveLabMetaState] = useState<ActiveLabMeta | null>(null);
   const [activeLabChallenge, setActiveLabChallenge] = useState<ActiveLabChallenge | null>(null);
   const [focusTrendEvents, setFocusTrendEvents] = useState<FocusTrendEvent[]>(() =>
@@ -71,6 +76,19 @@ export function MentorProvider({ children }: { children: ReactNode }) {
     setMentorModeState((prev) => {
       const next = !prev;
       saveMentorMode(next);
+      return next;
+    });
+  }, []);
+
+  const setQuickTips = useCallback((enabled: boolean) => {
+    setQuickTipsState(enabled);
+    saveQuickTipsEnabled(enabled);
+  }, []);
+
+  const toggleQuickTips = useCallback(() => {
+    setQuickTipsState((prev) => {
+      const next = !prev;
+      saveQuickTipsEnabled(next);
       return next;
     });
   }, []);
@@ -113,6 +131,9 @@ export function MentorProvider({ children }: { children: ReactNode }) {
       mentorMode,
       setMentorMode,
       toggleMentorMode,
+      quickTips,
+      setQuickTips,
+      toggleQuickTips,
       activeLabQuestion,
       setActiveLabMeta,
       setActiveLabChallenge,
@@ -125,6 +146,9 @@ export function MentorProvider({ children }: { children: ReactNode }) {
       mentorMode,
       setMentorMode,
       toggleMentorMode,
+      quickTips,
+      setQuickTips,
+      toggleQuickTips,
       activeLabQuestion,
       setActiveLabMeta,
       focusTrendEvents,
@@ -144,6 +168,9 @@ export function useMentor(): MentorContextValue {
       mentorMode: false,
       setMentorMode: () => {},
       toggleMentorMode: () => {},
+      quickTips: false,
+      setQuickTips: () => {},
+      toggleQuickTips: () => {},
       activeLabQuestion: null,
       setActiveLabMeta: () => {},
       setActiveLabChallenge: () => {},

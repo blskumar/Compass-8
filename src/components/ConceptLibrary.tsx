@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, BookOpen, ChevronRight, Search, X } from 'lucide-react';
+import { ArrowRight, BookOpen, ChevronRight, Clock, Search, X } from 'lucide-react';
 import { DOMAIN_META, DomainId, StudentProgress } from '../types/aptitude';
-import { CONCEPT_LIBRARY, ConceptCheatSheet } from '../data/conceptLibrary';
+import {
+  CONCEPT_LIBRARY,
+  ConceptCheatSheet,
+  estimateConceptReadingTime,
+} from '../data/conceptLibrary';
 
 export interface ConceptFocusRequest {
   conceptId: string;
@@ -86,6 +90,7 @@ export function ConceptLibrary({
     activeStat && activeStat.attempts > 0
       ? Math.round((activeStat.correct / activeStat.attempts) * 100)
       : null;
+  const activeReadingTime = activeSheet ? estimateConceptReadingTime(activeSheet) : null;
 
   return (
     <section
@@ -203,6 +208,7 @@ export function ConceptLibrary({
                 stat && stat.attempts > 0
                   ? Math.round((stat.correct / stat.attempts) * 100)
                   : null;
+              const itemReadingTime = estimateConceptReadingTime(item);
 
               return (
                 <button
@@ -231,8 +237,11 @@ export function ConceptLibrary({
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
+                    <span className="font-mono text-[11px] text-[#75736A] dark:text-[#8D8A7F] tabular-nums">
+                      {itemReadingTime.minutes}m
+                    </span>
                     {acc !== null && (
-                      <span className="font-mono text-[11px] text-[#6B6A62] dark:text-[#8D8A7F] tabular-nums">
+                      <span className="font-mono text-[11px] font-medium text-[#134E4A] dark:text-[#2DD4BF] tabular-nums">
                         {acc}%
                       </span>
                     )}
@@ -260,6 +269,18 @@ export function ConceptLibrary({
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>Cheat Sheet</span>
+                  {activeReadingTime && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span
+                        className="inline-flex items-center gap-1 font-mono tabular-nums text-[#57564F] dark:text-[#A3A095]"
+                        aria-label={`Estimated reading time: ${activeReadingTime.label}`}
+                      >
+                        <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        {activeReadingTime.label}
+                      </span>
+                    </>
+                  )}
                   {activeAcc !== null && activeStat && (
                     <>
                       <span aria-hidden="true">·</span>

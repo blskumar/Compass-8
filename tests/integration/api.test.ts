@@ -8,6 +8,14 @@ import type {
 } from '../../src/db/repository.ts';
 import type { CommunityRepository } from '../../src/db/communityRepository.ts';
 import type { StudyBuddyRepository } from '../../src/db/studyBuddyRepository.ts';
+import type { CommunityTipsRepository } from '../../src/db/communityTipsRepository.ts';
+import {
+  CommunityTipItem,
+  CommunityTipsResponse,
+  CURATED_COMMUNITY_TIPS,
+  findCommunityTipConcept,
+  validateOneSentenceTip,
+} from '../../src/utils/communityTips.ts';
 import {
   buildCuratedMonthlyChallengeTemplates,
   CommunityBoardResponse,
@@ -311,6 +319,99 @@ function createInMemoryStudyBuddyRepo(): StudyBuddyRepository {
   };
 }
 
+function createInMemoryCommunityTipsRepo(): CommunityTipsRepository {
+  let nextId = 10;
+  const tips: Array<{
+    id: number;
+    domain: 'math' | 'science';
+    conceptId: string;
+    conceptTopic: string;
+    tipText: string;
+    authorUid: string | null;
+    authorName: string;
+    baseVotes: number;
+    voters: Set<string>;
+    createdAt: string;
+  }> = CURATED_COMMUNITY_TIPS.map((seed, idx) => ({
+    id: idx + 1,
+    domain: seed.domain,
+    conceptId: seed.conceptId,
+    conceptTopic: seed.conceptTopic,
+    tipText: seed.tipText,
+    authorUid: null,
+    authorName: seed.authorName,
+    baseVotes: seed.baseVotes,
+    voters: new Set<string>(),
+    createdAt: new Date(Date.now() - idx * 10000).toISOString(),
+  }));
+
+  const buildBoard = (viewerUid?: string | null): CommunityTipsResponse => {
+    const items: CommunityTipItem[] = tips
+      .map((t) => ({
+        id: t.id,
+        domain: t.domain,
+        conceptId: t.conceptId,
+        conceptTopic: t.conceptTopic,
+        tipText: t.tipText,
+        authorName: t.authorName,
+        isOwnTip: Boolean(viewerUid && t.authorUid === viewerUid),
+        helpfulCount: t.baseVotes + t.voters.size,
+        votedByMe: Boolean(viewerUid && t.voters.has(viewerUid)),
+        createdAt: t.createdAt,
+        isCurated: t.authorUid === null,
+      }))
+      .sort((a, b) => b.helpfulCount - a.helpfulCount);
+
+    return {
+      tips: items,
+      totalTips: items.length,
+      totalVotes: items.reduce((sum, item) => sum + item.helpfulCount, 0),
+    };
+  };
+
+  return {
+    async listTips(viewerUid) {
+      return buildBoard(viewerUid);
+    },
+    async createTip(uid, _email, input, fallbackName) {
+      const concept = findCommunityTipConcept(input.conceptId);
+      if (!concept) throw new Error('INVALID_CONCEPT');
+      const check = validateOneSentenceTip(input.tipText);
+      if (!check.ok) throw new Error('INVALID_TIP_TEXT');
+      tips.unshift({
+        id: nextId++,
+        domain: concept.domain,
+        conceptId: concept.id,
+        conceptTopic: concept.topic,
+        tipText: check.normalized,
+        authorUid: uid,
+        authorName: fallbackName ?? 'Aarav',
+        baseVotes: 0,
+        voters: new Set([uid]),
+        createdAt: new Date().toISOString(),
+      });
+      return buildBoard(uid);
+    },
+    async toggleVote(uid, _email, tipId) {
+      const row = tips.find((t) => t.id === tipId);
+      if (!row) throw new Error('TIP_NOT_FOUND');
+      if (row.voters.has(uid)) {
+        row.voters.delete(uid);
+      } else {
+        row.voters.add(uid);
+      }
+      return buildBoard(uid);
+    },
+    async deleteTip(uid, _email, tipId) {
+      const idx = tips.findIndex((t) => t.id === tipId);
+      if (idx === -1) throw new Error('TIP_NOT_FOUND');
+      if (tips[idx].authorUid !== uid) throw new Error('TIP_FORBIDDEN');
+      tips.splice(idx, 1);
+      return buildBoard(uid);
+    },
+  };
+}
+
 describe('Integration & System Tests: Express REST API & Auth Boundaries', () => {
   const validToken = 'valid-student-token';
   const app = createApiApp({
@@ -323,6 +424,7 @@ describe('Integration & System Tests: Express REST API & Auth Boundaries', () =>
     repo: createInMemoryRepo(),
     communityRepo: createInMemoryCommunityRepo(),
     studyBuddyRepo: createInMemoryStudyBuddyRepo(),
+    communityTipsRepo: createInMemoryCommunityTipsRepo(),
     studyPartnerResponder: async (payload: StudyPartnerRequestPayload) => {
       if (payload.message === '__TRIGGER_MISSING_KEY__') {
         throw new StudyPartnerHttpError(503, 'Missing API key');
@@ -607,4 +709,73 @@ describe('Integration & System Tests: Express REST API & Auth Boundaries', () =>
     expect(endRes.status).toBe(200);
     expect(endRes.body.activePairs).toHaveLength(0);
   });
+
+  it('supports Community Tips listing, 1-sentence validation, voting, and author-only deletion', async () => {
+    const publicList = await request(app).get('/api/community/tips');
+    expect(publicList.status).toBe(200);
+    expect(publicList.body.tips.length).toBeGreaterThanOrEqual(6);
+
+    const unauthSubmit = await request(app)
+      .post('/api/community/tips')
+      .send({
+        conceptId: 'math-percentages',
+        tipText: 'Multiply by 1.25 to add 25% quickly.',
+      });
+    expect(unauthSubmit.status).toBe(401);
+
+    const badMultiSentence = await request(app)
+      .post('/api/community/tips')
+      .set('Authorization', `Bearer ${validToken}`)
+      .send({
+        conceptId: 'math-percentages',
+        tipText: 'Convert percent to decimal. Then multiply the base price.',
+      });
+    expect(badMultiSentence.status).toBe(400);
+
+    const badConcept = await request(app)
+      .post('/api/community/tips')
+      .set('Authorization', `Bearer ${validToken}`)
+      .send({
+        conceptId: 'mental-number-series',
+        tipText: 'Subtract adjacent terms first to check constant differences.',
+      });
+    expect(badConcept.status).toBe(400);
+
+    const createdRes = await request(app)
+      .post('/api/community/tips')
+      .set('Authorization', `Bearer ${validToken}`)
+      .send({
+        conceptId: 'science-force-pressure',
+        tipText: 'Halving contact area doubles Pascal pressure for the exact same force',
+      });
+    expect(createdRes.status).toBe(201);
+    const createdTip = createdRes.body.tips.find(
+      (t: CommunityTipItem) => t.isOwnTip && t.conceptId === 'science-force-pressure'
+    );
+    expect(createdTip).toBeDefined();
+    expect(createdTip.helpfulCount).toBe(1);
+    expect(createdTip.votedByMe).toBe(true);
+
+    // Toggle upvote on curated tip #1
+    const voteRes = await request(app)
+      .post('/api/community/tips/1/vote')
+      .set('Authorization', `Bearer ${validToken}`);
+    expect(voteRes.status).toBe(200);
+    const votedCurated = voteRes.body.tips.find((t: CommunityTipItem) => t.id === 1);
+    expect(votedCurated.votedByMe).toBe(true);
+
+    // Non-author cannot delete curated tip #1
+    const forbiddenDel = await request(app)
+      .delete('/api/community/tips/1')
+      .set('Authorization', `Bearer ${validToken}`);
+    expect(forbiddenDel.status).toBe(403);
+
+    // Author can delete their own tip
+    const delOwn = await request(app)
+      .delete(`/api/community/tips/${createdTip.id}`)
+      .set('Authorization', `Bearer ${validToken}`);
+    expect(delOwn.status).toBe(200);
+    expect(delOwn.body.tips.some((t: CommunityTipItem) => t.id === createdTip.id)).toBe(false);
+  });
 });
+

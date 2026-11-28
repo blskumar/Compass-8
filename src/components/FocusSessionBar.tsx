@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   CheckCircle2,
+  Headphones,
   Pause,
   Play,
   RotateCcw,
@@ -9,6 +10,12 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { useSound } from '../context/SoundContext';
+import {
+  AMBIENT_SCENES,
+  formatVolumePercent,
+  getAmbientSceneMeta,
+} from '../utils/ambientSoundscape';
 import { DOMAIN_META, DomainId } from '../types/aptitude';
 import {
   FOCUS_PHASE_LABELS,
@@ -83,6 +90,17 @@ export function FocusSessionBar({
   const [completedBlocks, setCompletedBlocks] = useState<number>(initial.completedBlocks);
   const [soundOn, setSoundOn] = useState<boolean>(initial.soundOn);
   const [completionBanner, setCompletionBanner] = useState<string | null>(null);
+  const {
+    ambientEnabled,
+    ambientVolume,
+    ambientScene,
+    toggleAmbient,
+    setAmbientVolume,
+    setAmbientScene,
+  } = useSound();
+
+  const activeSceneMeta = getAmbientSceneMeta(ambientScene);
+  const ambientPct = Math.round(ambientVolume * 100);
 
   const totalPhaseSeconds = getPhaseDurationSeconds(presetId, phase);
 
@@ -333,6 +351,112 @@ export function FocusSessionBar({
               )}
             </button>
           </div>
+        </div>
+      </div>
+
+      {/* Integrated Ambient Lo-Fi Soundscape Bar */}
+      <div
+        role="region"
+        aria-label="Ambient lo-fi focus soundscape player"
+        className="px-5 py-3 border-t border-[#EFECE5] dark:border-[#262924] bg-[#FAF9F5] dark:bg-[#151714] flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+      >
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#18181B] dark:text-[#F3F1EA]">
+            <Headphones
+              className={`w-3.5 h-3.5 shrink-0 ${
+                ambientEnabled
+                  ? 'text-[#134E4A] dark:text-[#2DD4BF]'
+                  : 'text-[#6B6A62] dark:text-[#8D8A7F]'
+              }`}
+              aria-hidden="true"
+            />
+            Ambient Lo-Fi Soundscape
+          </span>
+          <span aria-hidden="true" className="text-[#C4BFB2] dark:text-[#4A4E45]">
+            ·
+          </span>
+          <span className="text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
+            {ambientEnabled ? activeSceneMeta.description : 'Warm lo-fi focus audio for study sessions'}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Scene Presets */}
+          <div
+            role="group"
+            aria-label="Lo-Fi soundscape presets"
+            className="inline-flex items-center gap-0.5 p-0.5 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md"
+          >
+            {AMBIENT_SCENES.map((scene) => (
+              <button
+                key={scene.id}
+                type="button"
+                onClick={() => setAmbientScene(scene.id)}
+                className={`px-2.5 py-1 text-[11px] font-medium rounded whitespace-nowrap transition-colors cursor-pointer ${
+                  ambientScene === scene.id
+                    ? 'bg-white dark:bg-[#2C2F29] text-[#18181B] dark:text-[#F3F1EA] shadow-xs'
+                    : 'text-[#57564F] dark:text-[#9D9A8F] hover:text-[#18181B] dark:hover:text-[#F3F1EA]'
+                }`}
+              >
+                {scene.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Volume Control */}
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-md">
+            <button
+              type="button"
+              onClick={() => setAmbientVolume(ambientPct === 0 ? 0.45 : 0)}
+              aria-label={ambientPct === 0 ? 'Restore lo-fi volume' : 'Mute lo-fi volume'}
+              className="text-[#57564F] dark:text-[#A3A095] hover:text-[#18181B] dark:hover:text-[#F3F1EA] cursor-pointer"
+            >
+              {ambientPct === 0 ? (
+                <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
+              ) : (
+                <Volume2 className="w-3.5 h-3.5 text-[#134E4A] dark:text-[#2DD4BF]" aria-hidden="true" />
+              )}
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={ambientPct}
+              onChange={(e) => setAmbientVolume(Number(e.target.value) / 100)}
+              aria-label="Focus session lo-fi volume"
+              className="w-20 sm:w-24 h-1 accent-[#134E4A] dark:accent-[#2DD4BF] cursor-pointer"
+            />
+            <span className="font-mono text-[11px] tabular-nums text-[#57564F] dark:text-[#9D9A8F] w-8 text-right">
+              {formatVolumePercent(ambientVolume)}
+            </span>
+          </div>
+
+          {/* Play / Toggle Switch */}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={ambientEnabled}
+            aria-label={ambientEnabled ? 'Pause lo-fi soundscape' : 'Play lo-fi soundscape'}
+            onClick={toggleAmbient}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md border transition-colors whitespace-nowrap cursor-pointer ${
+              ambientEnabled
+                ? 'bg-[#134E4A] dark:bg-[#0F766E] text-[#FAF9F6] border-[#134E4A] dark:border-[#0F766E] hover:bg-[#0F3F3C] dark:hover:bg-[#0D9488]'
+                : 'bg-white dark:bg-[#191B17] text-[#18181B] dark:text-[#F3F1EA] border-[#D6D2C7] dark:border-[#32352E] hover:bg-[#EFECE5] dark:hover:bg-[#232620]'
+            }`}
+          >
+            {ambientEnabled ? (
+              <>
+                <Pause className="w-3 h-3 shrink-0" aria-hidden="true" />
+                Lo-Fi Playing
+              </>
+            ) : (
+              <>
+                <Play className="w-3 h-3 shrink-0" aria-hidden="true" />
+                Play Lo-Fi
+              </>
+            )}
+          </button>
         </div>
       </div>
 

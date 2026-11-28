@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Check, CheckCircle2, Compass, RotateCcw, XCircle } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Compass,
+  RotateCcw,
+  SlidersHorizontal,
+  XCircle,
+  Zap,
+} from 'lucide-react';
 import { DOMAIN_META, DomainId } from '../types/aptitude';
 import { useMentor } from '../context/MentorContext';
 import { useSound } from '../context/SoundContext';
@@ -38,6 +47,7 @@ interface SkillLabViewProps {
   initialModuleId?: SkillSubModuleId;
   userId?: string | null;
   onStartDomainTest: (domain: DomainId) => void;
+  onModuleVisit?: (moduleId: SkillSubModuleId) => void;
 }
 
 const LAB_TABS: { id: DomainId; label: string }[] = [
@@ -1220,8 +1230,16 @@ export function SkillLabView({
   initialModuleId,
   userId,
   onStartDomainTest,
+  onModuleVisit,
 }: SkillLabViewProps) {
-  const { mentorMode, setActiveLabMeta, syncFocusTrendsUser } = useMentor();
+  const {
+    mentorMode,
+    toggleMentorMode,
+    quickTips,
+    toggleQuickTips,
+    setActiveLabMeta,
+    syncFocusTrendsUser,
+  } = useMentor();
   const resolvedInitialMeta = initialModuleId ? getModuleMeta(initialModuleId) : null;
   const startDomain: DomainId = initialDomain ?? resolvedInitialMeta?.domain ?? 'math';
 
@@ -1269,7 +1287,9 @@ export function SkillLabView({
       moduleId: currentModuleId,
       moduleLabel: currentModuleMeta.label,
     });
-  }, [setActiveLabMeta, activeTab, currentModuleId, currentModuleMeta.label]);
+    markLabVisited(userId, currentModuleId);
+    onModuleVisit?.(currentModuleId);
+  }, [setActiveLabMeta, activeTab, currentModuleId, currentModuleMeta.label, userId, onModuleVisit]);
 
   useEffect(() => {
     syncFocusTrendsUser(userId);
@@ -1305,7 +1325,7 @@ export function SkillLabView({
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-8">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-5">
         <div className="space-y-1.5">
           <p className="text-xs font-medium text-[#6B6A62] dark:text-[#8D8A7F]">
             Session Skill:{' '}
@@ -1325,12 +1345,94 @@ export function SkillLabView({
             learnings until your Focus Session finishes.
           </p>
         </div>
-        {mentorMode && (
-          <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#134E4A] dark:text-[#2DD4BF] whitespace-nowrap shrink-0">
-            <Compass className="w-3.5 h-3.5" aria-hidden="true" />
-            Mentor Mode active · Step-by-step guidance enabled
-          </p>
-        )}
+        <div
+          role="region"
+          aria-label="Skill Lab settings"
+          className="bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-4 shrink-0"
+        >
+          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#6B6A62] dark:text-[#8D8A7F] sm:pr-3 sm:border-r sm:border-[#EFECE5] dark:sm:border-[#262924]">
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#134E4A] dark:text-[#2DD4BF] shrink-0" aria-hidden="true" />
+            <span>Skill Lab Settings</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4">
+            {/* Quick Tips Toggle */}
+            <div className="flex items-center gap-3">
+              <div className="space-y-0.5">
+                <p className="inline-flex items-center gap-1 text-xs font-semibold text-[#18181B] dark:text-[#F3F1EA]">
+                  <Zap
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      quickTips
+                        ? 'text-[#134E4A] dark:text-[#2DD4BF]'
+                        : 'text-[#8C8A80] dark:text-[#6E6C64]'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  Quick Tips
+                </p>
+                <p className="text-[11px] text-[#6B6A62] dark:text-[#8D8A7F]">
+                  1-sentence speed-math shortcuts
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={quickTips}
+                aria-label="Toggle Quick Tips"
+                onClick={toggleQuickTips}
+                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors cursor-pointer ${
+                  quickTips
+                    ? 'bg-[#134E4A] dark:bg-[#0F766E] border-[#134E4A] dark:border-[#0F766E]'
+                    : 'bg-[#E5E2D9] dark:bg-[#2C2F29] border-[#D6D2C7] dark:border-[#3A3E36]'
+                }`}
+              >
+                <span
+                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
+                    quickTips ? 'translate-x-4' : 'translate-x-0.5'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {/* Mentor Mode Toggle */}
+            <div className="flex items-center gap-3 sm:pl-4 sm:border-l sm:border-[#EFECE5] dark:sm:border-[#262924]">
+              <div className="space-y-0.5">
+                <p className="inline-flex items-center gap-1 text-xs font-semibold text-[#18181B] dark:text-[#F3F1EA]">
+                  <Compass
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      mentorMode
+                        ? 'text-[#134E4A] dark:text-[#2DD4BF]'
+                        : 'text-[#8C8A80] dark:text-[#6E6C64]'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  Mentor Mode
+                </p>
+                <p className="text-[11px] text-[#6B6A62] dark:text-[#8D8A7F]">
+                  Step-by-step hints &amp; logic
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={mentorMode}
+                aria-label="Toggle Mentor Mode"
+                onClick={toggleMentorMode}
+                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors cursor-pointer ${
+                  mentorMode
+                    ? 'bg-[#134E4A] dark:bg-[#0F766E] border-[#134E4A] dark:border-[#0F766E]'
+                    : 'bg-[#E5E2D9] dark:bg-[#2C2F29] border-[#D6D2C7] dark:border-[#3A3E36]'
+                }`}
+              >
+                <span
+                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
+                    mentorMode ? 'translate-x-4' : 'translate-x-0.5'
+                  }`}
+                />
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Pomodoro Focus Session Deep-Work Timer */}

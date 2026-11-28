@@ -13,6 +13,37 @@ export interface ConceptCheatSheet {
   };
 }
 
+export interface ConceptReadingEstimate {
+  minutes: number;
+  wordCount: number;
+  label: string;
+}
+
+export function estimateConceptReadingTime(sheet: ConceptCheatSheet): ConceptReadingEstimate {
+  const fullText = [
+    sheet.topic,
+    sheet.summary,
+    sheet.keyRule,
+    ...sheet.takeaways,
+    sheet.workedExample.prompt,
+    sheet.workedExample.solution,
+  ].join(' ');
+
+  const wordCount = fullText
+    .trim()
+    .split(/\s+/)
+    .filter((token) => token.length > 0).length;
+
+  // Include brief formula & worked-example reflection overhead (~70 study-words/min)
+  const minutes = Math.max(1, Math.min(5, Math.round((wordCount + 30) / 70)));
+
+  return {
+    minutes,
+    wordCount,
+    label: `${minutes} min read`,
+  };
+}
+
 export const CONCEPT_LIBRARY: ConceptCheatSheet[] = [
   // MATHEMATICS (6)
   {

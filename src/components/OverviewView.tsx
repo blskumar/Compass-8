@@ -7,10 +7,13 @@ import { getDomainMetrics, getWeakestDomain } from '../utils/storage';
 import { evaluateBadges } from '../utils/badges';
 import { ConceptFocusRequest, ConceptLibrary } from './ConceptLibrary';
 import { CommunityChallengeBoard } from './CommunityChallengeBoard';
+import { CommunityTipsSection } from './CommunityTipsSection';
 import { DailyGoalModule } from './DailyGoalModule';
 import { DailyWisdomWidget } from './DailyWisdomWidget';
 import { DidYouKnowCard } from './DidYouKnowCard';
+import { InspirationalMilestonesCard } from './InspirationalMilestonesCard';
 import { DraftingRule, Reveal } from './Reveal';
+import { QuickConceptSearchBar } from './QuickConceptSearchBar';
 import { SpacedRepetitionModule } from './SpacedRepetitionModule';
 import { WeeklyRoadmapModule } from './WeeklyRoadmapModule';
 
@@ -56,9 +59,18 @@ export function OverviewView({
   const unlockedBadgesCount = allBadges.filter((b) => b.unlocked).length;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-16 space-y-20">
-      {/* Hero Section: Editorial Monograph 2-Column Split */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-14 space-y-20">
+      <div className="space-y-10">
+        {/* Global Quick Concept Search Bar */}
+        <QuickConceptSearchBar
+          onSelectConcept={(conceptId, domain) =>
+            setLocalConceptFocus({ conceptId, domain, nonce: Date.now() })
+          }
+          onOpenLab={onOpenLab}
+        />
+
+        {/* Hero Section: Editorial Monograph 2-Column Split */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
         <Reveal immediate yOffset={12} className="lg:col-span-6 flex flex-col justify-between py-1">
           <div className="space-y-6">
             <div className="flex items-center gap-3 text-xs font-medium text-[#57564F] dark:text-[#A3A095]">
@@ -175,7 +187,8 @@ export function OverviewView({
             </figcaption>
           </figure>
         </Reveal>
-      </section>
+        </section>
+      </div>
 
       {/* Full-Width 4-Column Ledger Strip with On-Scroll Reveal */}
       <section aria-label="Student progress snapshot" className="space-y-7">
@@ -241,6 +254,15 @@ export function OverviewView({
         />
       </Reveal>
 
+      {/* Inspirational Milestones — Class 8 Proficiency Goal Circular Tracker */}
+      <Reveal yOffset={14}>
+        <InspirationalMilestonesCard
+          progress={progress}
+          onStartDiagnostic={onStartDiagnostic}
+          onOpenLab={() => onOpenLab()}
+        />
+      </Reveal>
+
       {/* Personalized Weekly Study Roadmap */}
       <Reveal yOffset={14}>
         <WeeklyRoadmapModule
@@ -273,6 +295,15 @@ export function OverviewView({
         <CommunityChallengeBoard
           progress={progress}
           onStartDomainTest={onStartDomainTest}
+        />
+      </Reveal>
+
+      {/* Community Tips & Quick Tricks (1-Sentence Math & Science Hacks) */}
+      <Reveal yOffset={14}>
+        <CommunityTipsSection
+          onOpenConcept={(conceptId, domain) =>
+            setLocalConceptFocus({ conceptId, domain, nonce: Date.now() })
+          }
         />
       </Reveal>
 

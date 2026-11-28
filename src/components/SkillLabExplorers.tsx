@@ -14,7 +14,10 @@ import {
   LabChallengeSpec,
   LabChallengeTier,
 } from '../utils/mentorMode';
+import { getSimulatorQuickTip } from '../utils/quickTips';
 import { MentorGuidePanel } from './MentorGuidePanel';
+import { LabScratchpad } from './LabScratchpad';
+import { QuickTipBanner } from './QuickTipBanner';
 
 export interface LabChallengeBoxProps {
   spec: LabChallengeSpec;
@@ -43,10 +46,15 @@ export function LabChallengeBox({
   mentorContextKey,
   headerAction,
 }: LabChallengeBoxProps) {
-  const { setActiveLabChallenge, recordFocusTrendEvent } = useMentor();
+  const { quickTips, setActiveLabChallenge, recordFocusTrendEvent } = useMentor();
   const promptStartedAtRef = useRef<number>(Date.now());
   const pendingVerifyRef = useRef<boolean>(false);
   const [verifyAttemptNonce, setVerifyAttemptNonce] = useState(0);
+
+  const quickTip = useMemo(
+    () => (quickTips ? getSimulatorQuickTip(mentorContextKey, tier) : null),
+    [quickTips, mentorContextKey, tier]
+  );
 
   useEffect(() => {
     promptStartedAtRef.current = Date.now();
@@ -145,6 +153,8 @@ export function LabChallengeBox({
 
       <p className="text-sm text-[#3F3E38] dark:text-[#D6D3C8] leading-relaxed">{spec.prompt}</p>
 
+      {quickTip && <QuickTipBanner category={quickTip.category} tip={quickTip.tip} />}
+
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1.5">
           <input
@@ -184,6 +194,8 @@ export function LabChallengeBox({
           </span>
         )}
       </div>
+
+      <LabScratchpad contextKey={mentorContextKey} questionLabel={spec.title} />
 
       {mentorMode && (
         <MentorGuidePanel

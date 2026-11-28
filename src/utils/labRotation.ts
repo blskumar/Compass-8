@@ -38,14 +38,25 @@ export const SKILL_MODULE_CATALOG: SkillModuleMeta[] = [
 
 export const LAB_ROTATION_STORAGE_PREFIX = 'compass8_lab_rotation_v1';
 const SESSION_LAB_KEY = 'compass8_session_featured_lab_v1';
+export const MAX_RECENT_LABS = 3;
 
 export interface LabRotationState {
   seenIds: SkillSubModuleId[];
   lastLabId: SkillSubModuleId | null;
   lastLoginToken: string | null;
+  recentLabIds?: SkillSubModuleId[];
 }
 
 const VALID_IDS = new Set<SkillSubModuleId>(SKILL_MODULE_CATALOG.map((m) => m.id));
+
+export function pushRecentLabId(
+  recent: SkillSubModuleId[] | undefined,
+  labId: SkillSubModuleId,
+  limit = MAX_RECENT_LABS
+): SkillSubModuleId[] {
+  const existing = Array.isArray(recent) ? recent.filter((id) => VALID_IDS.has(id)) : [];
+  return [labId, ...existing.filter((id) => id !== labId)].slice(0, limit);
+}
 
 function getRotationStorageKey(userId?: string | null): string {
   return `${LAB_ROTATION_STORAGE_PREFIX}:${userId || 'guest'}`;
@@ -56,6 +67,7 @@ function getDefaultState(): LabRotationState {
     seenIds: [],
     lastLabId: null,
     lastLoginToken: null,
+    recentLabIds: [],
   };
 }
 
@@ -72,7 +84,12 @@ export function loadLabRotationState(userId?: string | null): LabRotationState {
       parsed.lastLabId && VALID_IDS.has(parsed.lastLabId) ? parsed.lastLabId : null;
     const lastLoginToken =
       typeof parsed.lastLoginToken === 'string' ? parsed.lastLoginToken : null;
-    return { seenIds, lastLabId, lastLoginToken };
+    const recentLabIds = Array.isArray(parsed.recentLabIds)
+      ? parsed.recentLabIds
+          .filter((id): id is SkillSubModuleId => VALID_IDS.has(id as SkillSubModuleId))
+          .slice(0, MAX_RECENT_LABS)
+      : [];
+    return { seenIds, lastLabId, lastLoginToken, recentLabIds };
   } catch {
     return getDefaultState();
   }
@@ -126,6 +143,7 @@ export function pickNextUnseenLab(
       seenIds: updatedSeen,
       lastLabId: picked.id,
       lastLoginToken: state.lastLoginToken,
+      recentLabIds: pushRecentLabId(state.recentLabIds, picked.id),
     },
   };
 }
@@ -226,9 +244,44 @@ export function markLabVisited(
       ...state,
       seenIds: nextSeen,
       lastLabId: labId,
+      recentLabIds: pushRecentLabId(state.recentLabIds, labId),
     },
     userId
   );
   writeSessionLabId(labId);
   return nextSeen.length;
+}
+
+export function getRecentActiveLabs(
+  userId?: string | null,
+  limit = MAX_RECENT_LABS
+): SkillModuleMeta[] {
+  const state = loadLabRotationState(userId);
+  const orderedIds: SkillSubModuleId[] = [];
+
+  for (const id of state.recentLabIds ?? []) {
+    if (VALID_IDS.has(id) && !orderedIds.includes(id)) {
+      orderedIds.push(id);
+    }
+  }
+
+  // Fallback for pre-existing state without recentLabIds
+  if (orderedIds.length === 0) {
+    if (state.lastLabId && VALID_IDS.has(state.lastLabId)) {
+      orderedIds.push(state.lastLabId);
+    }
+    for (let i = state.seenIds.length - 1; i >= 0; i--) {
+      const id = state.seenIds[i];
+      if (VALID_IDS.has(id) && !orderedIds.includes(id)) {
+        orderedIds.push(id);
+      }
+    }
+  }
+
+  const sessionLabId = readSessionLabId();
+  if (orderedIds.length === 0 && sessionLabId) {
+    orderedIds.push(sessionLabId);
+  }
+
+  return orderedIds.slice(0, limit).map((id) => getModuleMeta(id));
 }

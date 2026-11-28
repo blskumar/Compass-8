@@ -1,4 +1,20 @@
-import { createContext, ReactNode, useCallback, useContext, useState } from 'react';
+import {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import {
+  AmbientSoundscapeEngine,
+  clampVolume,
+  DEFAULT_AMBIENT_VOLUME,
+  loadAmbientPrefs,
+  LofiSceneId,
+  saveAmbientPrefs,
+} from '../utils/ambientSoundscape';
 import { loadSoundEnabled, playSoundCue, saveSoundEnabled } from '../utils/soundEffects';
 
 interface SoundContextValue {
@@ -7,12 +23,53 @@ interface SoundContextValue {
   toggleSound: () => void;
   playCorrectAnswerSound: () => void;
   playBadgeUnlockedSound: () => void;
+  ambientEnabled: boolean;
+  ambientVolume: number;
+  ambientScene: LofiSceneId;
+  setAmbientEnabled: (enabled: boolean) => void;
+  toggleAmbient: () => void;
+  setAmbientVolume: (volume: number) => void;
+  setAmbientScene: (sceneId: LofiSceneId) => void;
 }
 
 const SoundContext = createContext<SoundContextValue | undefined>(undefined);
 
 export function SoundProvider({ children }: { children: ReactNode }) {
   const [soundEnabled, setSoundEnabledState] = useState<boolean>(() => loadSoundEnabled());
+
+  const [initialAmbient] = useState(() => loadAmbientPrefs());
+  const [ambientEnabled, setAmbientEnabledState] = useState<boolean>(initialAmbient.enabled);
+  const [ambientVolume, setAmbientVolumeState] = useState<number>(initialAmbient.volume);
+  const [ambientScene, setAmbientSceneState] = useState<LofiSceneId>(initialAmbient.sceneId);
+
+  const engineRef = useRef<AmbientSoundscapeEngine | null>(null);
+  if (!engineRef.current && typeof window !== 'undefined') {
+    engineRef.current = new AmbientSoundscapeEngine();
+  }
+
+  useEffect(() => {
+    saveAmbientPrefs({
+      enabled: ambientEnabled,
+      volume: ambientVolume,
+      sceneId: ambientScene,
+    });
+  }, [ambientEnabled, ambientVolume, ambientScene]);
+
+  useEffect(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    if (ambientEnabled) {
+      engine.start(ambientScene, ambientVolume);
+    } else {
+      engine.stop();
+    }
+  }, [ambientEnabled, ambientScene, ambientVolume]);
+
+  useEffect(() => {
+    return () => {
+      engineRef.current?.stop();
+    };
+  }, []);
 
   const setSoundEnabled = useCallback((enabled: boolean) => {
     setSoundEnabledState(enabled);
@@ -35,6 +92,41 @@ export function SoundProvider({ children }: { children: ReactNode }) {
     playSoundCue('badge-unlocked', soundEnabled);
   }, [soundEnabled]);
 
+  const setAmbientEnabled = useCallback(
+    (enabled: boolean) => {
+      setAmbientEnabledState(enabled);
+      if (enabled) {
+        engineRef.current?.start(ambientScene, ambientVolume);
+      } else {
+        engineRef.current?.stop();
+      }
+    },
+    [ambientScene, ambientVolume]
+  );
+
+  const toggleAmbient = useCallback(() => {
+    setAmbientEnabledState((prev) => {
+      const next = !prev;
+      if (next) {
+        engineRef.current?.start(ambientScene, ambientVolume);
+      } else {
+        engineRef.current?.stop();
+      }
+      return next;
+    });
+  }, [ambientScene, ambientVolume]);
+
+  const setAmbientVolume = useCallback((volume: number) => {
+    const next = clampVolume(volume);
+    setAmbientVolumeState(next);
+    engineRef.current?.setVolume(next);
+  }, []);
+
+  const setAmbientScene = useCallback((sceneId: LofiSceneId) => {
+    setAmbientSceneState(sceneId);
+    engineRef.current?.setScene(sceneId);
+  }, []);
+
   return (
     <SoundContext.Provider
       value={{
@@ -43,6 +135,13 @@ export function SoundProvider({ children }: { children: ReactNode }) {
         toggleSound,
         playCorrectAnswerSound,
         playBadgeUnlockedSound,
+        ambientEnabled,
+        ambientVolume,
+        ambientScene,
+        setAmbientEnabled,
+        toggleAmbient,
+        setAmbientVolume,
+        setAmbientScene,
       }}
     >
       {children}
@@ -53,13 +152,19 @@ export function SoundProvider({ children }: { children: ReactNode }) {
 export function useSound(): SoundContextValue {
   const ctx = useContext(SoundContext);
   if (!ctx) {
-    // Safe fallback if rendered in isolation without SoundProvider
     return {
       soundEnabled: false,
       setSoundEnabled: () => {},
       toggleSound: () => {},
       playCorrectAnswerSound: () => {},
       playBadgeUnlockedSound: () => {},
+      ambientEnabled: false,
+      ambientVolume: DEFAULT_AMBIENT_VOLUME,
+      ambientScene: 'warm-rhodes',
+      setAmbientEnabled: () => {},
+      toggleAmbient: () => {},
+      setAmbientVolume: () => {},
+      setAmbientScene: () => {},
     };
   }
   return ctx;

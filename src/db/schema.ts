@@ -165,6 +165,34 @@ export const studyBuddyCheckins = pgTable('study_buddy_checkins', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
+export const communityTips = pgTable('community_tips', {
+  id: serial('id').primaryKey(),
+  slug: text('slug').unique(),
+  domain: text('domain').notNull(), // 'math' | 'science'
+  conceptId: text('concept_id').notNull(),
+  conceptTopic: text('concept_topic').notNull(),
+  tipText: text('tip_text').notNull(),
+  authorUserId: integer('author_user_id').references(() => users.id, { onDelete: 'set null' }),
+  authorName: text('author_name').notNull(),
+  baseVotes: integer('base_votes').notNull().default(0),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const communityTipVotes = pgTable(
+  'community_tip_votes',
+  {
+    id: serial('id').primaryKey(),
+    tipId: integer('tip_id')
+      .references(() => communityTips.id, { onDelete: 'cascade' })
+      .notNull(),
+    userId: integer('user_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex('community_tip_votes_tip_user_idx').on(table.tipId, table.userId)]
+);
+
 export const usersRelations = relations(users, ({ one, many }) => ({
   sessions: many(assessmentSessions),
   attempts: many(questionAttempts),
@@ -175,6 +203,8 @@ export const usersRelations = relations(users, ({ one, many }) => ({
     references: [studyBuddyProfiles.userId],
   }),
   studyBuddyCheckins: many(studyBuddyCheckins),
+  communityTips: many(communityTips),
+  communityTipVotes: many(communityTipVotes),
 }));
 
 export const assessmentSessionsRelations = relations(assessmentSessions, ({ one, many }) => ({
@@ -254,4 +284,24 @@ export const studyBuddyCheckinsRelations = relations(studyBuddyCheckins, ({ one 
     references: [users.id],
   }),
 }));
+
+export const communityTipsRelations = relations(communityTips, ({ one, many }) => ({
+  author: one(users, {
+    fields: [communityTips.authorUserId],
+    references: [users.id],
+  }),
+  votes: many(communityTipVotes),
+}));
+
+export const communityTipVotesRelations = relations(communityTipVotes, ({ one }) => ({
+  tip: one(communityTips, {
+    fields: [communityTipVotes.tipId],
+    references: [communityTips.id],
+  }),
+  user: one(users, {
+    fields: [communityTipVotes.userId],
+    references: [users.id],
+  }),
+}));
+
 
