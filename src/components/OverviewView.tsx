@@ -17,8 +17,10 @@ import { DidYouKnowCard } from './DidYouKnowCard';
 import { InspirationalMilestonesCard } from './InspirationalMilestonesCard';
 import { DraftingRule, Reveal } from './Reveal';
 import { QuickConceptSearchBar } from './QuickConceptSearchBar';
+import { QuickStudySection } from './QuickStudySection';
 import { SpacedRepetitionModule } from './SpacedRepetitionModule';
 import { SyllabusExplorer } from './SyllabusExplorer';
+import { WeeklyGoalsWidget } from './WeeklyGoalsWidget';
 import { WeeklyRoadmapModule } from './WeeklyRoadmapModule';
 
 interface OverviewViewProps {
@@ -262,6 +264,17 @@ export function OverviewView({
         </Reveal>
       )}
 
+      {/* Quick Study — 3 Randomly Selected Urgent Weak-Area Topics */}
+      <Reveal yOffset={14}>
+        <QuickStudySection
+          progress={progress}
+          onStartDomainTest={onStartDomainTest}
+          onInspectConcept={(conceptId, domain) =>
+            setLocalConceptFocus({ conceptId, domain, nonce: Date.now() })
+          }
+        />
+      </Reveal>
+
       {/* Daily Wisdom — 24-Hour Rotating Learning & Growth Quote */}
       <Reveal yOffset={14}>
         <DailyWisdomWidget />
@@ -270,6 +283,16 @@ export function OverviewView({
       {/* Daily Question Target & Progress Tracker */}
       <Reveal yOffset={14}>
         <DailyGoalModule
+          progress={progress}
+          userId={userId}
+          onStartDiagnostic={onStartDiagnostic}
+          onStartSprint={onStartSprint}
+        />
+      </Reveal>
+
+      {/* Weekly Goals — Session Target Progress Circle */}
+      <Reveal yOffset={14}>
+        <WeeklyGoalsWidget
           progress={progress}
           userId={userId}
           onStartDiagnostic={onStartDiagnostic}
