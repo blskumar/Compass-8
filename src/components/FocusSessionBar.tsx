@@ -21,8 +21,20 @@ import {
   playGentleIntervalChime,
 } from '../utils/focusTimer';
 
+export interface FocusTimerSnapshot {
+  isRunning: boolean;
+  phase: FocusPhase;
+  presetId: FocusPresetId;
+  secondsLeft: number;
+  totalPhaseSeconds: number;
+  completedBlocks: number;
+}
+
 interface FocusSessionBarProps {
   activeDomain: DomainId;
+  externalStartNonce?: number;
+  onStatusChange?: (snapshot: FocusTimerSnapshot) => void;
+  onFocusSessionComplete?: (info: { presetId: FocusPresetId; focusMinutes: number; completedBlocks: number }) => void;
 }
 
 const STORAGE_KEY = 'compass8_focus_timer_v1';
@@ -55,7 +67,12 @@ function loadSavedFocusStats(): { presetId: FocusPresetId; completedBlocks: numb
   }
 }
 
-export function FocusSessionBar({ activeDomain }: FocusSessionBarProps) {
+export function FocusSessionBar({
+  activeDomain,
+  externalStartNonce,
+  onStatusChange,
+  onFocusSessionComplete,
+}: FocusSessionBarProps) {
   const [initial] = useState(() => loadSavedFocusStats());
   const [presetId, setPresetId] = useState<FocusPresetId>(initial.presetId);
   const [phase, setPhase] = useState<FocusPhase>('focus');
@@ -66,6 +83,27 @@ export function FocusSessionBar({ activeDomain }: FocusSessionBarProps) {
   const [completedBlocks, setCompletedBlocks] = useState<number>(initial.completedBlocks);
   const [soundOn, setSoundOn] = useState<boolean>(initial.soundOn);
   const [completionBanner, setCompletionBanner] = useState<string | null>(null);
+
+  const totalPhaseSeconds = getPhaseDurationSeconds(presetId, phase);
+
+  useEffect(() => {
+    onStatusChange?.({
+      isRunning,
+      phase,
+      presetId,
+      secondsLeft,
+      totalPhaseSeconds,
+      completedBlocks,
+    });
+  }, [isRunning, phase, presetId, secondsLeft, totalPhaseSeconds, completedBlocks, onStatusChange]);
+
+  useEffect(() => {
+    if (!externalStartNonce) return;
+    setPhase('focus');
+    setSecondsLeft(getPhaseDurationSeconds(presetId, 'focus'));
+    setCompletionBanner(null);
+    setIsRunning(true);
+  }, [externalStartNonce, presetId]);
 
   useEffect(() => {
     try {
@@ -91,6 +129,14 @@ export function FocusSessionBar({ activeDomain }: FocusSessionBarProps) {
       setCompletedBlocks(nextCompletedFocusBlocks);
       setSecondsLeft(getPhaseDurationSeconds(presetId, nextPhase));
 
+      if (phase === 'focus') {
+        onFocusSessionComplete?.({
+          presetId,
+          focusMinutes: FOCUS_PRESETS[presetId].focusMinutes,
+          completedBlocks: nextCompletedFocusBlocks,
+        });
+      }
+
       if (naturallyEnded) {
         if (soundOn) {
           playGentleIntervalChime();
@@ -104,7 +150,7 @@ export function FocusSessionBar({ activeDomain }: FocusSessionBarProps) {
         setCompletionBanner(null);
       }
     },
-    [phase, completedBlocks, presetId, soundOn]
+    [phase, completedBlocks, presetId, soundOn, onFocusSessionComplete]
   );
 
   useEffect(() => {
@@ -142,7 +188,6 @@ export function FocusSessionBar({ activeDomain }: FocusSessionBarProps) {
     setSecondsLeft(getPhaseDurationSeconds(presetId, phase));
   };
 
-  const totalPhaseSeconds = getPhaseDurationSeconds(presetId, phase);
   const elapsedPct = Math.min(
     100,
     Math.max(0, Math.round(((totalPhaseSeconds - secondsLeft) / totalPhaseSeconds) * 100))

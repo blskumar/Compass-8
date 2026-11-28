@@ -1,8 +1,28 @@
-import { useMemo, useState } from 'react';
-import { ArrowRight, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
+import { useCallback, useMemo, useState } from 'react';
+import { ArrowRight, CheckCircle2, Compass, RotateCcw, XCircle } from 'lucide-react';
 import { DOMAIN_META, DomainId } from '../types/aptitude';
+import { useMentor } from '../context/MentorContext';
 import { useSound } from '../context/SoundContext';
-import { FocusSessionBar } from './FocusSessionBar';
+import {
+  buildRatioLabChallenge,
+  buildScienceLabChallenge,
+  buildSequenceLabChallenge,
+  buildSocialLabChallenge,
+  LabChallengeTier,
+} from '../utils/mentorMode';
+import { FocusSessionBar, FocusTimerSnapshot } from './FocusSessionBar';
+import { CompletedFocusSessionInfo, SessionLearningStream } from './SessionLearningStream';
+import {
+  ClockAngleLab,
+  DirectionVectorLab,
+  LabChallengeBox,
+  MapScaleLab,
+  MirrorOpticsLab,
+  PopulationDensityLab,
+  ProfitDiscountLab,
+  SoundWaveLab,
+  TrainCrossingLab,
+} from './SkillLabExplorers';
 
 interface SkillLabViewProps {
   initialDomain?: DomainId;
@@ -10,20 +30,59 @@ interface SkillLabViewProps {
 }
 
 const LAB_TABS: { id: DomainId; label: string }[] = [
-  { id: 'math', label: 'Math · Ratio & Percent' },
-  { id: 'mental', label: 'Mental · Pattern Decoder' },
-  { id: 'science', label: 'Science · Force & Pressure' },
-  { id: 'social', label: 'Social · Longitude & Time' },
+  { id: 'math', label: 'Math · 3 Labs' },
+  { id: 'mental', label: 'Mental · 3 Labs' },
+  { id: 'science', label: 'Science · 3 Labs' },
+  { id: 'social', label: 'Social · 3 Labs' },
 ];
+
+type SubModuleId =
+  | 'math-ratio'
+  | 'math-profit'
+  | 'math-train'
+  | 'mental-seq'
+  | 'mental-vector'
+  | 'mental-clock'
+  | 'science-pressure'
+  | 'science-optics'
+  | 'science-sound'
+  | 'social-longitude'
+  | 'social-scale'
+  | 'social-density';
+
+const DOMAIN_MODULES: Record<DomainId, { id: SubModuleId; label: string }[]> = {
+  math: [
+    { id: 'math-ratio', label: 'Ratio & Alloy' },
+    { id: 'math-profit', label: 'Markup & Discount' },
+    { id: 'math-train', label: 'Train & Speed' },
+  ],
+  mental: [
+    { id: 'mental-seq', label: 'Sequence Decoder' },
+    { id: 'mental-vector', label: 'Compass Vectors' },
+    { id: 'mental-clock', label: 'Clock Angles' },
+  ],
+  science: [
+    { id: 'science-pressure', label: 'Force & Pressure' },
+    { id: 'science-optics', label: 'Mirror Optics' },
+    { id: 'science-sound', label: 'Sound Waves' },
+  ],
+  social: [
+    { id: 'social-longitude', label: 'Longitude & Time' },
+    { id: 'social-scale', label: 'Map Scale' },
+    { id: 'social-density', label: 'Population Density' },
+  ],
+};
 
 // ============================================================================
 // LAB 1: MATH — RATIO & PERCENTAGE MIXER
 // ============================================================================
 function RatioMixerLab({ onPractice }: { onPractice: () => void }) {
+  const { mentorMode } = useMentor();
   const { playCorrectAnswerSound } = useSound();
   const [partA, setPartA] = useState(3);
   const [partB, setPartB] = useState(5);
   const [totalMass, setTotalMass] = useState(240);
+  const [tier, setTier] = useState<LabChallengeTier>(() => (mentorMode ? 'challenge' : 'core'));
   const [guessInput, setGuessInput] = useState('');
   const [checkResult, setCheckResult] = useState<'idle' | 'correct' | 'wrong'>('idle');
 
@@ -33,14 +92,15 @@ function RatioMixerLab({ onPractice }: { onPractice: () => void }) {
   const massA = Number(((partA / sumParts) * totalMass).toFixed(1));
   const massB = Number((totalMass - massA).toFixed(1));
 
-  // Mini challenge: find mass of B if total becomes 2x totalMass
-  const challengeTotal = sumParts * 25;
-  const challengeAnswer = partB * 25;
+  const challengeSpec = useMemo(
+    () => buildRatioLabChallenge(partA, partB, tier),
+    [partA, partB, tier]
+  );
 
   const verifyGuess = () => {
     const num = Number(guessInput.trim());
-    if (!Number.isFinite(num)) return;
-    const ok = Math.abs(num - challengeAnswer) < 0.01;
+    if (!Number.isFinite(num) || guessInput.trim() === '') return;
+    const ok = Math.abs(num - challengeSpec.expectedValue) <= challengeSpec.tolerance;
     setCheckResult(ok ? 'correct' : 'wrong');
     if (ok) {
       playCorrectAnswerSound();
@@ -119,52 +179,26 @@ function RatioMixerLab({ onPractice }: { onPractice: () => void }) {
           </div>
         </div>
 
-        {/* Quick Intuition Check */}
-        <div className="p-4 rounded-lg bg-[#FAF9F5] dark:bg-[#151714] border border-[#E5E2D9] dark:border-[#2C2F29] space-y-3">
-          <p className="text-xs font-semibold text-[#18181B] dark:text-[#F3F1EA]">
-            Quick Quantitative Check
-          </p>
-          <p className="text-sm text-[#3F3E38] dark:text-[#D6D3C8]">
-            Keeping your current ratio{' '}
-            <strong className="font-mono text-[#18181B] dark:text-[#F3F1EA]">
-              {partA} : {partB}
-            </strong>
-            , if a new batch weighs exactly{' '}
-            <strong className="font-mono text-[#18181B] dark:text-[#F3F1EA]">{challengeTotal} g</strong>
-            , how many grams of <strong>Copper</strong> are in it?
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              type="number"
-              value={guessInput}
-              onChange={(e) => {
-                setGuessInput(e.target.value);
-                setCheckResult('idle');
-              }}
-              placeholder="Enter grams..."
-              className="w-36 px-3 py-2 text-sm font-mono bg-white dark:bg-[#191B17] border border-[#D6D2C7] dark:border-[#32352E] rounded-md text-[#18181B] dark:text-[#F3F1EA] placeholder:text-[#8C8A80] dark:placeholder:text-[#6E6C64]"
-            />
-            <button
-              type="button"
-              onClick={verifyGuess}
-              className="px-4 py-2 text-xs font-semibold text-[#FAF9F6] dark:text-[#111210] bg-[#18181B] dark:bg-[#EDEAE2] rounded-md hover:bg-[#2E2E33] dark:hover:bg-[#FFFFFF] transition-colors cursor-pointer"
-            >
-              Check Answer
-            </button>
-            {checkResult === 'correct' && (
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                <CheckCircle2 className="w-4 h-4" />
-                Correct! ({challengeTotal} ÷ {sumParts} = 25 g/part × {partB} = {challengeAnswer} g)
-              </span>
-            )}
-            {checkResult === 'wrong' && (
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 dark:text-rose-400">
-                <XCircle className="w-4 h-4" />
-                Try dividing {challengeTotal} by {sumParts} parts first, then multiply by {partB}.
-              </span>
-            )}
-          </div>
-        </div>
+        {/* Quick Intuition & Ratio-Shift Challenge */}
+        <LabChallengeBox
+          spec={challengeSpec}
+          tier={tier}
+          onTierChange={(nextTier) => {
+            setTier(nextTier);
+            setGuessInput('');
+            setCheckResult('idle');
+          }}
+          inputValue={guessInput}
+          onInputChange={(val) => {
+            setGuessInput(val);
+            setCheckResult('idle');
+          }}
+          result={checkResult}
+          onVerify={verifyGuess}
+          placeholder="Enter grams..."
+          mentorMode={mentorMode}
+          mentorContextKey={`ratio-${tier}-${partA}-${partB}`}
+        />
       </div>
 
       {/* Right 35% Controls & Concept Deck */}
@@ -286,21 +320,24 @@ function RatioMixerLab({ onPractice }: { onPractice: () => void }) {
 type PatternType = 'arithmetic' | 'second-diff' | 'square-offset';
 
 function SequenceDecoderLab({ onPractice }: { onPractice: () => void }) {
+  const { mentorMode } = useMentor();
+  const { playCorrectAnswerSound } = useSound();
   const [patternType, setPatternType] = useState<PatternType>('second-diff');
   const [startVal, setStartVal] = useState(3);
   const [stepVal, setStepVal] = useState(3);
+  const [tier, setTier] = useState<LabChallengeTier>(() => (mentorMode ? 'challenge' : 'core'));
   const [revealSixth, setRevealSixth] = useState(false);
   const [guess, setGuess] = useState('');
   const [feedback, setFeedback] = useState<'idle' | 'correct' | 'wrong'>('idle');
 
-  const terms = useMemo(() => {
+  const terms7 = useMemo(() => {
     if (patternType === 'arithmetic') {
-      return [0, 1, 2, 3, 4, 5].map((i) => startVal + i * stepVal);
+      return [0, 1, 2, 3, 4, 5, 6].map((i) => startVal + i * stepVal);
     }
     if (patternType === 'second-diff') {
       const arr = [startVal];
       let gap = stepVal;
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 6; i++) {
         arr.push(arr[arr.length - 1] + gap);
         gap += 2;
       }
@@ -308,18 +345,25 @@ function SequenceDecoderLab({ onPractice }: { onPractice: () => void }) {
     }
     // square-offset: (n + startVal)^2 + stepVal
     const base = Math.max(1, Math.min(4, startVal));
-    return [0, 1, 2, 3, 4, 5].map((i) => (base + i) * (base + i) + stepVal);
+    return [0, 1, 2, 3, 4, 5, 6].map((i) => (base + i) * (base + i) + stepVal);
   }, [patternType, startVal, stepVal]);
 
+  const terms = useMemo(() => terms7.slice(0, 6), [terms7]);
   const firstDiffs = terms.slice(1).map((v, i) => v - terms[i]);
   const secondDiffs = firstDiffs.slice(1).map((v, i) => v - firstDiffs[i]);
 
+  const challengeSpec = useMemo(
+    () => buildSequenceLabChallenge(patternType, startVal, stepVal, terms7, tier),
+    [patternType, startVal, stepVal, terms7, tier]
+  );
+
   const checkPrediction = () => {
     const val = Number(guess.trim());
-    if (!Number.isFinite(val)) return;
-    if (val === terms[5]) {
+    if (!Number.isFinite(val) || guess.trim() === '') return;
+    if (Math.abs(val - challengeSpec.expectedValue) <= challengeSpec.tolerance) {
       setFeedback('correct');
       setRevealSixth(true);
+      playCorrectAnswerSound();
     } else {
       setFeedback('wrong');
     }
@@ -412,52 +456,35 @@ function SequenceDecoderLab({ onPractice }: { onPractice: () => void }) {
           </div>
         </div>
 
-        {/* Predict the 6th Term Interactive Challenge */}
-        <div className="p-4 rounded-lg bg-[#FAF9F5] dark:bg-[#151714] border border-[#E5E2D9] dark:border-[#2C2F29] space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-[#18181B] dark:text-[#F3F1EA]">
-              Predict the 6th Term
-            </p>
+        {/* Predict the 6th or 7th Term Interactive Challenge */}
+        <LabChallengeBox
+          spec={challengeSpec}
+          tier={tier}
+          onTierChange={(nextTier) => {
+            setTier(nextTier);
+            setGuess('');
+            setFeedback('idle');
+          }}
+          inputValue={guess}
+          onInputChange={(val) => {
+            setGuess(val);
+            setFeedback('idle');
+          }}
+          result={feedback}
+          onVerify={checkPrediction}
+          placeholder="Your prediction..."
+          mentorMode={mentorMode}
+          mentorContextKey={`seq-${tier}-${patternType}-${startVal}-${stepVal}`}
+          headerAction={
             <button
               type="button"
               onClick={() => setRevealSixth((v) => !v)}
-              className="text-xs font-medium text-[#134E4A] dark:text-[#2DD4BF] hover:underline underline-offset-4 cursor-pointer"
+              className="text-xs font-medium text-[#134E4A] dark:text-[#2DD4BF] hover:underline underline-offset-4 whitespace-nowrap cursor-pointer"
             >
-              {revealSixth ? 'Hide 6th Term' : 'Reveal Answer'}
+              {revealSixth ? 'Hide 6th Term' : 'Reveal 6th Term'}
             </button>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              type="number"
-              value={guess}
-              onChange={(e) => {
-                setGuess(e.target.value);
-                setFeedback('idle');
-              }}
-              placeholder="Your prediction..."
-              className="w-40 px-3 py-2 text-sm font-mono bg-white dark:bg-[#191B17] border border-[#D6D2C7] dark:border-[#32352E] rounded-md text-[#18181B] dark:text-[#F3F1EA] placeholder:text-[#8C8A80] dark:placeholder:text-[#6E6C64]"
-            />
-            <button
-              type="button"
-              onClick={checkPrediction}
-              className="px-4 py-2 text-xs font-semibold text-[#FAF9F6] dark:text-[#111210] bg-[#18181B] dark:bg-[#EDEAE2] rounded-md hover:bg-[#2E2E33] dark:hover:bg-[#FFFFFF] transition-colors cursor-pointer"
-            >
-              Verify Prediction
-            </button>
-            {feedback === 'correct' && (
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                <CheckCircle2 className="w-4 h-4" />
-                Spot on! Next gap is +{firstDiffs[4]}, giving {terms[5]}.
-              </span>
-            )}
-            {feedback === 'wrong' && (
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 dark:text-rose-400">
-                <XCircle className="w-4 h-4" />
-                Check Layer 2 (Δ₂ = +{secondDiffs[0]}): add it to the last gap (+{firstDiffs[3]}) first.
-              </span>
-            )}
-          </div>
-        </div>
+          }
+        />
       </div>
 
       {/* Controls Deck */}
@@ -570,12 +597,32 @@ function SequenceDecoderLab({ onPractice }: { onPractice: () => void }) {
 // LAB 3: SCIENCE — FORCE, AREA & PRESSURE SANDBOX
 // ============================================================================
 function ForcePressureLab({ onPractice }: { onPractice: () => void }) {
+  const { mentorMode } = useMentor();
+  const { playCorrectAnswerSound } = useSound();
   const [forceN, setForceN] = useState(120);
   const [areaCm2, setAreaCm2] = useState(100);
+  const [tier, setTier] = useState<LabChallengeTier>(() => (mentorMode ? 'challenge' : 'core'));
+  const [guess, setGuess] = useState('');
+  const [feedback, setFeedback] = useState<'idle' | 'correct' | 'wrong'>('idle');
 
   const areaM2 = areaCm2 / 10000;
   const pressurePa = Math.round(forceN / areaM2);
   const pressureKPa = (pressurePa / 1000).toFixed(1);
+
+  const challengeSpec = useMemo(
+    () => buildScienceLabChallenge(forceN, areaCm2, tier),
+    [forceN, areaCm2, tier]
+  );
+
+  const verifyPressure = () => {
+    const val = Number(guess.trim());
+    if (!Number.isFinite(val) || guess.trim() === '') return;
+    const ok = Math.abs(val - challengeSpec.expectedValue) <= challengeSpec.tolerance;
+    setFeedback(ok ? 'correct' : 'wrong');
+    if (ok) {
+      playCorrectAnswerSound();
+    }
+  };
 
   // Visual indentation depth in px (capped smoothly)
   const sinkPx = Math.min(44, Math.max(4, Math.round((pressurePa / 40000) * 44)));
@@ -671,6 +718,7 @@ function ForcePressureLab({ onPractice }: { onPractice: () => void }) {
               onClick={() => {
                 setForceN(200);
                 setAreaCm2(360);
+                setFeedback('idle');
               }}
               className="px-3 py-1.5 text-xs font-medium text-[#3F3E38] dark:text-[#D6D3C8] bg-white dark:bg-[#1D201B] border border-[#D6D2C7] dark:border-[#32352E] rounded-md hover:bg-[#F0EEE8] dark:hover:bg-[#262924] cursor-pointer"
             >
@@ -681,6 +729,7 @@ function ForcePressureLab({ onPractice }: { onPractice: () => void }) {
               onClick={() => {
                 setForceN(200);
                 setAreaCm2(40);
+                setFeedback('idle');
               }}
               className="px-3 py-1.5 text-xs font-medium text-[#3F3E38] dark:text-[#D6D3C8] bg-white dark:bg-[#1D201B] border border-[#D6D2C7] dark:border-[#32352E] rounded-md hover:bg-[#F0EEE8] dark:hover:bg-[#262924] cursor-pointer"
             >
@@ -691,6 +740,7 @@ function ForcePressureLab({ onPractice }: { onPractice: () => void }) {
               onClick={() => {
                 setForceN(60);
                 setAreaCm2(25);
+                setFeedback('idle');
               }}
               className="px-3 py-1.5 text-xs font-medium text-[#3F3E38] dark:text-[#D6D3C8] bg-white dark:bg-[#1D201B] border border-[#D6D2C7] dark:border-[#32352E] rounded-md hover:bg-[#F0EEE8] dark:hover:bg-[#262924] cursor-pointer"
             >
@@ -698,6 +748,27 @@ function ForcePressureLab({ onPractice }: { onPractice: () => void }) {
             </button>
           </div>
         </div>
+
+        {/* Applied Pressure Challenge */}
+        <LabChallengeBox
+          spec={challengeSpec}
+          tier={tier}
+          onTierChange={(nextTier) => {
+            setTier(nextTier);
+            setGuess('');
+            setFeedback('idle');
+          }}
+          inputValue={guess}
+          onInputChange={(val) => {
+            setGuess(val);
+            setFeedback('idle');
+          }}
+          result={feedback}
+          onVerify={verifyPressure}
+          placeholder="Enter kPa..."
+          mentorMode={mentorMode}
+          mentorContextKey={`science-${tier}-${forceN}-${areaCm2}`}
+        />
       </div>
 
       {/* Controls */}
@@ -711,6 +782,7 @@ function ForcePressureLab({ onPractice }: { onPractice: () => void }) {
             onClick={() => {
               setForceN(120);
               setAreaCm2(100);
+              setFeedback('idle');
             }}
             className="inline-flex items-center gap-1 text-xs text-[#6B6A62] dark:text-[#9D9A8F] hover:text-[#18181B] dark:hover:text-[#F3F1EA] cursor-pointer"
           >
@@ -736,7 +808,10 @@ function ForcePressureLab({ onPractice }: { onPractice: () => void }) {
               max={400}
               step={10}
               value={forceN}
-              onChange={(e) => setForceN(Number(e.target.value))}
+              onChange={(e) => {
+                setForceN(Number(e.target.value));
+                setFeedback('idle');
+              }}
               className="w-full accent-[#134E4A] dark:accent-[#2DD4BF] cursor-pointer"
             />
           </div>
@@ -757,7 +832,10 @@ function ForcePressureLab({ onPractice }: { onPractice: () => void }) {
               max={400}
               step={5}
               value={areaCm2}
-              onChange={(e) => setAreaCm2(Number(e.target.value))}
+              onChange={(e) => {
+                setAreaCm2(Number(e.target.value));
+                setFeedback('idle');
+              }}
               className="w-full accent-[#134E4A] dark:accent-[#2DD4BF] cursor-pointer"
             />
           </div>
@@ -805,8 +883,13 @@ function formatClock(totalMinutes: number): string {
 }
 
 function LongitudeTimeLab({ onPractice }: { onPractice: () => void }) {
+  const { mentorMode } = useMentor();
+  const { playCorrectAnswerSound } = useSound();
   const [longitude, setLongitude] = useState(82.5); // Default to IST 82.5°E!
   const [gmtHour, setGmtHour] = useState(12); // 12:00 Noon GMT
+  const [tier, setTier] = useState<LabChallengeTier>(() => (mentorMode ? 'challenge' : 'core'));
+  const [guess, setGuess] = useState('');
+  const [feedback, setFeedback] = useState<'idle' | 'correct' | 'wrong'>('idle');
 
   const offsetMinutes = Math.round(longitude * 4);
   const absOffsetMin = Math.abs(offsetMinutes);
@@ -815,6 +898,21 @@ function LongitudeTimeLab({ onPractice }: { onPractice: () => void }) {
   const gmtTotalMin = gmtHour * 60;
   const localTotalMin = gmtTotalMin + offsetMinutes;
   const istTotalMin = gmtTotalMin + 330; // +5h 30m
+
+  const challengeSpec = useMemo(
+    () => buildSocialLabChallenge(longitude, tier),
+    [longitude, tier]
+  );
+
+  const verifyTimeGap = () => {
+    const val = Number(guess.trim());
+    if (!Number.isFinite(val) || guess.trim() === '') return;
+    const ok = Math.abs(val - challengeSpec.expectedValue) <= challengeSpec.tolerance;
+    setFeedback(ok ? 'correct' : 'wrong');
+    if (ok) {
+      playCorrectAnswerSound();
+    }
+  };
 
   const lonLabel =
     longitude === 0
@@ -971,7 +1069,10 @@ function LongitudeTimeLab({ onPractice }: { onPractice: () => void }) {
             <button
               key={city.name}
               type="button"
-              onClick={() => setLongitude(city.lon)}
+              onClick={() => {
+                setLongitude(city.lon);
+                setFeedback('idle');
+              }}
               className={`px-3 py-1.5 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
                 longitude === city.lon
                   ? 'bg-[#18181B] dark:bg-[#EDEAE2] text-[#FAF9F6] dark:text-[#111210] border-[#18181B] dark:border-[#EDEAE2]'
@@ -982,6 +1083,27 @@ function LongitudeTimeLab({ onPractice }: { onPractice: () => void }) {
             </button>
           ))}
         </div>
+
+        {/* Meridian Time Challenge */}
+        <LabChallengeBox
+          spec={challengeSpec}
+          tier={tier}
+          onTierChange={(nextTier) => {
+            setTier(nextTier);
+            setGuess('');
+            setFeedback('idle');
+          }}
+          inputValue={guess}
+          onInputChange={(val) => {
+            setGuess(val);
+            setFeedback('idle');
+          }}
+          result={feedback}
+          onVerify={verifyTimeGap}
+          placeholder="Enter minutes..."
+          mentorMode={mentorMode}
+          mentorContextKey={`social-${tier}-${longitude}`}
+        />
       </div>
 
       {/* Controls Deck */}
@@ -995,6 +1117,7 @@ function LongitudeTimeLab({ onPractice }: { onPractice: () => void }) {
             onClick={() => {
               setLongitude(82.5);
               setGmtHour(12);
+              setFeedback('idle');
             }}
             className="inline-flex items-center gap-1 text-xs text-[#6B6A62] dark:text-[#9D9A8F] hover:text-[#18181B] dark:hover:text-[#F3F1EA] cursor-pointer"
           >
@@ -1020,7 +1143,10 @@ function LongitudeTimeLab({ onPractice }: { onPractice: () => void }) {
               max={165}
               step={7.5}
               value={longitude}
-              onChange={(e) => setLongitude(Number(e.target.value))}
+              onChange={(e) => {
+                setLongitude(Number(e.target.value));
+                setFeedback('idle');
+              }}
               className="w-full accent-[#134E4A] dark:accent-[#2DD4BF] cursor-pointer"
             />
           </div>
@@ -1080,7 +1206,29 @@ function LongitudeTimeLab({ onPractice }: { onPractice: () => void }) {
 // MAIN SKILL LAB VIEW
 // ============================================================================
 export function SkillLabView({ initialDomain = 'math', onStartDomainTest }: SkillLabViewProps) {
+  const { mentorMode } = useMentor();
   const [activeTab, setActiveTab] = useState<DomainId>(initialDomain);
+  const [activeModuleByDomain, setActiveModuleByDomain] = useState<Record<DomainId, SubModuleId>>({
+    math: 'math-ratio',
+    mental: 'mental-seq',
+    science: 'science-pressure',
+    social: 'social-longitude',
+  });
+  const [focusSnapshot, setFocusSnapshot] = useState<FocusTimerSnapshot | null>(null);
+  const [completedSessionInfo, setCompletedSessionInfo] =
+    useState<CompletedFocusSessionInfo | null>(null);
+  const [externalStartNonce, setExternalStartNonce] = useState(0);
+
+  const handleStatusChange = useCallback((snapshot: FocusTimerSnapshot) => {
+    setFocusSnapshot(snapshot);
+  }, []);
+
+  const handleFocusSessionComplete = useCallback((info: CompletedFocusSessionInfo) => {
+    setCompletedSessionInfo(info);
+  }, []);
+
+  const currentModuleId = activeModuleByDomain[activeTab];
+  const domainModules = DOMAIN_MODULES[activeTab];
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-8">
@@ -1090,48 +1238,130 @@ export function SkillLabView({ initialDomain = 'math', onStartDomainTest }: Skil
             Interactive Skill Upgrade Labs
           </h1>
           <p className="text-sm sm:text-base text-[#57564F] dark:text-[#A3A095] max-w-2xl">
-            Build lasting quantitative intuition by manipulating Class 8 formulas directly before
-            testing under time pressure.
+            Explore 12 interactive Class 8 simulators and keep solving continuous timed learnings
+            until your Focus Session finishes.
           </p>
         </div>
+        {mentorMode && (
+          <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#134E4A] dark:text-[#2DD4BF] whitespace-nowrap shrink-0">
+            <Compass className="w-3.5 h-3.5" aria-hidden="true" />
+            Mentor Mode active · Step-by-step guidance enabled
+          </p>
+        )}
       </div>
 
       {/* Pomodoro Focus Session Deep-Work Timer */}
-      <FocusSessionBar activeDomain={activeTab} />
+      <FocusSessionBar
+        activeDomain={activeTab}
+        externalStartNonce={externalStartNonce}
+        onStatusChange={handleStatusChange}
+        onFocusSessionComplete={handleFocusSessionComplete}
+      />
 
-      {/* Segmented Interactive Filter Bar */}
-      <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto w-fit max-w-full">
-        {LAB_TABS.map((tab) => {
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-3.5 py-2 text-xs font-medium rounded whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                isActive
-                  ? 'bg-white dark:bg-[#2C2F29] text-[#18181B] dark:text-[#F3F1EA] shadow-xs'
-                  : 'text-[#57564F] dark:text-[#9D9A8F] hover:text-[#18181B] dark:hover:text-[#F3F1EA]'
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
+      {/* Continuous Timed Learning Stream Synced to Focus Session */}
+      <SessionLearningStream
+        activeDomain={activeTab}
+        focusSnapshot={focusSnapshot}
+        completedSessionInfo={completedSessionInfo}
+        onClearCompletedSummary={() => setCompletedSessionInfo(null)}
+        onStartFocusTimer={() => setExternalStartNonce((n) => n + 1)}
+      />
 
-      {/* Active Sandbox */}
-      <div>
-        {activeTab === 'math' && <RatioMixerLab onPractice={() => onStartDomainTest('math')} />}
-        {activeTab === 'mental' && (
-          <SequenceDecoderLab onPractice={() => onStartDomainTest('mental')} />
-        )}
-        {activeTab === 'science' && (
-          <ForcePressureLab onPractice={() => onStartDomainTest('science')} />
-        )}
-        {activeTab === 'social' && (
-          <LongitudeTimeLab onPractice={() => onStartDomainTest('social')} />
-        )}
+      {/* Domain Pillar Switcher & Interactive Visualizer Sub-Modules */}
+      <div className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto w-fit max-w-full">
+            {LAB_TABS.map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`px-3.5 py-2 text-xs font-medium rounded whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    isActive
+                      ? 'bg-white dark:bg-[#2C2F29] text-[#18181B] dark:text-[#F3F1EA] shadow-xs'
+                      : 'text-[#57564F] dark:text-[#9D9A8F] hover:text-[#18181B] dark:hover:text-[#F3F1EA]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            role="group"
+            aria-label={`${DOMAIN_META[activeTab].shortName} interactive simulators`}
+            className="flex items-center gap-1 p-1 bg-[#FAF9F5] dark:bg-[#151714] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-md overflow-x-auto w-fit max-w-full"
+          >
+            {domainModules.map((mod) => {
+              const isSelected = currentModuleId === mod.id;
+              return (
+                <button
+                  key={mod.id}
+                  type="button"
+                  onClick={() =>
+                    setActiveModuleByDomain((prev) => ({
+                      ...prev,
+                      [activeTab]: mod.id,
+                    }))
+                  }
+                  className={`px-3 py-1.5 text-xs font-medium rounded whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#134E4A] dark:bg-[#0F766E] text-[#FAF9F6]'
+                      : 'text-[#57564F] dark:text-[#9D9A8F] hover:text-[#18181B] dark:hover:text-[#F3F1EA]'
+                  }`}
+                >
+                  {mod.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Active Interactive Visualizer */}
+        <div>
+          {currentModuleId === 'math-ratio' && (
+            <RatioMixerLab onPractice={() => onStartDomainTest('math')} />
+          )}
+          {currentModuleId === 'math-profit' && (
+            <ProfitDiscountLab onPractice={() => onStartDomainTest('math')} />
+          )}
+          {currentModuleId === 'math-train' && (
+            <TrainCrossingLab onPractice={() => onStartDomainTest('math')} />
+          )}
+
+          {currentModuleId === 'mental-seq' && (
+            <SequenceDecoderLab onPractice={() => onStartDomainTest('mental')} />
+          )}
+          {currentModuleId === 'mental-vector' && (
+            <DirectionVectorLab onPractice={() => onStartDomainTest('mental')} />
+          )}
+          {currentModuleId === 'mental-clock' && (
+            <ClockAngleLab onPractice={() => onStartDomainTest('mental')} />
+          )}
+
+          {currentModuleId === 'science-pressure' && (
+            <ForcePressureLab onPractice={() => onStartDomainTest('science')} />
+          )}
+          {currentModuleId === 'science-optics' && (
+            <MirrorOpticsLab onPractice={() => onStartDomainTest('science')} />
+          )}
+          {currentModuleId === 'science-sound' && (
+            <SoundWaveLab onPractice={() => onStartDomainTest('science')} />
+          )}
+
+          {currentModuleId === 'social-longitude' && (
+            <LongitudeTimeLab onPractice={() => onStartDomainTest('social')} />
+          )}
+          {currentModuleId === 'social-scale' && (
+            <MapScaleLab onPractice={() => onStartDomainTest('social')} />
+          )}
+          {currentModuleId === 'social-density' && (
+            <PopulationDensityLab onPractice={() => onStartDomainTest('social')} />
+          )}
+        </div>
       </div>
 
       <p className="text-xs text-[#6B6A62] dark:text-[#8D8A7F]">

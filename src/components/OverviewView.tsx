@@ -2,14 +2,17 @@ import { useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, Compass, Timer } from 'lucide-react';
 import { DOMAIN_META, DomainId, StudentProgress } from '../types/aptitude';
+import { useMentor } from '../context/MentorContext';
 import { getDomainMetrics, getWeakestDomain } from '../utils/storage';
 import { evaluateBadges } from '../utils/badges';
-import { ConceptLibrary } from './ConceptLibrary';
+import { ConceptFocusRequest, ConceptLibrary } from './ConceptLibrary';
 import { DidYouKnowCard } from './DidYouKnowCard';
 import { DraftingRule, Reveal } from './Reveal';
+import { SpacedRepetitionModule } from './SpacedRepetitionModule';
 
 interface OverviewViewProps {
   progress: StudentProgress;
+  conceptFocusRequest?: ConceptFocusRequest | null;
   onStartDiagnostic: () => void;
   onStartDomainTest: (domain: DomainId) => void;
   onStartSprint: () => void;
@@ -21,12 +24,21 @@ const HERO_IMAGE_PATH = '/src/assets/images/hero_aptitude_studio_1795332271669.j
 
 export function OverviewView({
   progress,
+  conceptFocusRequest,
   onStartDiagnostic,
   onStartDomainTest,
   onStartSprint,
   onOpenLab,
 }: OverviewViewProps) {
   const [heroImgFailed, setHeroImgFailed] = useState(false);
+  const [localConceptFocus, setLocalConceptFocus] = useState<ConceptFocusRequest | null>(null);
+  const { mentorMode, toggleMentorMode } = useMentor();
+
+  const activeConceptFocus =
+    localConceptFocus &&
+    (!conceptFocusRequest || localConceptFocus.nonce >= conceptFocusRequest.nonce)
+      ? localConceptFocus
+      : conceptFocusRequest;
 
   const overallAccuracy =
     progress.totalSolved > 0
@@ -81,6 +93,49 @@ export function OverviewView({
             <p className="text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
               12 adaptive questions · ~5 minutes · instant mental shortcuts &amp; parent PDF summary
             </p>
+
+            <div className="pt-4 border-t border-[#E5E2D9] dark:border-[#262924] flex items-center justify-between gap-4">
+              <div className="space-y-0.5 min-w-0">
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="font-semibold text-[#18181B] dark:text-[#F3F1EA]">
+                    Mentor Mode
+                  </span>
+                  <span aria-hidden="true" className="text-[#C4BFB2] dark:text-[#4A4E45]">
+                    ·
+                  </span>
+                  <span
+                    className={`font-medium ${
+                      mentorMode
+                        ? 'text-[#134E4A] dark:text-[#2DD4BF]'
+                        : 'text-[#6B6A62] dark:text-[#8D8A7F]'
+                    }`}
+                  >
+                    {mentorMode ? 'Active in Skill Lab' : 'Off'}
+                  </span>
+                </div>
+                <p className="text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
+                  Subtle hints and step-by-step logic for challenging Skill Lab questions.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={mentorMode}
+                aria-label="Toggle Mentor Mode"
+                onClick={toggleMentorMode}
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors cursor-pointer ${
+                  mentorMode
+                    ? 'bg-[#134E4A] dark:bg-[#0F766E] border-[#134E4A] dark:border-[#0F766E]'
+                    : 'bg-[#E5E2D9] dark:bg-[#2C2F29] border-[#D6D2C7] dark:border-[#3A3E36]'
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
+                    mentorMode ? 'translate-x-5' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
           </div>
         </Reveal>
 
@@ -164,6 +219,18 @@ export function OverviewView({
         </div>
         <DraftingRule />
       </section>
+
+      {/* Spaced Repetition Review Queue (7-Day Retention & Reinforcement) */}
+      <Reveal yOffset={14}>
+        <SpacedRepetitionModule
+          progress={progress}
+          onReviewConcept={(conceptId, domain) =>
+            setLocalConceptFocus({ conceptId, domain, nonce: Date.now() })
+          }
+          onStartDomainTest={onStartDomainTest}
+          onStartDiagnostic={onStartDiagnostic}
+        />
+      </Reveal>
 
       {/* Curated "Did you know?" Editorial Note */}
       <Reveal yOffset={14}>
@@ -269,6 +336,7 @@ export function OverviewView({
       <Reveal yOffset={14}>
         <ConceptLibrary
           progress={progress}
+          focusRequest={activeConceptFocus}
           onStartDomainTest={onStartDomainTest}
           onOpenLab={onOpenLab}
         />

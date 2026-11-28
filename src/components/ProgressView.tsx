@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import {
+  AlertTriangle,
   ArrowRight,
+  BookOpen,
   CheckCircle2,
   Clock,
   FileDown,
@@ -16,6 +18,7 @@ import { DOMAIN_META, DomainId, SkillAxis, StudentProgress } from '../types/apti
 import { classifyQuadrant, getAxisScores } from '../utils/storage';
 import { getAllTopicCatalog } from '../data/questionEngine';
 import { generateMasteryPdfReport } from '../utils/pdfReport';
+import { analyzeKnowledgeGaps } from '../utils/knowledgeGaps';
 import {
   BadgeActionTarget,
   BadgeCategory,
@@ -36,6 +39,7 @@ interface ProgressViewProps {
   onStartDomainTest: (domain: DomainId) => void;
   onStartDiagnostic: () => void;
   onStartSprint?: () => void;
+  onRefreshConcept?: (conceptId: string, domain: DomainId) => void;
   onResetProgress: () => void;
 }
 
@@ -168,6 +172,7 @@ export function ProgressView({
   onStartDomainTest,
   onStartDiagnostic,
   onStartSprint,
+  onRefreshConcept,
   onResetProgress,
 }: ProgressViewProps) {
   const { user, authLoading, authError, signInWithGoogle, signOutUser } = useAuth();
@@ -183,6 +188,7 @@ export function ProgressView({
 
   const axisScores = getAxisScores(progress);
   const catalog = getAllTopicCatalog();
+  const knowledgeGaps = analyzeKnowledgeGaps(progress);
   const badges = evaluateBadges(progress);
   const unlockedCount = badges.filter((b) => b.unlocked).length;
   const completionPct = Math.round((unlockedCount / Math.max(1, badges.length)) * 100);
@@ -491,6 +497,173 @@ export function ProgressView({
           )}
         </div>
       </div>
+
+      {/* Knowledge Gaps & Direct Concept Library Refresh */}
+      <Reveal yOffset={12}>
+        <section aria-label="Knowledge Gaps" className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#57564F] dark:text-[#A3A095]">
+                <span className="font-medium text-[#134E4A] dark:text-[#2DD4BF]">
+                  Diagnostic Sub-Topic Analysis
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono tabular-nums">
+                  {progress.totalSolved === 0
+                    ? 'Awaiting baseline'
+                    : knowledgeGaps.length === 0
+                      ? '0 sub-topics flagged'
+                      : `${knowledgeGaps.length} ${knowledgeGaps.length === 1 ? 'sub-topic' : 'sub-topics'} flagged`}
+                </span>
+              </div>
+              <h2 className="font-display text-2xl font-semibold text-[#18181B] dark:text-[#F3F1EA]">
+                Knowledge Gaps
+              </h2>
+              <p className="text-xs sm:text-sm text-[#57564F] dark:text-[#A3A095] max-w-2xl">
+                Sub-topics from recent practice where accuracy dipped or solving pace slowed down.
+                Refresh the core rule directly in the Concept Library.
+              </p>
+            </div>
+          </div>
+
+          {progress.totalSolved === 0 ? (
+            <div className="bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-lg p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-[#18181B] dark:text-[#F3F1EA]">
+                  Complete a diagnostic or domain drill to surface knowledge gaps
+                </p>
+                <p className="text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
+                  We analyze per-topic accuracy and solving speed after your first session to point
+                  you toward the right cheat sheets.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onStartDiagnostic}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#FAF9F6] bg-[#134E4A] dark:bg-[#0F766E] rounded-md hover:bg-[#0F3F3C] dark:hover:bg-[#0D9488] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Start Diagnostic
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          ) : knowledgeGaps.length === 0 ? (
+            <div className="bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-lg p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <CheckCircle2
+                  className="w-5 h-5 text-[#134E4A] dark:text-[#2DD4BF] shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold text-[#18181B] dark:text-[#F3F1EA]">
+                    No knowledge gaps detected across your practiced sub-topics
+                  </p>
+                  <p className="text-xs text-[#57564F] dark:text-[#A3A095]">
+                    Every attempted sub-topic meets at least 75% accuracy at a steady pace. You can
+                    still browse formulas ahead of your next Olympiad drill.
+                  </p>
+                </div>
+              </div>
+              {onRefreshConcept && (
+                <button
+                  type="button"
+                  onClick={() => onRefreshConcept('math-ratio-proportion', 'math')}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#134E4A] dark:text-[#2DD4BF] bg-[#FAF9F5] dark:bg-[#151714] border border-[#D6D2C7] dark:border-[#32352E] rounded-md hover:border-[#134E4A] dark:hover:border-[#2DD4BF] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                  Browse Concept Library
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-lg divide-y divide-[#EFECE5] dark:divide-[#262924] overflow-hidden">
+              {knowledgeGaps.map((gap) => {
+                const isPaceOnly = gap.severity === 'pace';
+                const statusLabel = isPaceOnly
+                  ? 'Slow Pace · Review Shortcuts'
+                  : gap.quadrant === 'Rushed · Check Steps'
+                    ? 'Rushed · Check Steps'
+                    : 'Needs Concept Review';
+                const showsLinkedTheoryName = gap.conceptSheet.topic !== gap.topic;
+
+                return (
+                  <div
+                    key={gap.key}
+                    className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#FCFBF8] dark:hover:bg-[#1E211C] transition-colors"
+                  >
+                    <div className="space-y-1.5 min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                        <h3 className="font-display text-base font-semibold text-[#18181B] dark:text-[#F3F1EA]">
+                          {gap.topic}
+                        </h3>
+                        <span aria-hidden="true" className="text-[#C4BFB2] dark:text-[#4A4E45]">
+                          ·
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 text-xs font-medium ${
+                            isPaceOnly
+                              ? 'text-[#B45309] dark:text-[#FBBF24]'
+                              : 'text-rose-700 dark:text-rose-400'
+                          }`}
+                        >
+                          {isPaceOnly ? (
+                            <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          ) : (
+                            <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          )}
+                          {statusLabel}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#57564F] dark:text-[#A3A095] font-mono tabular-nums">
+                        <span className="font-sans font-medium text-[#3F3E38] dark:text-[#D6D3C8]">
+                          {DOMAIN_META[gap.domain].shortName}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>
+                          {gap.correct}/{gap.attempts} correct ({gap.accuracy}%)
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>
+                          {gap.avgSeconds}s avg (target {gap.targetSeconds}s)
+                        </span>
+                      </div>
+
+                      <p className="text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
+                        {gap.reasonLabel}
+                        {showsLinkedTheoryName && (
+                          <>
+                            {' · '}
+                            <span>
+                              Concept sheet:{' '}
+                              <strong className="font-medium text-[#3F3E38] dark:text-[#D6D3C8]">
+                                {gap.conceptSheet.topic}
+                              </strong>
+                            </span>
+                          </>
+                        )}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onRefreshConcept?.(gap.conceptSheet.id, gap.conceptSheet.domain)
+                        }
+                        aria-label={`Refresh ${gap.topic} in Concept Library`}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#134E4A] dark:text-[#2DD4BF] bg-[#FAF9F5] dark:bg-[#151714] border border-[#D6D2C7] dark:border-[#32352E] rounded-md hover:border-[#134E4A] dark:hover:border-[#2DD4BF] hover:bg-[#F0EEE8] dark:hover:bg-[#232620] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                        Refresh
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </Reveal>
 
       {/* Daily Learning Streak & Activity Calendar Heatmap */}
       <Reveal yOffset={12}>

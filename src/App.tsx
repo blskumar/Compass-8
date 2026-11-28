@@ -16,6 +16,7 @@ import {
 } from './services/apiClient';
 import { Header } from './components/Header';
 import { ThemeSwitcher } from './components/ThemeSwitcher';
+import { ConceptFocusRequest } from './components/ConceptLibrary';
 import { OverviewView } from './components/OverviewView';
 import { DiagnosticView } from './components/DiagnosticView';
 import { SkillLabView } from './components/SkillLabView';
@@ -46,6 +47,7 @@ export default function App() {
     domain?: DomainId;
     nonce: number;
   } | null>(null);
+  const [conceptFocusRequest, setConceptFocusRequest] = useState<ConceptFocusRequest | null>(null);
   const [activeCheckpoint, setActiveCheckpoint] = useState<{
     question: KnowledgeCheckpointQuestion;
     milestoneCount: number;
@@ -116,6 +118,11 @@ export default function App() {
     if (domain) setLabInitialDomain(domain);
     setActiveView('lab');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleRefreshConcept = useCallback((conceptId: string, domain: DomainId) => {
+    setConceptFocusRequest({ conceptId, domain, nonce: Date.now() });
+    setActiveView('overview');
   }, []);
 
   const handleSessionComplete = useCallback(
@@ -224,6 +231,7 @@ export default function App() {
         {activeView === 'overview' && (
           <OverviewView
             progress={progress}
+            conceptFocusRequest={conceptFocusRequest}
             onStartDiagnostic={() => triggerAssessment('diagnostic')}
             onStartDomainTest={(domain) => triggerAssessment('domain', domain)}
             onStartSprint={() => triggerAssessment('sprint')}
@@ -261,6 +269,7 @@ export default function App() {
             onStartDomainTest={(domain) => triggerAssessment('domain', domain)}
             onStartDiagnostic={() => triggerAssessment('diagnostic')}
             onStartSprint={() => triggerAssessment('sprint')}
+            onRefreshConcept={handleRefreshConcept}
             onResetProgress={handleResetProgress}
           />
         )}

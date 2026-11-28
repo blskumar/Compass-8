@@ -1,10 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, BookOpen, ChevronRight, Search, X } from 'lucide-react';
 import { DOMAIN_META, DomainId, StudentProgress } from '../types/aptitude';
 import { CONCEPT_LIBRARY, ConceptCheatSheet } from '../data/conceptLibrary';
 
+export interface ConceptFocusRequest {
+  conceptId: string;
+  domain: DomainId;
+  nonce: number;
+}
+
 interface ConceptLibraryProps {
   progress: StudentProgress;
+  focusRequest?: ConceptFocusRequest | null;
   onStartDomainTest: (domain: DomainId) => void;
   onOpenLab: (domain: DomainId) => void;
 }
@@ -13,12 +20,30 @@ const DOMAIN_TABS: DomainId[] = ['math', 'mental', 'science', 'social'];
 
 export function ConceptLibrary({
   progress,
+  focusRequest,
   onStartDomainTest,
   onOpenLab,
 }: ConceptLibraryProps) {
-  const [selectedDomain, setSelectedDomain] = useState<DomainId>('math');
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const [selectedDomain, setSelectedDomain] = useState<DomainId>(
+    () => focusRequest?.domain ?? 'math'
+  );
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedId, setSelectedId] = useState<string>(CONCEPT_LIBRARY[0].id);
+  const [selectedId, setSelectedId] = useState<string>(
+    () => focusRequest?.conceptId ?? CONCEPT_LIBRARY[0].id
+  );
+
+  useEffect(() => {
+    if (!focusRequest) return;
+    setSearchQuery('');
+    setSelectedDomain(focusRequest.domain);
+    setSelectedId(focusRequest.conceptId);
+
+    const frame = window.requestAnimationFrame(() => {
+      sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [focusRequest]);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
@@ -63,7 +88,12 @@ export function ConceptLibrary({
       : null;
 
   return (
-    <section aria-label="Class 8 Concept Library" className="space-y-6">
+    <section
+      ref={sectionRef}
+      id="concept-library"
+      aria-label="Class 8 Concept Library"
+      className="space-y-6 scroll-mt-20"
+    >
       {/* Header Row */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div className="space-y-1.5">
