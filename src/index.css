@@ -1,0 +1,67 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Fraunces", Georgia, ui-serif, serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: #18181b;
+    background-color: #f7f6f2;
+    scroll-behavior: smooth;
+  }
+
+  html.dark {
+    color: #f3f1ea;
+    background-color: #111210;
+    letter-spacing: 0.005em;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button, [role="button"], input, select, textarea {
+    outline-color: #134e4a;
+  }
+
+  html.dark button,
+  html.dark [role="button"],
+  html.dark input,
+  html.dark select,
+  html.dark textarea {
+    outline-color: #2dd4bf;
+  }
+}
+
+.paper-grid {
+  background-image:
+    linear-gradient(to right, rgba(24, 24, 27, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(24, 24, 27, 0.035) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.dark .paper-grid {
+  background-image:
+    linear-gradient(to right, rgba(243, 241, 234, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(243, 241, 234, 0.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

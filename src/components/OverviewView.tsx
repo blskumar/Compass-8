@@ -1,0 +1,336 @@
+import { useState } from 'react';
+import { motion } from 'motion/react';
+import { ArrowRight, Compass, Timer } from 'lucide-react';
+import { DOMAIN_META, DomainId, StudentProgress } from '../types/aptitude';
+import { getDomainMetrics, getWeakestDomain } from '../utils/storage';
+import { evaluateBadges } from '../utils/badges';
+import { ConceptLibrary } from './ConceptLibrary';
+import { DidYouKnowCard } from './DidYouKnowCard';
+import { DraftingRule, Reveal } from './Reveal';
+
+interface OverviewViewProps {
+  progress: StudentProgress;
+  onStartDiagnostic: () => void;
+  onStartDomainTest: (domain: DomainId) => void;
+  onStartSprint: () => void;
+  onOpenLab: (domain?: DomainId) => void;
+}
+
+const DOMAIN_ORDER: DomainId[] = ['math', 'mental', 'science', 'social'];
+const HERO_IMAGE_PATH = '/src/assets/images/hero_aptitude_studio_1795332271669.jpg';
+
+export function OverviewView({
+  progress,
+  onStartDiagnostic,
+  onStartDomainTest,
+  onStartSprint,
+  onOpenLab,
+}: OverviewViewProps) {
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
+
+  const overallAccuracy =
+    progress.totalSolved > 0
+      ? Math.round((progress.totalCorrect / progress.totalSolved) * 100)
+      : null;
+
+  const weakestDomain = getWeakestDomain(progress);
+  const allBadges = evaluateBadges(progress);
+  const unlockedBadgesCount = allBadges.filter((b) => b.unlocked).length;
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-16 space-y-20">
+      {/* Hero Section: Editorial Monograph 2-Column Split */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
+        <Reveal immediate yOffset={12} className="lg:col-span-6 flex flex-col justify-between py-1">
+          <div className="space-y-6">
+            <div className="flex items-center gap-3 text-xs font-medium text-[#57564F] dark:text-[#A3A095]">
+              <span className="text-[#134E4A] dark:text-[#2DD4BF] font-semibold">Class 8 Monograph</span>
+              <span aria-hidden="true">·</span>
+              <span>Aptitude, Logic &amp; Quantitative Practice</span>
+            </div>
+
+            <h1 className="font-display text-4xl sm:text-[3.25rem] font-semibold tracking-tight text-[#18181B] dark:text-[#F3F1EA] leading-[1.08] [text-wrap:balance]">
+              Sharpen the quantitative habits behind every Class 8 subject.
+            </h1>
+
+            <p className="text-base text-[#52524E] dark:text-[#B8B5AA] leading-relaxed max-w-lg">
+              A focused study workbook for diagnosing reasoning across mathematics, mental ability,
+              science, and social studies — paired with visual concept instruments and timed
+              calculation sprints.
+            </p>
+          </div>
+
+          <div className="pt-10 space-y-5">
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={onStartDiagnostic}
+                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-[#FAF9F6] bg-[#134E4A] dark:bg-[#0F766E] rounded-md hover:bg-[#0F3F3C] dark:hover:bg-[#0D9488] transition-colors whitespace-nowrap cursor-pointer"
+              >
+                Start Adaptive Diagnostic
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenLab()}
+                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-[#18181B] dark:text-[#F3F1EA] bg-white dark:bg-[#191B17] border border-[#D6D2C7] dark:border-[#32352E] rounded-md hover:bg-[#F0EEE8] dark:hover:bg-[#232620] transition-colors whitespace-nowrap cursor-pointer"
+              >
+                Open Concept Labs
+              </button>
+            </div>
+            <p className="text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
+              12 adaptive questions · ~5 minutes · instant mental shortcuts &amp; parent PDF summary
+            </p>
+          </div>
+        </Reveal>
+
+        {/* Right Editorial Plate */}
+        <Reveal immediate delay={0.08} yOffset={14} className="lg:col-span-6 flex flex-col">
+          <figure className="flex-1 flex flex-col">
+            <div className="flex-1 min-h-[280px] sm:min-h-[350px] rounded-lg overflow-hidden border border-[#DEDAD0] dark:border-[#2C2F29] bg-white dark:bg-[#191B17]">
+              {!heroImgFailed ? (
+                <img
+                  src={HERO_IMAGE_PATH}
+                  alt="Drafting compass, optical glass prism, cobalt icosahedron, and brass meridian instrument resting on gridded paper"
+                  referrerPolicy="no-referrer"
+                  onError={() => setHeroImgFailed(true)}
+                  className="w-full h-full lg:h-full object-cover transition-transform duration-700 hover:scale-[1.015] dark:brightness-[0.86] dark:contrast-[1.06]"
+                />
+              ) : (
+                <div className="w-full h-full min-h-[300px] paper-grid bg-[#F2F0E9] dark:bg-[#191B17] flex flex-col items-center justify-center p-8 text-center">
+                  <Compass className="w-11 h-11 text-[#134E4A] dark:text-[#2DD4BF] mb-3" />
+                  <p className="font-display text-lg font-semibold text-[#18181B] dark:text-[#F3F1EA]">
+                    Compass 8 Study Studio
+                  </p>
+                  <p className="text-xs text-[#57564F] dark:text-[#A3A095] mt-1">
+                    Mathematics · Mental Ability · Science · Social Analysis
+                  </p>
+                </div>
+              )}
+            </div>
+            <figcaption className="mt-2.5 flex items-center justify-between text-[11px] text-[#6B6A62] dark:text-[#8D8A7F]">
+              <span>Plate 01 — Quantitative, optical &amp; geographic instruments</span>
+              <span className="font-mono tabular-nums">4 Pillars · 22 Topics</span>
+            </figcaption>
+          </figure>
+        </Reveal>
+      </section>
+
+      {/* Full-Width 4-Column Ledger Strip with On-Scroll Reveal */}
+      <section aria-label="Student progress snapshot" className="space-y-7">
+        <DraftingRule />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
+          <Reveal delay={0}>
+            <p className="text-xs font-medium text-[#6B6A62] dark:text-[#8D8A7F]">Questions Solved</p>
+            <p className="mt-1.5 font-mono text-2xl font-semibold text-[#18181B] dark:text-[#F3F1EA] tabular-nums">
+              {progress.totalSolved}
+            </p>
+            <p className="mt-1 text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
+              {progress.sessions.length} {progress.sessions.length === 1 ? 'session' : 'sessions'} logged
+            </p>
+          </Reveal>
+
+          <Reveal delay={0.05}>
+            <p className="text-xs font-medium text-[#6B6A62] dark:text-[#8D8A7F]">Overall Accuracy</p>
+            <p className="mt-1.5 font-mono text-2xl font-semibold text-[#18181B] dark:text-[#F3F1EA] tabular-nums">
+              {overallAccuracy !== null ? `${overallAccuracy}%` : '—'}
+            </p>
+            <p className="mt-1 text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
+              {overallAccuracy !== null ? 'Across tested Class 8 topics' : 'Take diagnostic to measure'}
+            </p>
+          </Reveal>
+
+          <Reveal delay={0.1}>
+            <p className="text-xs font-medium text-[#6B6A62] dark:text-[#8D8A7F]">Streak &amp; Badges</p>
+            <p className="mt-1.5 font-mono text-2xl font-semibold text-[#18181B] dark:text-[#F3F1EA] tabular-nums">
+              {progress.streakDays}d · {unlockedBadgesCount}/{allBadges.length}
+            </p>
+            <p className="mt-1 text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
+              {progress.bestSprintScore > 0
+                ? `Best 90s sprint: ${progress.bestSprintScore} solved`
+                : 'Earn badges by mastering domains'}
+            </p>
+          </Reveal>
+
+          <Reveal delay={0.15}>
+            <p className="text-xs font-medium text-[#6B6A62] dark:text-[#8D8A7F]">Recommended Focus</p>
+            <p className="mt-1.5 font-display text-xl font-semibold text-[#134E4A] dark:text-[#2DD4BF] truncate">
+              {weakestDomain ? DOMAIN_META[weakestDomain].shortName : 'Full Diagnostic'}
+            </p>
+            <p className="mt-1 text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
+              {weakestDomain ? 'Priority domain for revision' : 'Establish your baseline first'}
+            </p>
+          </Reveal>
+        </div>
+        <DraftingRule />
+      </section>
+
+      {/* Curated "Did you know?" Editorial Note */}
+      <Reveal yOffset={14}>
+        <DidYouKnowCard onStartDomainTest={onStartDomainTest} onOpenLab={onOpenLab} />
+      </Reveal>
+
+      {/* Four Aptitude Pillars — Architectural 2x2 Ledger Grid */}
+      <section className="space-y-6">
+        <Reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#18181B] dark:text-[#F3F1EA]">
+              Four Class 8 Aptitude Pillars
+            </h2>
+            <p className="text-sm text-[#57564F] dark:text-[#A3A095] max-w-2xl">
+              Every domain tests applied problem-solving, proportion, and cause-and-effect reasoning
+              rather than textbook recall.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onStartSprint}
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[#18181B] dark:text-[#F3F1EA] bg-white dark:bg-[#191B17] border border-[#D6D2C7] dark:border-[#32352E] rounded-md hover:bg-[#F0EEE8] dark:hover:bg-[#232620] transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto cursor-pointer"
+          >
+            <Timer className="w-4 h-4 text-[#B45309] dark:text-[#F59E0B]" aria-hidden="true" />
+            Try 90s Mental Sprint
+          </button>
+        </Reveal>
+
+        <Reveal delay={0.06}>
+          <div className="bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-lg grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#E8E5DC] dark:divide-[#282B25] overflow-hidden">
+            {DOMAIN_ORDER.map((domainId, index) => {
+              const meta = DOMAIN_META[domainId];
+              const stats = getDomainMetrics(progress, domainId);
+              const hasBorderTop = index >= 2 ? 'md:border-t md:border-[#E8E5DC] dark:md:border-[#282B25]' : '';
+
+              return (
+                <div
+                  key={domainId}
+                  className={`p-7 flex flex-col justify-between gap-6 transition-colors hover:bg-[#FCFBF8] dark:hover:bg-[#1E211C] ${hasBorderTop}`}
+                >
+                  <div className="space-y-3.5">
+                    <div className="flex items-baseline justify-between gap-4">
+                      <span className="font-display text-2xl font-medium text-[#134E4A]/45 dark:text-[#2DD4BF]/45 tabular-nums">
+                        0{index + 1}
+                      </span>
+                      <span className="font-mono text-xs text-[#57564F] dark:text-[#A3A095] tabular-nums">
+                        {stats.accuracy !== null
+                          ? `${stats.accuracy}% accuracy · ${stats.avgSeconds}s avg`
+                          : 'Ready for baseline'}
+                      </span>
+                    </div>
+
+                    <div>
+                      <h3 className="font-display text-xl font-semibold text-[#18181B] dark:text-[#F3F1EA]">
+                        {meta.name}
+                      </h3>
+                      <p className="mt-1.5 text-sm text-[#52524E] dark:text-[#B8B5AA] leading-relaxed">
+                        {meta.tagline}
+                      </p>
+                    </div>
+
+                    {stats.accuracy !== null && (
+                      <div className="w-full h-1 bg-[#EFECE5] dark:bg-[#2A2D27] rounded-full overflow-hidden">
+                        <motion.div
+                          initial={{ width: 0 }}
+                          whileInView={{ width: `${Math.max(6, stats.accuracy)}%` }}
+                          viewport={{ once: true }}
+                          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                          className="h-full bg-[#134E4A] dark:bg-[#2DD4BF] rounded-full"
+                        />
+                      </div>
+                    )}
+
+                    <p className="text-xs text-[#6B6A62] dark:text-[#8D8A7F] leading-relaxed">
+                      {meta.syllabusFocus.join(' · ')}
+                    </p>
+                  </div>
+
+                  <div className="pt-4 border-t border-[#EFECE5] dark:border-[#262924] flex items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => onStartDomainTest(domainId)}
+                      className="px-4 py-2 text-xs font-semibold text-[#FAF9F6] dark:text-[#111210] bg-[#18181B] dark:bg-[#EDEAE2] rounded-md hover:bg-[#2E2E33] dark:hover:bg-[#FFFFFF] transition-colors whitespace-nowrap cursor-pointer"
+                    >
+                      Practice {meta.shortName}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenLab(domainId)}
+                      className="text-xs font-semibold text-[#134E4A] dark:text-[#2DD4BF] hover:underline underline-offset-4 whitespace-nowrap transition-colors cursor-pointer"
+                    >
+                      Open {meta.labTitle} →
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </Reveal>
+      </section>
+
+      {/* Class 8 Concept Library — Quick-Reference Cheat Sheets */}
+      <Reveal yOffset={14}>
+        <ConceptLibrary
+          progress={progress}
+          onStartDomainTest={onStartDomainTest}
+          onOpenLab={onOpenLab}
+        />
+      </Reveal>
+
+      {/* Editorial 3-Step Method with Staggered Scroll Reveals */}
+      <section className="space-y-8">
+        <DraftingRule />
+        <Reveal className="space-y-1.5">
+          <h2 className="font-display text-2xl font-semibold text-[#18181B] dark:text-[#F3F1EA]">
+            How Compass 8 Builds Quantitative Fluency
+          </h2>
+          <p className="text-sm text-[#57564F] dark:text-[#A3A095] max-w-2xl">
+            Every diagnostic connects directly to interactive visual exploration and timed mental
+            speed drills.
+          </p>
+        </Reveal>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
+          <Reveal delay={0} className="space-y-2.5">
+            <p className="font-mono text-xs font-medium text-[#B45309] dark:text-[#F59E0B]">
+              01 · Adaptive Diagnosis
+            </p>
+            <h3 className="font-display text-lg font-semibold text-[#18181B] dark:text-[#F3F1EA]">
+              Speed &amp; Accuracy Mapping
+            </h3>
+            <p className="text-sm text-[#52524E] dark:text-[#B8B5AA] leading-relaxed">
+              Questions adapt across Foundation, Class 8 Core, and Olympiad levels while measuring
+              both accuracy and seconds per problem to pinpoint whether a topic needs concept review
+              or faster mental execution.
+            </p>
+          </Reveal>
+
+          <Reveal delay={0.08} className="space-y-2.5">
+            <p className="font-mono text-xs font-medium text-[#B45309] dark:text-[#F59E0B]">
+              02 · Visual Concept Labs
+            </p>
+            <h3 className="font-display text-lg font-semibold text-[#18181B] dark:text-[#F3F1EA]">
+              Manipulate Formulas Directly
+            </h3>
+            <p className="text-sm text-[#52524E] dark:text-[#B8B5AA] leading-relaxed">
+              Adjust alloy ratios, inspect first and second sequence differences, compress contact
+              area under force to observe Pascal pressure, and sweep longitude across Greenwich and
+              Indian Standard Time.
+            </p>
+          </Reveal>
+
+          <Reveal delay={0.16} className="space-y-2.5">
+            <p className="font-mono text-xs font-medium text-[#B45309] dark:text-[#F59E0B]">
+              03 · Shortcuts &amp; Mastery
+            </p>
+            <h3 className="font-display text-lg font-semibold text-[#18181B] dark:text-[#F3F1EA]">
+              Track Growth &amp; Share Reports
+            </h3>
+            <p className="text-sm text-[#52524E] dark:text-[#B8B5AA] leading-relaxed">
+              Unlock milestone badges for perfect domain scores and 5-day study streaks, reinforce
+              mental tricks in 90-second sprints, and export a clean A4 mastery PDF for parents or
+              teachers.
+            </p>
+          </Reveal>
+        </div>
+      </section>
+    </div>
+  );
+}

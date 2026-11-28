@@ -1,0 +1,206 @@
+import { describe, expect, it } from 'vitest';
+import request from 'supertest';
+import { createApiApp } from '../../src/server/createApp.ts';
+import type {
+  PersistSessionInput,
+  ProgressRepository,
+  ProgressSnapshot,
+} from '../../src/db/repository.ts';
+import { getInitialProgress } from '../../src/utils/storage.ts';
+
+function createInMemoryRepo(): ProgressRepository {
+  const store = new Map<string, ProgressSnapshot>();
+
+  const ensureUser = (uid: string, fallbackName = ''): ProgressSnapshot => {
+    const existing = store.get(uid);
+    if (existing) return existing;
+    const created: ProgressSnapshot = {
+      studentName: fallbackName,
+      progress: getInitialProgress(),
+    };
+    store.set(uid, created);
+    return created;
+  };
+
+  return {
+    async getUserProgress(uid, _email, fallbackName) {
+      return structuredClone(ensureUser(uid, fallbackName));
+    },
+    async saveSession(uid, _email, input: PersistSessionInput, fallbackName) {
+      const snap = ensureUser(uid, fallbackName);
+      const correctCount = input.attempts.filter((a) => a.isCorrect).length;
+      const totalSeconds = input.attempts.reduce((sum, a) => sum + a.timeSeconds, 0);
+
+      for (const att of input.attempts) {
+        const key = `${att.domain}::${att.topic}`;
+        const prev = snap.progress.topicStats[key];
+        snap.progress.topicStats[key] = {
+          topic: att.topic,
+          domain: att.domain,
+          axis: att.axis,
+          attempts: (prev?.attempts ?? 0) + 1,
+          correct: (prev?.correct ?? 0) + (att.isCorrect ? 1 : 0),
+          totalSeconds: (prev?.totalSeconds ?? 0) + att.timeSeconds,
+          targetSecondsTotal: (prev?.targetSecondsTotal ?? 0) + att.targetSeconds,
+          lastPracticed: Date.now(),
+        };
+      }
+
+      snap.progress.totalSolved += input.attempts.length;
+      snap.progress.totalCorrect += correctCount;
+      if (input.mode === 'sprint') {
+        snap.progress.bestSprintScore = Math.max(snap.progress.bestSprintScore, correctCount);
+      }
+      snap.progress.sessions.unshift({
+        id: input.clientSessionId || `sess-${Date.now()}`,
+        timestamp: Date.now(),
+        mode: input.mode,
+        focusDomain: input.focusDomain,
+        totalQuestions: input.attempts.length,
+        correctCount,
+        accuracy: Math.round((correctCount / input.attempts.length) * 100),
+        avgSeconds: Math.round(totalSeconds / input.attempts.length),
+        domainBreakdown: {},
+      });
+      return structuredClone(snap);
+    },
+    async updateDisplayName(uid, _email, displayName) {
+      const snap = ensureUser(uid);
+      snap.studentName = displayName.trim().slice(0, 60);
+      return { studentName: snap.studentName };
+    },
+    async resetProgress(uid) {
+      const snap = ensureUser(uid);
+      snap.progress = getInitialProgress();
+      return structuredClone(snap);
+    },
+  };
+}
+
+describe('Integration & System Tests: Express REST API & Auth Boundaries', () => {
+  const validToken = 'valid-student-token';
+  const app = createApiApp({
+    verifyToken: async (token) => {
+      if (token !== validToken) {
+        throw new Error('Invalid token');
+      }
+      return { uid: 'uid-aarav-8', email: 'aarav@school.edu', name: 'Aarav' };
+    },
+    repo: createInMemoryRepo(),
+  });
+
+  it('serves GET /api/health and GET /api/catalog publicly', async () => {
+    const health = await request(app).get('/api/health');
+    expect(health.status).toBe(200);
+    expect(health.body).toEqual({ status: 'ok', service: 'compass-8' });
+
+    const catalog = await request(app).get('/api/catalog');
+    expect(catalog.status).toBe(200);
+    expect(catalog.body.domains).toHaveLength(4);
+    expect(catalog.body.topics).toHaveLength(22);
+  });
+
+  it('validates query params on GET /api/questions/sample', async () => {
+    const okRes = await request(app).get('/api/questions/sample?domain=science&difficulty=2');
+    expect(okRes.status).toBe(200);
+    expect(okRes.body.question.domain).toBe('science');
+    expect(okRes.body.question.options).toHaveLength(4);
+
+    const badDomain = await request(app).get('/api/questions/sample?domain=invalid');
+    expect(badDomain.status).toBe(400);
+
+    const badDiff = await request(app).get('/api/questions/sample?domain=math&difficulty=9');
+    expect(badDiff.status).toBe(400);
+  });
+
+  it('blocks unauthenticated and invalid-token requests on protected routes with 401', async () => {
+    expect((await request(app).get('/api/progress')).status).toBe(401);
+    expect(
+      (await request(app).get('/api/progress').set('Authorization', 'Bearer bad-token')).status
+    ).toBe(401);
+    expect((await request(app).post('/api/sessions').send({})).status).toBe(401);
+    expect((await request(app).patch('/api/profile').send({ displayName: 'Test' })).status).toBe(401);
+    expect((await request(app).delete('/api/progress')).status).toBe(401);
+  });
+
+  it('rejects malformed payloads on POST /api/sessions and PATCH /api/profile with 400', async () => {
+    const emptyAttempts = await request(app)
+      .post('/api/sessions')
+      .set('Authorization', `Bearer ${validToken}`)
+      .send({ mode: 'diagnostic', attempts: [] });
+    expect(emptyAttempts.status).toBe(400);
+
+    const badMode = await request(app)
+      .post('/api/sessions')
+      .set('Authorization', `Bearer ${validToken}`)
+      .send({ mode: 'unknown', attempts: [] });
+    expect(badMode.status).toBe(400);
+
+    const longName = await request(app)
+      .patch('/api/profile')
+      .set('Authorization', `Bearer ${validToken}`)
+      .send({ displayName: 'A'.repeat(65) });
+    expect(longName.status).toBe(400);
+  });
+
+  it('completes a full authenticated CRUD round-trip across sessions, profile, and reset', async () => {
+    const initial = await request(app)
+      .get('/api/progress')
+      .set('Authorization', `Bearer ${validToken}`);
+    expect(initial.status).toBe(200);
+    expect(initial.body.progress.totalSolved).toBe(0);
+
+    const patchRes = await request(app)
+      .patch('/api/profile')
+      .set('Authorization', `Bearer ${validToken}`)
+      .send({ displayName: 'Aarav Sharma' });
+    expect(patchRes.status).toBe(200);
+    expect(patchRes.body.studentName).toBe('Aarav Sharma');
+
+    const postRes = await request(app)
+      .post('/api/sessions')
+      .set('Authorization', `Bearer ${validToken}`)
+      .send({
+        mode: 'diagnostic',
+        attempts: [
+          {
+            questionId: 'q-1',
+            domain: 'math',
+            topic: 'Ratio & Proportion',
+            axis: 'quantitative',
+            difficulty: 2,
+            selectedIndex: 1,
+            correctIndex: 1,
+            isCorrect: true,
+            timeSeconds: 18,
+            targetSeconds: 25,
+            usedHint: false,
+          },
+          {
+            questionId: 'q-2',
+            domain: 'science',
+            topic: 'Force & Pressure',
+            axis: 'scientificInquiry',
+            difficulty: 2,
+            selectedIndex: 0,
+            correctIndex: 1,
+            isCorrect: false,
+            timeSeconds: 32,
+            targetSeconds: 25,
+            usedHint: true,
+          },
+        ],
+      });
+    expect(postRes.status).toBe(201);
+    expect(postRes.body.progress.totalSolved).toBe(2);
+    expect(postRes.body.progress.totalCorrect).toBe(1);
+    expect(postRes.body.progress.sessions).toHaveLength(1);
+
+    const resetRes = await request(app)
+      .delete('/api/progress')
+      .set('Authorization', `Bearer ${validToken}`);
+    expect(resetRes.status).toBe(200);
+    expect(resetRes.body.progress.totalSolved).toBe(0);
+    expect(resetRes.body.progress.sessions).toHaveLength(0);
+  });
+});

@@ -1,0 +1,297 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AnimatePresence } from 'motion/react';
+import { AnswerAttempt, AppView, DomainId, StudentProgress, TestMode } from './types/aptitude';
+import { loadProgress, recordCompletedSession, resetProgressStorage, saveProgress } from './utils/storage';
+import {
+  detectCheckpointTrigger,
+  KnowledgeCheckpointQuestion,
+  pickCheckpointQuestion,
+} from './data/knowledgeCheckpoints';
+import { useAuth } from './context/AuthContext';
+import {
+  clearCloudProgress,
+  fetchCloudProgress,
+  postCompletedSession,
+  updateCloudProfileName,
+} from './services/apiClient';
+import { Header } from './components/Header';
+import { ThemeSwitcher } from './components/ThemeSwitcher';
+import { OverviewView } from './components/OverviewView';
+import { DiagnosticView } from './components/DiagnosticView';
+import { SkillLabView } from './components/SkillLabView';
+import { ProgressView } from './components/ProgressView';
+import { KnowledgeCheckpointPopup } from './components/KnowledgeCheckpointPopup';
+import { SoundToggle } from './components/SoundToggle';
+
+const STUDENT_NAME_KEY = 'compass8_student_name';
+
+function loadSavedStudentName(): string {
+  try {
+    return window.localStorage.getItem(STUDENT_NAME_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export default function App() {
+  const { user, getIdToken } = useAuth();
+  const [activeView, setActiveView] = useState<AppView>('overview');
+  const [progress, setProgress] = useState<StudentProgress>(() => loadProgress());
+  const [studentName, setStudentName] = useState<string>(() => loadSavedStudentName());
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const [hasActiveTest, setHasActiveTest] = useState<boolean>(false);
+  const [labInitialDomain, setLabInitialDomain] = useState<DomainId>('math');
+  const [launchRequest, setLaunchRequest] = useState<{
+    mode: TestMode;
+    domain?: DomainId;
+    nonce: number;
+  } | null>(null);
+  const [activeCheckpoint, setActiveCheckpoint] = useState<{
+    question: KnowledgeCheckpointQuestion;
+    milestoneCount: number;
+  } | null>(null);
+
+  const progressRef = useRef<StudentProgress>(progress);
+  progressRef.current = progress;
+  const seenCheckpointIdsRef = useRef<Set<string>>(new Set());
+  const triggeredMilestonesRef = useRef<Set<string>>(new Set());
+
+  const triggerKnowledgeCheckpoint = useCallback((domain: DomainId, milestoneCount: number) => {
+    const milestoneKey = `${domain}:${milestoneCount}`;
+    if (triggeredMilestonesRef.current.has(milestoneKey)) return;
+    triggeredMilestonesRef.current.add(milestoneKey);
+
+    const question = pickCheckpointQuestion(domain, seenCheckpointIdsRef.current);
+    seenCheckpointIdsRef.current.add(question.id);
+    setActiveCheckpoint({ question, milestoneCount });
+  }, []);
+
+  // Hydrate student profile & progress when signed in with Google
+  useEffect(() => {
+    let cancelled = false;
+
+    async function hydrateFromAccount() {
+      if (!user) {
+        setProgress(loadProgress());
+        setStudentName(loadSavedStudentName());
+        setSyncNotice(null);
+        return;
+      }
+
+      try {
+        const token = await getIdToken();
+        if (!token || cancelled) return;
+        const snapshot = await fetchCloudProgress(token);
+        if (cancelled) return;
+        setProgress(snapshot.progress);
+        saveProgress(snapshot.progress);
+        const resolvedName = snapshot.studentName || user.displayName || '';
+        setStudentName(resolvedName);
+        try {
+          window.localStorage.setItem(STUDENT_NAME_KEY, resolvedName);
+        } catch {
+          // Ignore storage error
+        }
+        setSyncNotice(null);
+      } catch {
+        if (!cancelled) {
+          setSyncNotice('Could not load saved profile right now. Showing local progress.');
+        }
+      }
+    }
+
+    hydrateFromAccount();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, getIdToken]);
+
+  const triggerAssessment = useCallback((mode: TestMode, domain?: DomainId) => {
+    setLaunchRequest({ mode, domain, nonce: Date.now() });
+    setActiveView('diagnostic');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleOpenLab = useCallback((domain?: DomainId) => {
+    if (domain) setLabInitialDomain(domain);
+    setActiveView('lab');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleSessionComplete = useCallback(
+    (mode: TestMode, attempts: AnswerAttempt[], focusDomain?: DomainId) => {
+      const prevSnapshot = progressRef.current;
+      const nextSnapshot = recordCompletedSession(prevSnapshot, mode, attempts, focusDomain);
+      progressRef.current = nextSnapshot;
+      setProgress(nextSnapshot);
+
+      const checkpointTrigger = detectCheckpointTrigger(
+        prevSnapshot,
+        nextSnapshot,
+        focusDomain,
+        triggeredMilestonesRef.current
+      );
+      if (checkpointTrigger) {
+        triggerKnowledgeCheckpoint(checkpointTrigger.domain, checkpointTrigger.milestoneCount);
+      }
+
+      if (user) {
+        void (async () => {
+          try {
+            const token = await getIdToken();
+            if (!token) return;
+            const snapshot = await postCompletedSession(token, mode, attempts, focusDomain);
+            setProgress(snapshot.progress);
+            saveProgress(snapshot.progress);
+            setSyncNotice(null);
+          } catch {
+            setSyncNotice('Session saved locally. Account sync will retry next time.');
+          }
+        })();
+      }
+    },
+    [user, getIdToken, triggerKnowledgeCheckpoint]
+  );
+
+  const handleStudentNameChange = useCallback(
+    (nextName: string) => {
+      setStudentName(nextName);
+      try {
+        window.localStorage.setItem(STUDENT_NAME_KEY, nextName);
+      } catch {
+        // Ignore storage error
+      }
+    },
+    []
+  );
+
+  const handlePersistStudentName = useCallback(
+    async (nameToSave: string) => {
+      if (!user) return;
+      try {
+        const token = await getIdToken();
+        if (!token) return;
+        await updateCloudProfileName(token, nameToSave);
+      } catch {
+        // Silently keep local copy if offline
+      }
+    },
+    [user, getIdToken]
+  );
+
+  const handleResetProgress = useCallback(() => {
+    const fresh = resetProgressStorage();
+    progressRef.current = fresh;
+    setProgress(fresh);
+    triggeredMilestonesRef.current.clear();
+    seenCheckpointIdsRef.current.clear();
+    setActiveCheckpoint(null);
+
+    if (user) {
+      void (async () => {
+        try {
+          const token = await getIdToken();
+          if (!token) return;
+          const snapshot = await clearCloudProgress(token);
+          setProgress(snapshot.progress);
+          saveProgress(snapshot.progress);
+        } catch {
+          setSyncNotice('Cleared locally. Account reset could not complete.');
+        }
+      })();
+    }
+  }, [user, getIdToken]);
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#F7F6F2] text-[#18181B] dark:bg-[#111210] dark:text-[#F3F1EA] transition-colors">
+      <Header
+        activeView={activeView}
+        onNavigate={(view) => {
+          setActiveView(view);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onQuickStartDiagnostic={() => {
+          if (hasActiveTest) {
+            setActiveView('diagnostic');
+          } else {
+            triggerAssessment('diagnostic');
+          }
+        }}
+        hasActiveSession={hasActiveTest}
+      />
+
+      <main className="flex-1">
+        {activeView === 'overview' && (
+          <OverviewView
+            progress={progress}
+            onStartDiagnostic={() => triggerAssessment('diagnostic')}
+            onStartDomainTest={(domain) => triggerAssessment('domain', domain)}
+            onStartSprint={() => triggerAssessment('sprint')}
+            onOpenLab={handleOpenLab}
+          />
+        )}
+
+        <div className={activeView === 'diagnostic' ? 'block' : 'hidden'}>
+          <DiagnosticView
+            isVisible={activeView === 'diagnostic'}
+            progress={progress}
+            initialLaunchRequest={launchRequest}
+            onSessionComplete={handleSessionComplete}
+            onMilestoneCheckpoint={triggerKnowledgeCheckpoint}
+            onActiveStateChange={setHasActiveTest}
+            onOpenLab={handleOpenLab}
+          />
+        </div>
+
+        {activeView === 'lab' && (
+          <SkillLabView
+            key={labInitialDomain}
+            initialDomain={labInitialDomain}
+            onStartDomainTest={(domain) => triggerAssessment('domain', domain)}
+          />
+        )}
+
+        {activeView === 'progress' && (
+          <ProgressView
+            progress={progress}
+            studentName={studentName}
+            syncNotice={syncNotice}
+            onStudentNameChange={handleStudentNameChange}
+            onPersistStudentName={handlePersistStudentName}
+            onStartDomainTest={(domain) => triggerAssessment('domain', domain)}
+            onStartDiagnostic={() => triggerAssessment('diagnostic')}
+            onStartSprint={() => triggerAssessment('sprint')}
+            onResetProgress={handleResetProgress}
+          />
+        )}
+      </main>
+
+      <footer className="border-t border-[#DEDAD0] dark:border-[#262924] bg-[#FAF9F5] dark:bg-[#151714] mt-16 transition-colors">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[#6B6A62] dark:text-[#9D9A8F]">
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 text-center sm:text-left">
+            <p className="font-display font-medium text-[#3F3E38] dark:text-[#E5E2D8]">
+              Compass 8 · Class 8 Quantitative &amp; Aptitude Workbook
+            </p>
+            <span className="hidden sm:inline" aria-hidden="true">·</span>
+            <p>Mathematics · Mental Ability · Science · Social Studies</p>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <SoundToggle variant="footer" />
+            <ThemeSwitcher variant="segmented" />
+          </div>
+        </div>
+      </footer>
+
+      <AnimatePresence>
+        {activeCheckpoint && (
+          <KnowledgeCheckpointPopup
+            key={activeCheckpoint.question.id}
+            question={activeCheckpoint.question}
+            milestoneCount={activeCheckpoint.milestoneCount}
+            onDismiss={() => setActiveCheckpoint(null)}
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

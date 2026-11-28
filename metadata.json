@@ -1,0 +1,6 @@
+{
+  "name": "Compass 8",
+  "description": "Class 8 aptitude, mental ability, and quantitative skill-building studio across mathematics, science, and social studies.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
