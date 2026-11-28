@@ -1,10 +1,12 @@
-import { DomainId, StudentProgress } from '../types/aptitude';
+import { ClassTrackId, DomainId, GradeLevel, StudentProgress } from '../types/aptitude';
+import { GRADE_LEVELS } from './syllabusCatalog';
 import { getDomainMetrics } from '../utils/storage';
 
 export const CHECKPOINT_QUESTION_INTERVAL = 4;
 
 export interface KnowledgeCheckpointQuestion {
   id: string;
+  grade?: GradeLevel;
   domain: DomainId;
   conceptTitle: string;
   prompt: string;
@@ -20,8 +22,28 @@ export interface CheckpointTrigger {
 
 const CHECKPOINT_BANK: Record<DomainId, KnowledgeCheckpointQuestion[]> = {
   math: [
+    // Class 7
+    {
+      id: 'kc-c7-math-1',
+      grade: 7,
+      domain: 'math',
+      conceptTitle: 'Triangle Exterior Angle Property',
+      prompt:
+        'When one side of a triangle is extended outward, the exterior angle formed always equals:',
+      options: [
+        'Half of the adjacent interior angle',
+        'The sum of the two non-adjacent interior opposite angles',
+        '180° minus the shortest side',
+        'Always 90°',
+      ],
+      correctIndex: 1,
+      reinforcementNote:
+        'In NCERT Class 7 Triangles, an exterior angle pairs with the adjacent interior angle to 180°, so it equals the sum of the two opposite interior angles.',
+    },
+    // Class 8
     {
       id: 'kc-math-1',
+      grade: 8,
       domain: 'math',
       conceptTitle: 'Direct vs. Inverse Proportion',
       prompt:
@@ -33,6 +55,7 @@ const CHECKPOINT_BANK: Record<DomainId, KnowledgeCheckpointQuestion[]> = {
     },
     {
       id: 'kc-math-2',
+      grade: 8,
       domain: 'math',
       conceptTitle: 'Successive Percentage Change',
       prompt:
@@ -49,6 +72,7 @@ const CHECKPOINT_BANK: Record<DomainId, KnowledgeCheckpointQuestion[]> = {
     },
     {
       id: 'kc-math-3',
+      grade: 8,
       domain: 'math',
       conceptTitle: 'Linear Equation Balance',
       prompt:
@@ -65,6 +89,7 @@ const CHECKPOINT_BANK: Record<DomainId, KnowledgeCheckpointQuestion[]> = {
     },
     {
       id: 'kc-math-4',
+      grade: 8,
       domain: 'math',
       conceptTitle: 'Geometric Scaling Law',
       prompt:
@@ -81,6 +106,7 @@ const CHECKPOINT_BANK: Record<DomainId, KnowledgeCheckpointQuestion[]> = {
     },
     {
       id: 'kc-math-5',
+      grade: 8,
       domain: 'math',
       conceptTitle: 'Compound Interest vs. Simple Interest',
       prompt:
@@ -95,10 +121,66 @@ const CHECKPOINT_BANK: Record<DomainId, KnowledgeCheckpointQuestion[]> = {
       reinforcementNote:
         'Compounding earns interest on previously accumulated interest, creating curved growth over multiple periods.',
     },
+    // Class 9
+    {
+      id: 'kc-c9-math-1',
+      grade: 9,
+      domain: 'math',
+      conceptTitle: 'Factor Theorem Test',
+      prompt:
+        'By the NCERT Class 9 Factor Theorem, when is (x − a) guaranteed to be a factor of polynomial p(x)?',
+      options: [
+        'When p(a) = 0',
+        'When p(0) = a',
+        'Only when all coefficients are positive',
+        'When p(−a) = 1',
+      ],
+      correctIndex: 0,
+      reinforcementNote:
+        'Since the remainder upon dividing p(x) by (x − a) equals p(a), zero remainder means p(a) = 0.',
+    },
+    // Class 10
+    {
+      id: 'kc-c10-math-1',
+      grade: 10,
+      domain: 'math',
+      conceptTitle: 'Quadratic Discriminant',
+      prompt:
+        'For a quadratic equation ax² + bx + c = 0, what does a discriminant b² − 4ac = 0 tell you about its roots?',
+      options: [
+        'Two distinct irrational roots',
+        'Two real and equal roots',
+        'No real roots exist',
+        'One root must always be zero',
+      ],
+      correctIndex: 1,
+      reinforcementNote:
+        'When Δ = b² − 4ac equals zero, the quadratic formula collapses to x = −b / 2a twice (real and equal roots).',
+    },
   ],
   mental: [
+    // Class 7
+    {
+      id: 'kc-c7-mental-1',
+      grade: 7,
+      domain: 'mental',
+      conceptTitle: 'Reverse Alphabet Pairs',
+      prompt:
+        'If A=1 and Z=26 form a reverse-alphabet mirror pair, what always holds true for the position numbers of opposite pairs (A↔Z, B↔Y, G↔T)?',
+      options: [
+        'Their difference is always 13',
+        'Their sum is always 27',
+        'Their product is always 100',
+        'Both letters must be vowels',
+      ],
+      correctIndex: 1,
+      reinforcementNote:
+        'Opposite alphabet positions always add up to 27 (e.g. A=1 & Z=26, G=7 & T=20), letting you decode mirror ciphers instantly.',
+    },
+    // Class 8
     {
       id: 'kc-mental-1',
+      grade: 8,
       domain: 'mental',
       conceptTitle: 'Second-Order Differences',
       prompt:
@@ -115,6 +197,7 @@ const CHECKPOINT_BANK: Record<DomainId, KnowledgeCheckpointQuestion[]> = {
     },
     {
       id: 'kc-mental-2',
+      grade: 8,
       domain: 'mental',
       conceptTitle: 'Cardinal Net Displacement',
       prompt:
@@ -131,6 +214,7 @@ const CHECKPOINT_BANK: Record<DomainId, KnowledgeCheckpointQuestion[]> = {
     },
     {
       id: 'kc-mental-3',
+      grade: 8,
       domain: 'mental',
       conceptTitle: 'Syllogism Validity',
       prompt:
@@ -147,6 +231,7 @@ const CHECKPOINT_BANK: Record<DomainId, KnowledgeCheckpointQuestion[]> = {
     },
     {
       id: 'kc-mental-4',
+      grade: 8,
       domain: 'mental',
       conceptTitle: 'Positional Cipher Verification',
       prompt:
@@ -163,6 +248,7 @@ const CHECKPOINT_BANK: Record<DomainId, KnowledgeCheckpointQuestion[]> = {
     },
     {
       id: 'kc-mental-5',
+      grade: 8,
       domain: 'mental',
       conceptTitle: 'Interleaved Sequences',
       prompt:
@@ -177,10 +263,66 @@ const CHECKPOINT_BANK: Record<DomainId, KnowledgeCheckpointQuestion[]> = {
       reinforcementNote:
         'Oscillating sequences commonly interleave two independent rules on alternate indices (1st, 3rd, 5th and 2nd, 4th, 6th).',
     },
+    // Class 9
+    {
+      id: 'kc-c9-mental-1',
+      grade: 9,
+      domain: 'mental',
+      conceptTitle: 'Painted Cube Edge Formula',
+      prompt:
+        'When an n × n × n painted cube is sliced into 1 × 1 × 1 unit cubes, where are the unit cubes with EXACTLY TWO painted faces located?',
+      options: [
+        'At the 8 corners',
+        'Along the middle of the 12 edges — count equals 12(n − 2)',
+        'At the centre of the 6 faces',
+        'Completely hidden inside the interior',
+      ],
+      correctIndex: 1,
+      reinforcementNote:
+        'Corners have 3 painted faces (always 8), edge middles have 2 painted faces (12(n−2)), and face centres have 1 painted face (6(n−2)²).',
+    },
+    // Class 10
+    {
+      id: 'kc-c10-mental-1',
+      grade: 10,
+      domain: 'mental',
+      conceptTitle: 'Contrapositive Equivalence',
+      prompt:
+        'Whenever a rule states "If P happens, then Q must follow", which other statement is ALWAYS 100% logically equivalent?',
+      options: [
+        'If Q happens, then P happened',
+        'If Q does NOT happen, then P did NOT happen',
+        'If P does NOT happen, Q cannot happen',
+        'P and Q never occur together',
+      ],
+      correctIndex: 1,
+      reinforcementNote:
+        'Only the contrapositive (¬Q → ¬P) shares the exact truth value of an implication (P → Q); the converse (Q → P) can be false.',
+    },
   ],
   science: [
+    // Class 7
+    {
+      id: 'kc-c7-science-1',
+      grade: 7,
+      domain: 'science',
+      conceptTitle: 'Neutralisation in Daily Life',
+      prompt:
+        'In NCERT Class 7 Science, why does adding baking soda or calamine lotion relieve the sting of an ant bite?',
+      options: [
+        'It freezes nerve endings permanently',
+        'A mild base neutralises the formic acid injected by the ant',
+        'It turns formic acid into hydrochloric acid',
+        'It blocks oxygen around the skin',
+      ],
+      correctIndex: 1,
+      reinforcementNote:
+        'Acid + Base → Salt + Water (neutralisation). Mild bases safely counteract irritating acids like formic acid.',
+    },
+    // Class 8
     {
       id: 'kc-science-1',
+      grade: 8,
       domain: 'science',
       conceptTitle: 'Force vs. Pressure',
       prompt:
@@ -197,6 +339,7 @@ const CHECKPOINT_BANK: Record<DomainId, KnowledgeCheckpointQuestion[]> = {
     },
     {
       id: 'kc-science-2',
+      grade: 8,
       domain: 'science',
       conceptTitle: 'Law of Reflection Reference',
       prompt:
@@ -213,6 +356,7 @@ const CHECKPOINT_BANK: Record<DomainId, KnowledgeCheckpointQuestion[]> = {
     },
     {
       id: 'kc-science-3',
+      grade: 8,
       domain: 'science',
       conceptTitle: 'Sound Frequency vs. Amplitude',
       prompt:
@@ -229,6 +373,7 @@ const CHECKPOINT_BANK: Record<DomainId, KnowledgeCheckpointQuestion[]> = {
     },
     {
       id: 'kc-science-4',
+      grade: 8,
       domain: 'science',
       conceptTitle: 'Electrolytic Conduction',
       prompt:
@@ -245,6 +390,7 @@ const CHECKPOINT_BANK: Record<DomainId, KnowledgeCheckpointQuestion[]> = {
     },
     {
       id: 'kc-science-5',
+      grade: 8,
       domain: 'science',
       conceptTitle: 'Plant vs. Animal Cells',
       prompt:
@@ -254,10 +400,66 @@ const CHECKPOINT_BANK: Record<DomainId, KnowledgeCheckpointQuestion[]> = {
       reinforcementNote:
         'Both plant and animal cells have a flexible cell membrane, while plant cells add an outer cellulose cell wall for structural rigidity.',
     },
+    // Class 9
+    {
+      id: 'kc-c9-science-1',
+      grade: 9,
+      domain: 'science',
+      conceptTitle: 'Newton’s First Law & Inertia',
+      prompt:
+        'When a moving bus brakes suddenly, standing passengers tend to lurch forward primarily because of:',
+      options: [
+        'Gravity suddenly reversing direction',
+        'Inertia of motion keeping their upper bodies moving forward',
+        'Friction pulling their heads backward',
+        'Air pressure inside the bus pushing them forward',
+      ],
+      correctIndex: 1,
+      reinforcementNote:
+        'Inertia resists changes in motion: brakes stop the bus and your feet first, while your upper body continues forward until balanced.',
+    },
+    // Class 10
+    {
+      id: 'kc-c10-science-1',
+      grade: 10,
+      domain: 'science',
+      conceptTitle: 'Parallel Circuit Resistance',
+      prompt:
+        'In household wiring, why are appliances connected in parallel across 220 V rather than in a single series loop?',
+      options: [
+        'Parallel branches share voltage equally and let each appliance switch on/off independently',
+        'Series circuits have lower total resistance than parallel branches',
+        'Parallel wiring doubles voltage at every outlet',
+        'Fuses only melt in parallel circuits if voltage is zero',
+      ],
+      correctIndex: 0,
+      reinforcementNote:
+        'Parallel connections supply full rated voltage to every appliance, reduce net resistance, and allow independent switches.',
+    },
   ],
   social: [
+    // Class 7
+    {
+      id: 'kc-c7-social-1',
+      grade: 7,
+      domain: 'social',
+      conceptTitle: 'Atmospheric Pressure & Winds',
+      prompt:
+        'How does uneven solar heating across Earth create surface winds in NCERT Class 7 Geography?',
+      options: [
+        'Air flows horizontally from high-pressure belts toward low-pressure zones',
+        'Air always flows from low-pressure centres toward high-pressure zones',
+        'Cold polar air rises rapidly at the poles',
+        'Winds blow only over oceans and never over continents',
+      ],
+      correctIndex: 0,
+      reinforcementNote:
+        'Warm air rises leaving low pressure behind; cooler denser air moves horizontally from high pressure to low pressure as wind.',
+    },
+    // Class 8
     {
       id: 'kc-social-1',
+      grade: 8,
       domain: 'social',
       conceptTitle: 'Longitude & Solar Time',
       prompt:
@@ -269,6 +471,7 @@ const CHECKPOINT_BANK: Record<DomainId, KnowledgeCheckpointQuestion[]> = {
     },
     {
       id: 'kc-social-2',
+      grade: 8,
       domain: 'social',
       conceptTitle: 'Map Scale Interpretation',
       prompt:
@@ -285,6 +488,7 @@ const CHECKPOINT_BANK: Record<DomainId, KnowledgeCheckpointQuestion[]> = {
     },
     {
       id: 'kc-social-3',
+      grade: 8,
       domain: 'social',
       conceptTitle: 'Constitutional Separation of Powers',
       prompt:
@@ -301,6 +505,7 @@ const CHECKPOINT_BANK: Record<DomainId, KnowledgeCheckpointQuestion[]> = {
     },
     {
       id: 'kc-social-4',
+      grade: 8,
       domain: 'social',
       conceptTitle: 'Colonial Revenue Systems',
       prompt:
@@ -317,6 +522,7 @@ const CHECKPOINT_BANK: Record<DomainId, KnowledgeCheckpointQuestion[]> = {
     },
     {
       id: 'kc-social-5',
+      grade: 8,
       domain: 'social',
       conceptTitle: 'Resource Sustainability',
       prompt:
@@ -330,6 +536,42 @@ const CHECKPOINT_BANK: Record<DomainId, KnowledgeCheckpointQuestion[]> = {
       correctIndex: 1,
       reinforcementNote:
         'Renewable resources remain sustainable only when human consumption stays at or below the natural recharge cycle.',
+    },
+    // Class 9
+    {
+      id: 'kc-c9-social-1',
+      grade: 9,
+      domain: 'social',
+      conceptTitle: 'Disguised Unemployment',
+      prompt:
+        'In NCERT Class 9 Economics, what happens when workers experiencing "disguised unemployment" move off a family farm to new jobs?',
+      options: [
+        'Total crop production drops in half',
+        'Total farm output stays virtually unchanged because extra hands added zero marginal product',
+        'Monsoon rainfall ceases',
+        'Taxes double automatically',
+      ],
+      correctIndex: 1,
+      reinforcementNote:
+        'Disguised unemployment exists when more people work than required; shifting surplus workers boosts productivity elsewhere without cutting farm yield.',
+    },
+    // Class 10
+    {
+      id: 'kc-c10-social-1',
+      grade: 10,
+      domain: 'social',
+      conceptTitle: 'Federal Constitutional Lists',
+      prompt:
+        'Under Indian Federalism, what happens if a State law and a Union Parliament law conflict on a Concurrent List subject like Education?',
+      options: [
+        'Both laws are cancelled permanently',
+        'The Union law prevails over the conflicting State provision',
+        'The State law overrides Parliament automatically',
+        'The municipal corporation decides',
+      ],
+      correctIndex: 1,
+      reinforcementNote:
+        'On Concurrent List subjects, both Centre and States can legislate, with Union Parliamentary law prevailing in case of conflict.',
     },
   ],
 };
@@ -374,9 +616,21 @@ export function detectCheckpointTrigger(
 
 export function pickCheckpointQuestion(
   domain: DomainId,
-  seenCheckpointIds: Set<string>
+  seenCheckpointIds: Set<string>,
+  classTrack: ClassTrackId = 'class8',
+  combinedGrades: GradeLevel[] = [...GRADE_LEVELS]
 ): KnowledgeCheckpointQuestion {
-  const pool = CHECKPOINT_BANK[domain];
+  const fullPool = CHECKPOINT_BANK[domain];
+  const allowedGrades: GradeLevel[] =
+    classTrack === 'combined'
+      ? combinedGrades.length > 0
+        ? combinedGrades
+        : [...GRADE_LEVELS]
+      : [classTrack === 'class7' ? 7 : classTrack === 'class9' ? 9 : classTrack === 'class10' ? 10 : 8];
+
+  const scopedPool = fullPool.filter((q) => allowedGrades.includes(q.grade ?? 8));
+  const pool = scopedPool.length > 0 ? scopedPool : fullPool;
+
   const unseen = pool.filter((q) => !seenCheckpointIds.has(q.id));
   if (unseen.length > 0) {
     return unseen[0];
@@ -384,6 +638,19 @@ export function pickCheckpointQuestion(
   return pool[seenCheckpointIds.size % pool.length];
 }
 
-export function getCheckpointBankForDomain(domain: DomainId): KnowledgeCheckpointQuestion[] {
-  return CHECKPOINT_BANK[domain];
+export function getCheckpointBankForDomain(
+  domain: DomainId,
+  classTrack: ClassTrackId = 'class8',
+  combinedGrades: GradeLevel[] = [...GRADE_LEVELS]
+): KnowledgeCheckpointQuestion[] {
+  const fullPool = CHECKPOINT_BANK[domain];
+  const allowedGrades: GradeLevel[] =
+    classTrack === 'combined'
+      ? combinedGrades.length > 0
+        ? combinedGrades
+        : [...GRADE_LEVELS]
+      : [classTrack === 'class7' ? 7 : classTrack === 'class9' ? 9 : classTrack === 'class10' ? 10 : 8];
+
+  const scopedPool = fullPool.filter((q) => allowedGrades.includes(q.grade ?? 8));
+  return scopedPool.length > 0 ? scopedPool : fullPool;
 }

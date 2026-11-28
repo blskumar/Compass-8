@@ -17,12 +17,14 @@ import {
   pickCheckpointQuestion,
 } from './data/knowledgeCheckpoints';
 import { useAuth } from './context/AuthContext';
+import { useClassTrack } from './context/ClassContext';
 import {
   clearCloudProgress,
   fetchCloudProgress,
   postCompletedSession,
   updateCloudProfileName,
 } from './services/apiClient';
+import { ClassTrackBar } from './components/ClassTrackBar';
 import { Header } from './components/Header';
 import { AmbientSoundscapeToggle } from './components/AmbientSoundscapeToggle';
 import { ThemeSwitcher } from './components/ThemeSwitcher';
@@ -52,11 +54,13 @@ function loadSavedStudentName(): string {
 
 export default function App() {
   const { user, getIdToken } = useAuth();
+  const { activeClass, combinedGrades } = useClassTrack();
   const [activeView, setActiveView] = useState<AppView>('overview');
   const [progress, setProgress] = useState<StudentProgress>(() => loadProgress());
   const [studentName, setStudentName] = useState<string>(() => loadSavedStudentName());
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [hasActiveTest, setHasActiveTest] = useState<boolean>(false);
+  const activeTestClassRef = useRef(activeClass);
   const [labSelection, setLabSelection] = useState<{
     module: SkillModuleMeta;
     nonce: number;
@@ -94,15 +98,23 @@ export default function App() {
     )
   );
 
-  const triggerKnowledgeCheckpoint = useCallback((domain: DomainId, milestoneCount: number) => {
-    const milestoneKey = `${domain}:${milestoneCount}`;
-    if (triggeredMilestonesRef.current.has(milestoneKey)) return;
-    triggeredMilestonesRef.current.add(milestoneKey);
+  const triggerKnowledgeCheckpoint = useCallback(
+    (domain: DomainId, milestoneCount: number) => {
+      const milestoneKey = `${activeClass}:${domain}:${milestoneCount}`;
+      if (triggeredMilestonesRef.current.has(milestoneKey)) return;
+      triggeredMilestonesRef.current.add(milestoneKey);
 
-    const question = pickCheckpointQuestion(domain, seenCheckpointIdsRef.current);
-    seenCheckpointIdsRef.current.add(question.id);
-    setActiveCheckpoint({ question, milestoneCount });
-  }, []);
+      const question = pickCheckpointQuestion(
+        domain,
+        seenCheckpointIdsRef.current,
+        activeClass,
+        combinedGrades
+      );
+      seenCheckpointIdsRef.current.add(question.id);
+      setActiveCheckpoint({ question, milestoneCount });
+    },
+    [activeClass, combinedGrades]
+  );
 
   // Hydrate student profile & progress when signed in with Google
   useEffect(() => {
@@ -175,11 +187,15 @@ export default function App() {
     }
   }, [user]);
 
-  const triggerAssessment = useCallback((mode: TestMode, domain?: DomainId) => {
-    setLaunchRequest({ mode, domain, nonce: Date.now() });
-    setActiveView('diagnostic');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  const triggerAssessment = useCallback(
+    (mode: TestMode, domain?: DomainId) => {
+      activeTestClassRef.current = activeClass;
+      setLaunchRequest({ mode, domain, nonce: Date.now() });
+      setActiveView('diagnostic');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [activeClass]
+  );
 
   const handleOpenLab = useCallback(
     (domain?: DomainId) => {
@@ -224,7 +240,13 @@ export default function App() {
   const handleSessionComplete = useCallback(
     (mode: TestMode, attempts: AnswerAttempt[], focusDomain?: DomainId) => {
       const prevSnapshot = progressRef.current;
-      const nextSnapshot = recordCompletedSession(prevSnapshot, mode, attempts, focusDomain);
+      const nextSnapshot = recordCompletedSession(
+        prevSnapshot,
+        mode,
+        attempts,
+        focusDomain,
+        activeClass
+      );
       progressRef.current = nextSnapshot;
       setProgress(nextSnapshot);
 
@@ -267,7 +289,7 @@ export default function App() {
         })();
       }
     },
-    [user, getIdToken, triggerKnowledgeCheckpoint, activeCheckpoint]
+    [user, getIdToken, triggerKnowledgeCheckpoint, activeCheckpoint, activeClass]
   );
 
   const handleStudentNameChange = useCallback(
@@ -331,7 +353,7 @@ export default function App() {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         onQuickStartDiagnostic={() => {
-          if (hasActiveTest) {
+          if (hasActiveTest && activeTestClassRef.current === activeClass) {
             setActiveView('diagnostic');
           } else {
             triggerAssessment('diagnostic');
@@ -342,6 +364,8 @@ export default function App() {
         activeModuleId={activeLabModuleId}
         onJumpToLabModule={handleJumpToLabModule}
       />
+
+      <ClassTrackBar />
 
       <main className="flex-1">
         {activeView === 'overview' && (
@@ -363,7 +387,12 @@ export default function App() {
             initialLaunchRequest={launchRequest}
             onSessionComplete={handleSessionComplete}
             onMilestoneCheckpoint={triggerKnowledgeCheckpoint}
-            onActiveStateChange={setHasActiveTest}
+            onActiveStateChange={(isActive) => {
+              if (isActive && !hasActiveTest) {
+                activeTestClassRef.current = activeClass;
+              }
+              setHasActiveTest(isActive);
+            }}
             onOpenLab={handleOpenLab}
           />
         </div>
@@ -401,10 +430,10 @@ export default function App() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[#6B6A62] dark:text-[#9D9A8F]">
           <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 text-center sm:text-left">
             <p className="font-display font-medium text-[#3F3E38] dark:text-[#E5E2D8]">
-              Compass 8 · Class 8 Quantitative &amp; Aptitude Workbook
+              ScholarQuest · Classes 7–10 Quantitative &amp; Aptitude Studio
             </p>
             <span className="hidden sm:inline" aria-hidden="true">·</span>
-            <p>Mathematics · Mental Ability · Science · Social Studies</p>
+            <p>Class 7 · Class 8 · Class 9 · Class 10 · Combined Prep</p>
           </div>
           <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2.5">
             <AmbientSoundscapeToggle />

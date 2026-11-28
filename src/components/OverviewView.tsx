@@ -2,9 +2,12 @@ import { useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, Compass, Timer } from 'lucide-react';
 import { DOMAIN_META, DomainId, StudentProgress } from '../types/aptitude';
+import { useClassTrack } from '../context/ClassContext';
 import { useMentor } from '../context/MentorContext';
+import { CLASS_TRACKS } from '../data/syllabusCatalog';
 import { getDomainMetrics, getWeakestDomain } from '../utils/storage';
 import { evaluateBadges } from '../utils/badges';
+import { CombinedClassStudio } from './CombinedClassStudio';
 import { ConceptFocusRequest, ConceptLibrary } from './ConceptLibrary';
 import { CommunityChallengeBoard } from './CommunityChallengeBoard';
 import { CommunityTipsSection } from './CommunityTipsSection';
@@ -15,6 +18,7 @@ import { InspirationalMilestonesCard } from './InspirationalMilestonesCard';
 import { DraftingRule, Reveal } from './Reveal';
 import { QuickConceptSearchBar } from './QuickConceptSearchBar';
 import { SpacedRepetitionModule } from './SpacedRepetitionModule';
+import { SyllabusExplorer } from './SyllabusExplorer';
 import { WeeklyRoadmapModule } from './WeeklyRoadmapModule';
 
 interface OverviewViewProps {
@@ -41,6 +45,8 @@ export function OverviewView({
 }: OverviewViewProps) {
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [localConceptFocus, setLocalConceptFocus] = useState<ConceptFocusRequest | null>(null);
+  const { activeClass } = useClassTrack();
+  const classMeta = CLASS_TRACKS[activeClass];
   const { mentorMode, toggleMentorMode } = useMentor();
 
   const activeConceptFocus =
@@ -74,19 +80,19 @@ export function OverviewView({
         <Reveal immediate yOffset={12} className="lg:col-span-6 flex flex-col justify-between py-1">
           <div className="space-y-6">
             <div className="flex items-center gap-3 text-xs font-medium text-[#57564F] dark:text-[#A3A095]">
-              <span className="text-[#134E4A] dark:text-[#2DD4BF] font-semibold">Class 8 Monograph</span>
+              <span className="text-[#134E4A] dark:text-[#2DD4BF] font-semibold">
+                {classMeta.badgeText}
+              </span>
               <span aria-hidden="true">·</span>
               <span>Aptitude, Logic &amp; Quantitative Practice</span>
             </div>
 
             <h1 className="font-display text-4xl sm:text-[3.25rem] font-semibold tracking-tight text-[#18181B] dark:text-[#F3F1EA] leading-[1.08] [text-wrap:balance]">
-              Sharpen the quantitative habits behind every Class 8 subject.
+              {classMeta.heroTitle}
             </h1>
 
             <p className="text-base text-[#52524E] dark:text-[#B8B5AA] leading-relaxed max-w-lg">
-              A focused study workbook for diagnosing reasoning across mathematics, mental ability,
-              science, and social studies — paired with visual concept instruments and timed
-              calculation sprints.
+              {classMeta.heroSubtitle}
             </p>
           </div>
 
@@ -173,17 +179,17 @@ export function OverviewView({
                 <div className="w-full h-full min-h-[300px] paper-grid bg-[#F2F0E9] dark:bg-[#191B17] flex flex-col items-center justify-center p-8 text-center">
                   <Compass className="w-11 h-11 text-[#134E4A] dark:text-[#2DD4BF] mb-3" />
                   <p className="font-display text-lg font-semibold text-[#18181B] dark:text-[#F3F1EA]">
-                    Compass 8 Study Studio
+                    ScholarQuest Study Studio
                   </p>
                   <p className="text-xs text-[#57564F] dark:text-[#A3A095] mt-1">
-                    Mathematics · Mental Ability · Science · Social Analysis
+                    Classes 7–10 · Mathematics · Mental Ability · Science · Social Analysis
                   </p>
                 </div>
               )}
             </div>
             <figcaption className="mt-2.5 flex items-center justify-between text-[11px] text-[#6B6A62] dark:text-[#8D8A7F]">
               <span>Plate 01 — Quantitative, optical &amp; geographic instruments</span>
-              <span className="font-mono tabular-nums">4 Pillars · 22 Topics</span>
+              <span className="font-mono tabular-nums">Classes 7–10 · 4 Pillars</span>
             </figcaption>
           </figure>
         </Reveal>
@@ -210,7 +216,9 @@ export function OverviewView({
               {overallAccuracy !== null ? `${overallAccuracy}%` : '—'}
             </p>
             <p className="mt-1 text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
-              {overallAccuracy !== null ? 'Across tested Class 8 topics' : 'Take diagnostic to measure'}
+              {overallAccuracy !== null
+                ? 'Across tested syllabus topics'
+                : 'Take diagnostic to measure'}
             </p>
           </Reveal>
 
@@ -238,6 +246,21 @@ export function OverviewView({
         </div>
         <DraftingRule />
       </section>
+
+      {/* Interactive Combined Class Studio (featured at top when Combined Prep is selected) */}
+      {activeClass === 'combined' && (
+        <Reveal yOffset={14}>
+          <CombinedClassStudio
+            progress={progress}
+            onStartCombinedDiagnostic={onStartDiagnostic}
+            onStartDomainTest={onStartDomainTest}
+            onOpenLab={onOpenLab}
+            onInspectConcept={(conceptId, domain) =>
+              setLocalConceptFocus({ conceptId, domain, nonce: Date.now() })
+            }
+          />
+        </Reveal>
+      )}
 
       {/* Daily Wisdom — 24-Hour Rotating Learning & Growth Quote */}
       <Reveal yOffset={14}>
@@ -317,11 +340,10 @@ export function OverviewView({
         <Reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-1.5">
             <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#18181B] dark:text-[#F3F1EA]">
-              Four Class 8 Aptitude Pillars
+              Four {classMeta.shortLabel} Aptitude Pillars
             </h2>
             <p className="text-sm text-[#57564F] dark:text-[#A3A095] max-w-2xl">
-              Every domain tests applied problem-solving, proportion, and cause-and-effect reasoning
-              rather than textbook recall.
+              {classMeta.targetOutcome}
             </p>
           </div>
           <button
@@ -339,6 +361,7 @@ export function OverviewView({
             {DOMAIN_ORDER.map((domainId, index) => {
               const meta = DOMAIN_META[domainId];
               const stats = getDomainMetrics(progress, domainId);
+              const classTopics = classMeta.domainSyllabus[domainId];
               const hasBorderTop = index >= 2 ? 'md:border-t md:border-[#E8E5DC] dark:md:border-[#282B25]' : '';
 
               return (
@@ -380,7 +403,7 @@ export function OverviewView({
                     )}
 
                     <p className="text-xs text-[#6B6A62] dark:text-[#8D8A7F] leading-relaxed">
-                      {meta.syllabusFocus.join(' · ')}
+                      {classTopics.join(' · ')}
                     </p>
                   </div>
 
@@ -407,7 +430,34 @@ export function OverviewView({
         </Reveal>
       </section>
 
-      {/* Class 8 Concept Library — Quick-Reference Cheat Sheets */}
+      {/* Combined Interactive Studio accessible when inspecting individual classes */}
+      {activeClass !== 'combined' && (
+        <Reveal yOffset={14}>
+          <CombinedClassStudio
+            progress={progress}
+            onStartCombinedDiagnostic={onStartDiagnostic}
+            onStartDomainTest={onStartDomainTest}
+            onOpenLab={onOpenLab}
+            onInspectConcept={(conceptId, domain) =>
+              setLocalConceptFocus({ conceptId, domain, nonce: Date.now() })
+            }
+          />
+        </Reveal>
+      )}
+
+      {/* Syllabus Explorer — Grades 7 to 10 Curriculum Progression */}
+      <Reveal yOffset={14}>
+        <SyllabusExplorer
+          progress={progress}
+          onInspectConcept={(conceptId, domain) =>
+            setLocalConceptFocus({ conceptId, domain, nonce: Date.now() })
+          }
+          onStartDomainTest={onStartDomainTest}
+          onOpenLab={onOpenLab}
+        />
+      </Reveal>
+
+      {/* Concept Library — Quick-Reference Cheat Sheets */}
       <Reveal yOffset={14}>
         <ConceptLibrary
           progress={progress}
@@ -422,11 +472,11 @@ export function OverviewView({
         <DraftingRule />
         <Reveal className="space-y-1.5">
           <h2 className="font-display text-2xl font-semibold text-[#18181B] dark:text-[#F3F1EA]">
-            How Compass 8 Builds Quantitative Fluency
+            How ScholarQuest Builds Quantitative Fluency
           </h2>
           <p className="text-sm text-[#57564F] dark:text-[#A3A095] max-w-2xl">
             Every diagnostic connects directly to interactive visual exploration and timed mental
-            speed drills.
+            speed drills across Classes 7, 8, 9, and 10.
           </p>
         </Reveal>
 
@@ -439,7 +489,7 @@ export function OverviewView({
               Speed &amp; Accuracy Mapping
             </h3>
             <p className="text-sm text-[#52524E] dark:text-[#B8B5AA] leading-relaxed">
-              Questions adapt across Foundation, Class 8 Core, and Olympiad levels while measuring
+              Questions adapt across Foundation, Grade Core, and Olympiad levels while measuring
               both accuracy and seconds per problem to pinpoint whether a topic needs concept review
               or faster mental execution.
             </p>

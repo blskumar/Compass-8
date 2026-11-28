@@ -1,5 +1,12 @@
 import { getAllTopicCatalog } from '../data/questionEngine';
-import { DOMAIN_META, DomainId, SessionRecord, StudentProgress } from '../types/aptitude';
+import {
+  ClassTrackId,
+  DOMAIN_META,
+  DomainId,
+  GradeLevel,
+  SessionRecord,
+  StudentProgress,
+} from '../types/aptitude';
 import { classifyQuadrant, getDomainMetrics } from './storage';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -79,14 +86,20 @@ function formatProjectedDate(days: number, referenceDate: Date): string {
 export function analyzeDomainVelocity(
   progress: StudentProgress,
   domain: DomainId,
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
+  classTrack: ClassTrackId = 'class8',
+  combinedGrades?: GradeLevel[]
 ): DomainVelocityEstimate {
   const nowMs = referenceDate.getTime();
   const cutoffMs = nowMs - HISTORY_WINDOW_DAYS * DAY_MS;
   const recent7CutoffMs = nowMs - 7 * DAY_MS;
   const prior7CutoffMs = nowMs - 14 * DAY_MS;
 
-  const catalogTopics = getAllTopicCatalog().filter((t) => t.domain === domain);
+  const rawTopics = getAllTopicCatalog(classTrack).filter((t) => t.domain === domain);
+  const catalogTopics =
+    classTrack === 'combined' && combinedGrades && combinedGrades.length > 0
+      ? rawTopics.filter((t) => combinedGrades.includes(t.grade))
+      : rawTopics;
   const totalTopics = catalogTopics.length;
   const domainMetrics = getDomainMetrics(progress, domain);
 
@@ -306,7 +319,9 @@ export function analyzeDomainVelocity(
 
 export function analyzeAllLearningVelocities(
   progress: StudentProgress,
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
+  classTrack: ClassTrackId = 'class8',
+  combinedGrades?: GradeLevel[]
 ): LearningVelocitySummary {
   const nowMs = referenceDate.getTime();
   const cutoffMs = nowMs - HISTORY_WINDOW_DAYS * DAY_MS;
@@ -344,7 +359,13 @@ export function analyzeAllLearningVelocities(
   const orderedDomains: DomainVelocityEstimate[] = [];
 
   for (const dom of ALL_DOMAINS) {
-    const est = analyzeDomainVelocity(progress, dom, referenceDate);
+    const est = analyzeDomainVelocity(
+      progress,
+      dom,
+      referenceDate,
+      classTrack,
+      combinedGrades
+    );
     domains[dom] = est;
     orderedDomains.push(est);
   }

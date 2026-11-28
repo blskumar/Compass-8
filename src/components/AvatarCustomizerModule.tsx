@@ -144,7 +144,7 @@ export function AvatarCustomizerModule({
             Evolving Scholar Profile
           </h2>
           <p className="text-xs sm:text-sm text-[#57564F] dark:text-[#A3A095] max-w-2xl">
-            Customize your Class 8 study character. Earning achievement seals automatically evolves
+            Customize your ScholarQuest study character. Earning achievement seals automatically evolves
             your portrait stage and unlocks specialized headwear, studio props, and backdrop auras.
           </p>
         </div>
@@ -172,7 +172,7 @@ export function AvatarCustomizerModule({
 
           <div className="w-full space-y-1">
             <p className="font-display text-lg font-semibold text-[#18181B] dark:text-[#F3F1EA]">
-              {studentName?.trim() || 'Class 8 Scholar'}
+              {studentName?.trim() || 'ScholarQuest Scholar'}
             </p>
             <p className="text-xs font-medium text-[#134E4A] dark:text-[#2DD4BF]">
               Stage {unlockSummary.stage.level} · {unlockSummary.stage.name}

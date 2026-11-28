@@ -1,4 +1,7 @@
 import { CONCEPT_LIBRARY } from '../data/conceptLibrary';
+import { ALL_CONCEPT_SHEETS } from '../data/multiClassConcepts';
+import { GRADE_LEVELS } from '../data/syllabusCatalog';
+import { ClassTrackId, GradeLevel } from '../types/aptitude';
 
 export type CommunityTipDomain = 'math' | 'science';
 export type CommunityTipSort = 'helpful' | 'newest';
@@ -7,6 +10,7 @@ export interface CommunityTipConcept {
   id: string;
   domain: CommunityTipDomain;
   topic: string;
+  grade?: GradeLevel;
 }
 
 export interface CommunityTipItem {
@@ -14,6 +18,7 @@ export interface CommunityTipItem {
   domain: CommunityTipDomain;
   conceptId: string;
   conceptTopic: string;
+  grade?: GradeLevel;
   tipText: string;
   authorName: string;
   isOwnTip: boolean;
@@ -41,17 +46,42 @@ export const COMMUNITY_TIP_CONCEPTS: CommunityTipConcept[] = CONCEPT_LIBRARY.fil
   id: c.id,
   domain: c.domain,
   topic: c.topic,
+  grade: 8,
+}));
+
+export const ALL_COMMUNITY_TIP_CONCEPTS: CommunityTipConcept[] = ALL_CONCEPT_SHEETS.filter(
+  (c): c is typeof c & { domain: CommunityTipDomain } =>
+    c.domain === 'math' || c.domain === 'science'
+).map((c) => ({
+  id: c.id,
+  domain: c.domain,
+  topic: c.topic,
+  grade: c.grade ?? 8,
 }));
 
 export function getCommunityTipConcepts(
-  domain?: 'all' | CommunityTipDomain
+  domain?: 'all' | CommunityTipDomain,
+  classTrack: ClassTrackId = 'class8',
+  combinedGrades: GradeLevel[] = [...GRADE_LEVELS]
 ): CommunityTipConcept[] {
-  if (!domain || domain === 'all') return COMMUNITY_TIP_CONCEPTS;
-  return COMMUNITY_TIP_CONCEPTS.filter((c) => c.domain === domain);
+  const baseList =
+    classTrack === 'class8'
+      ? COMMUNITY_TIP_CONCEPTS
+      : ALL_COMMUNITY_TIP_CONCEPTS.filter((c) => {
+          const g = c.grade ?? 8;
+          if (classTrack === 'combined') {
+            return combinedGrades.length > 0 ? combinedGrades.includes(g) : true;
+          }
+          const target = classTrack === 'class7' ? 7 : classTrack === 'class9' ? 9 : 10;
+          return g === target;
+        });
+
+  if (!domain || domain === 'all') return baseList;
+  return baseList.filter((c) => c.domain === domain);
 }
 
 export function findCommunityTipConcept(conceptId: string): CommunityTipConcept | null {
-  return COMMUNITY_TIP_CONCEPTS.find((c) => c.id === conceptId) ?? null;
+  return ALL_COMMUNITY_TIP_CONCEPTS.find((c) => c.id === conceptId) ?? null;
 }
 
 export interface TipValidationResult {
@@ -104,6 +134,7 @@ export interface CuratedTipSeed {
   conceptId: string;
   domain: CommunityTipDomain;
   conceptTopic: string;
+  grade?: GradeLevel;
   tipText: string;
   authorName: string;
   baseVotes: number;
@@ -115,6 +146,7 @@ export const CURATED_COMMUNITY_TIPS: CuratedTipSeed[] = [
     conceptId: 'math-percentages',
     domain: 'math',
     conceptTopic: 'Percentages & Profit-Loss',
+    grade: 8,
     tipText:
       'For a markup of +a% followed by a −b% discount, find the true net percent instantly with a − b − (a × b) ÷ 100.',
     authorName: 'Aarav M.',
@@ -125,6 +157,7 @@ export const CURATED_COMMUNITY_TIPS: CuratedTipSeed[] = [
     conceptId: 'science-force-pressure',
     domain: 'science',
     conceptTopic: 'Force & Pressure',
+    grade: 8,
     tipText:
       'Convert cm² straight to m² by sliding the decimal four places left (÷ 10,000) before dividing Force by Area for Pascals.',
     authorName: 'Diya K.',
@@ -135,6 +168,7 @@ export const CURATED_COMMUNITY_TIPS: CuratedTipSeed[] = [
     conceptId: 'math-speed-time',
     domain: 'math',
     conceptTopic: 'Speed, Distance & Time',
+    grade: 8,
     tipText:
       'Think "5 letters in m/s? No—smaller unit needs 5/18" to multiply km/h by 5/18 into m/s, and flip to 18/5 when going back.',
     authorName: 'Rohan S.',
@@ -145,6 +179,7 @@ export const CURATED_COMMUNITY_TIPS: CuratedTipSeed[] = [
     conceptId: 'science-light-reflection',
     domain: 'science',
     conceptTopic: 'Light & Reflection',
+    grade: 8,
     tipText:
       'Always subtract a mirror surface grazing angle from 90° first so you never confuse it with the Normal-measured angle of incidence.',
     authorName: 'Meera N.',
@@ -155,6 +190,7 @@ export const CURATED_COMMUNITY_TIPS: CuratedTipSeed[] = [
     conceptId: 'math-ratio-proportion',
     domain: 'math',
     conceptTopic: 'Ratio & Proportion',
+    grade: 8,
     tipText:
       'In mixture problems where only one ingredient is added, lock 1 ratio part using the ingredient that stays completely unchanged.',
     authorName: 'Kabir V.',
@@ -165,10 +201,77 @@ export const CURATED_COMMUNITY_TIPS: CuratedTipSeed[] = [
     conceptId: 'science-chemical-effects',
     domain: 'science',
     conceptTopic: 'Chemical Effects of Current',
+    grade: 8,
     tipText:
       'Remember "CAT-ions Coat the CAThode": positive metal ions swim to the negative cathode, so clip the object you want plated there.',
     authorName: 'Ananya R.',
     baseVotes: 12,
+  },
+  {
+    slug: 'curated-c7-math-integers',
+    conceptId: 'c7-math-integers',
+    domain: 'math',
+    conceptTopic: 'Integers & Sign Rules',
+    grade: 7,
+    tipText:
+      'Count the minus signs when multiplying integers: an EVEN count stays positive while an ODD count always turns negative.',
+    authorName: 'Ishaan T.',
+    baseVotes: 16,
+  },
+  {
+    slug: 'curated-c7-science-heat',
+    conceptId: 'c7-science-heat',
+    domain: 'science',
+    conceptTopic: 'Heat & Temperature Scales',
+    grade: 7,
+    tipText:
+      'Double °C, subtract one-tenth of that, and add 32 to turn any Celsius reading into Fahrenheit mentally without fractions.',
+    authorName: 'Sanya P.',
+    baseVotes: 14,
+  },
+  {
+    slug: 'curated-c9-math-heron',
+    conceptId: 'c9-math-heron',
+    domain: 'math',
+    conceptTopic: "Heron's Formula",
+    grade: 9,
+    tipText:
+      'Always check if a² + b² = c² before computing Heron’s square root so scaled 3-4-5 triangles solve in one ½ × base × height line.',
+    authorName: 'Vivaan G.',
+    baseVotes: 18,
+  },
+  {
+    slug: 'curated-c9-science-mole',
+    conceptId: 'c9-science-atoms-mole',
+    domain: 'science',
+    conceptTopic: 'Atoms, Molecules & Mole Concept',
+    grade: 9,
+    tipText:
+      'Use the triangle "Mass = Moles × Molar Mass" so grams divided by formula weight instantly reveals the mole count in every reaction.',
+    authorName: 'Niharika B.',
+    baseVotes: 15,
+  },
+  {
+    slug: 'curated-c10-math-quadratic',
+    conceptId: 'c10-math-quadratics',
+    domain: 'math',
+    conceptTopic: 'Quadratic Equations & Discriminant',
+    grade: 10,
+    tipText:
+      'Compute D = b² − 4ac first: D > 0 means 2 distinct real roots, D = 0 means equal roots, and D < 0 means zero real roots.',
+    authorName: 'Arjun D.',
+    baseVotes: 21,
+  },
+  {
+    slug: 'curated-c10-science-electricity',
+    conceptId: 'c10-science-electricity',
+    domain: 'science',
+    conceptTopic: "Ohm's Law & Circuits",
+    grade: 10,
+    tipText:
+      'Remember "Product over Sum" (R₁R₂ ÷ (R₁ + R₂)) to merge any two parallel resistors without writing reciprocal fractions.',
+    authorName: 'Tanvi S.',
+    baseVotes: 18,
   },
 ];
 
@@ -192,6 +295,7 @@ export function buildDefaultGuestTipsResponse(): CommunityTipsResponse {
     domain: seed.domain,
     conceptId: seed.conceptId,
     conceptTopic: seed.conceptTopic,
+    grade: seed.grade ?? 8,
     tipText: seed.tipText,
     authorName: seed.authorName,
     isOwnTip: false,
@@ -299,6 +403,7 @@ export function addGuestCommunityTip(
     domain: concept.domain,
     conceptId: concept.id,
     conceptTopic: concept.topic,
+    grade: concept.grade ?? 8,
     tipText: check.normalized,
     authorName: authorName.trim() || 'You (Guest)',
     isOwnTip: true,

@@ -14,9 +14,11 @@ import {
   RotateCcw,
   TrendingUp,
 } from 'lucide-react';
-import { DOMAIN_META, DomainId, SkillAxis, StudentProgress } from '../types/aptitude';
+import { ClassTrackId, DOMAIN_META, DomainId, SkillAxis, StudentProgress } from '../types/aptitude';
 import { classifyQuadrant, getAxisScores } from '../utils/storage';
 import { getAllTopicCatalog } from '../data/questionEngine';
+import { getConceptSheetsForClass } from '../data/multiClassConcepts';
+import { CLASS_TRACKS, getGradeReadinessSummaries } from '../data/syllabusCatalog';
 import { generateMasteryPdfReport } from '../utils/pdfReport';
 import { analyzeKnowledgeGaps } from '../utils/knowledgeGaps';
 import {
@@ -30,6 +32,7 @@ import {
   getNextClosestBadge,
 } from '../utils/badges';
 import { useAuth } from '../context/AuthContext';
+import { useClassTrack } from '../context/ClassContext';
 import {
   AvatarConfig,
   getEvolutionStage,
@@ -43,6 +46,7 @@ import { DailyStreakTracker } from './DailyStreakTracker';
 import { LearningJournalModule } from './LearningJournalModule';
 import { LearningVelocityModule } from './LearningVelocityModule';
 import { Reveal } from './Reveal';
+import { StudyConsistencyHeatmap } from './StudyConsistencyHeatmap';
 import { StudyHistoryTimeline } from './StudyHistoryTimeline';
 import { SubjectMasteryHeatmap } from './SubjectMasteryHeatmap';
 
@@ -196,7 +200,9 @@ export function ProgressView({
   onResetProgress,
 }: ProgressViewProps) {
   const { user, authLoading, authError, signInWithGoogle, signOutUser } = useAuth();
+  const { activeClass, combinedGrades } = useClassTrack();
   const [filterDomain, setFilterDomain] = useState<'all' | DomainId>('all');
+  const [matrixClassFilter, setMatrixClassFilter] = useState<ClassTrackId>(() => activeClass);
   const [badgeFilter, setBadgeFilter] = useState<'all' | 'unlocked' | 'locked'>('all');
   const [badgeCategory, setBadgeCategory] = useState<'all' | BadgeCategory>('all');
   const [confirmReset, setConfirmReset] = useState(false);
@@ -211,8 +217,13 @@ export function ProgressView({
     setAvatarConfig(loadAvatarConfig(userId));
   }, [userId]);
 
+  useEffect(() => {
+    setMatrixClassFilter(activeClass);
+  }, [activeClass]);
+
   const axisScores = getAxisScores(progress);
-  const catalog = getAllTopicCatalog();
+  const catalog = getAllTopicCatalog(matrixClassFilter);
+  const gradeSummaries = getGradeReadinessSummaries(progress);
   const knowledgeGaps = analyzeKnowledgeGaps(progress);
   const badges = evaluateBadges(progress);
   const coreBadges = evaluateCoreBadges(progress);
@@ -274,7 +285,11 @@ export function ProgressView({
   const handleDownloadPdf = () => {
     void onPersistStudentName(studentName);
     try {
-      const filename = generateMasteryPdfReport(progress, { studentName });
+      const filename = generateMasteryPdfReport(progress, {
+        studentName,
+        classTrack: matrixClassFilter,
+        combinedGrades,
+      });
       setExportStatus({
         type: 'success',
         message: `Saved ${filename}`,
@@ -307,7 +322,7 @@ export function ProgressView({
             </h1>
             <p className="text-sm sm:text-base text-[#57564F] dark:text-[#A3A095] max-w-2xl">
               Monitor accuracy, solving pace, earned milestone badges, and syllabus coverage across
-              all four Class 8 aptitude domains.
+              all four {CLASS_TRACKS[activeClass].shortLabel} aptitude domains.
             </p>
           </div>
         </div>
@@ -636,7 +651,13 @@ export function ProgressView({
               {onRefreshConcept && (
                 <button
                   type="button"
-                  onClick={() => onRefreshConcept('math-ratio-proportion', 'math')}
+                  onClick={() => {
+                    const firstSheet = getConceptSheetsForClass(activeClass)[0];
+                    onRefreshConcept(
+                      firstSheet?.id ?? 'math-ratio-proportion',
+                      firstSheet?.domain ?? 'math'
+                    );
+                  }}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#134E4A] dark:text-[#2DD4BF] bg-[#FAF9F5] dark:bg-[#151714] border border-[#D6D2C7] dark:border-[#32352E] rounded-md hover:border-[#134E4A] dark:hover:border-[#2DD4BF] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
@@ -740,6 +761,11 @@ export function ProgressView({
         <DailyStreakTracker progress={progress} onStartDiagnostic={onStartDiagnostic} />
       </Reveal>
 
+      {/* Current-Month D3 Study Consistency Heatmap */}
+      <Reveal yOffset={12}>
+        <StudyConsistencyHeatmap progress={progress} onStartDiagnostic={onStartDiagnostic} />
+      </Reveal>
+
       {/* Daily Learning Journal */}
       <Reveal yOffset={12}>
         <LearningJournalModule progress={progress} userId={userId} />
@@ -796,7 +822,7 @@ export function ProgressView({
             </h2>
             <p className="text-xs sm:text-sm text-[#57564F] dark:text-[#A3A095] max-w-2xl">
               Virtual merit seals unlock automatically as you solve problems, maintain weekly study
-              streaks, and master Class 8 domains.
+              streaks, and master {CLASS_TRACKS[activeClass].shortLabel} domains.
             </p>
           </div>
 
@@ -866,7 +892,7 @@ export function ProgressView({
             <p className="text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
               {badgeFilter === 'unlocked'
                 ? 'Complete a diagnostic, solve 10 domain problems, or reach 100% mastery in any sub-topic to unlock your first virtual seal.'
-                : 'Switch filters to inspect your earned seals across all four Class 8 pillars.'}
+                : `Switch filters to inspect your earned seals across all four ${CLASS_TRACKS[activeClass].shortLabel} pillars.`}
             </p>
           </div>
         ) : (
@@ -1083,28 +1109,79 @@ export function ProgressView({
         )}
       </section>
 
+      {/* Multi-Class Syllabus Readiness (Classes 7-10) */}
+      <section aria-label="Classes 7 to 10 readiness overview" className="space-y-4">
+        <div className="space-y-1">
+          <h2 className="font-display text-2xl font-semibold text-[#18181B] dark:text-[#F3F1EA]">
+            Classes 7–10 Readiness Breakdown
+          </h2>
+          <p className="text-xs sm:text-sm text-[#57564F] dark:text-[#A3A095]">
+            Track how separate grade foundations add up inside ScholarQuest&apos;s Combined Prep track.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {gradeSummaries.map((gs) => (
+            <div
+              key={gs.grade}
+              className="bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-lg p-5 space-y-2"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-display text-base font-semibold text-[#18181B] dark:text-[#F3F1EA]">
+                  {gs.label}
+                </h3>
+                <span className="font-mono text-xs font-semibold text-[#134E4A] dark:text-[#2DD4BF] tabular-nums">
+                  {gs.accuracy !== null ? `${gs.accuracy}%` : '—'}
+                </span>
+              </div>
+              <p className="text-xs font-mono text-[#57564F] dark:text-[#A3A095] tabular-nums">
+                {gs.topicsPracticed}/{gs.topicsTotal} topics · {gs.attempts}Q solved
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Topic-by-Topic Mastery Matrix */}
       <section className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <h2 className="font-display text-2xl font-semibold text-[#18181B] dark:text-[#F3F1EA]">
-            Class 8 Syllabus Topic Matrix
+            {CLASS_TRACKS[matrixClassFilter].shortLabel} Syllabus Topic Matrix
           </h2>
 
-          <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto w-fit">
-            {(['all', 'math', 'mental', 'science', 'social'] as const).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setFilterDomain(tab)}
-                className={`px-3 py-1.5 text-xs font-medium rounded whitespace-nowrap transition-colors cursor-pointer ${
-                  filterDomain === tab
-                    ? 'bg-white dark:bg-[#2C2F29] text-[#18181B] dark:text-[#F3F1EA] shadow-xs'
-                    : 'text-[#57564F] dark:text-[#9D9A8F] hover:text-[#18181B] dark:hover:text-[#F3F1EA]'
-                }`}
-              >
-                {tab === 'all' ? 'All Subjects' : DOMAIN_META[tab].shortName}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto w-fit">
+              {(['combined', 'class7', 'class8', 'class9', 'class10'] as const).map((cid) => (
+                <button
+                  key={cid}
+                  type="button"
+                  onClick={() => setMatrixClassFilter(cid)}
+                  className={`px-2.5 py-1.5 text-xs font-medium rounded whitespace-nowrap transition-colors cursor-pointer ${
+                    matrixClassFilter === cid
+                      ? 'bg-white dark:bg-[#2C2F29] text-[#134E4A] dark:text-[#2DD4BF] shadow-xs'
+                      : 'text-[#57564F] dark:text-[#9D9A8F] hover:text-[#18181B] dark:hover:text-[#F3F1EA]'
+                  }`}
+                >
+                  {cid === 'combined' ? 'All 7–10' : CLASS_TRACKS[cid].shortLabel}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto w-fit">
+              {(['all', 'math', 'mental', 'science', 'social'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setFilterDomain(tab)}
+                  className={`px-3 py-1.5 text-xs font-medium rounded whitespace-nowrap transition-colors cursor-pointer ${
+                    filterDomain === tab
+                      ? 'bg-white dark:bg-[#2C2F29] text-[#18181B] dark:text-[#F3F1EA] shadow-xs'
+                      : 'text-[#57564F] dark:text-[#9D9A8F] hover:text-[#18181B] dark:hover:text-[#F3F1EA]'
+                  }`}
+                >
+                  {tab === 'all' ? 'All Subjects' : DOMAIN_META[tab].shortName}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 

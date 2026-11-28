@@ -9,8 +9,10 @@ import {
   XCircle,
 } from 'lucide-react';
 import { DOMAIN_META, DomainId } from '../types/aptitude';
+import { useClassTrack } from '../context/ClassContext';
 import { useMentor } from '../context/MentorContext';
 import { useSound } from '../context/SoundContext';
+import { CLASS_TRACKS } from '../data/syllabusCatalog';
 import { FOCUS_PRESETS, FocusPresetId, formatTimerClock } from '../utils/focusTimer';
 import {
   getTargetLearningsForMinutes,
@@ -82,6 +84,7 @@ export function SessionLearningStream({
   onClearCompletedSummary,
   onStartFocusTimer,
 }: SessionLearningStreamProps) {
+  const { activeClass, combinedGrades } = useClassTrack();
   const { mentorMode, quickTips, recordFocusTrendEvent } = useMentor();
   const { playCorrectAnswerSound } = useSound();
   const itemShownAtRef = useRef<number>(Date.now());
@@ -97,6 +100,11 @@ export function SessionLearningStream({
     setSelectedOption(null);
   }, [userId]);
 
+  useEffect(() => {
+    setSelectedOption(null);
+    setSequenceIndex(0);
+  }, [activeClass]);
+
   const seenSet = useMemo(() => new Set(seenIds), [seenIds]);
 
   const currentItem: SkillLabLearningItem = useMemo(
@@ -104,9 +112,11 @@ export function SessionLearningStream({
       pickNextSkillLearning(
         scope === 'all' ? 'all' : activeDomain,
         seenSet,
-        sequenceIndex
+        sequenceIndex,
+        activeClass,
+        combinedGrades
       ),
-    [scope, activeDomain, seenSet, sequenceIndex]
+    [scope, activeDomain, seenSet, sequenceIndex, activeClass, combinedGrades]
   );
 
   const quickTip = useMemo(
@@ -201,7 +211,7 @@ export function SessionLearningStream({
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
             <span className="inline-flex items-center gap-1.5 font-semibold text-[#134E4A] dark:text-[#2DD4BF]">
               <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              Continuous Focus Learning Stream
+              {CLASS_TRACKS[activeClass].shortLabel} Focus Learning Stream
             </span>
             <span aria-hidden="true">·</span>
             <span className="font-mono tabular-nums">
@@ -369,6 +379,10 @@ export function SessionLearningStream({
         <div className="p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
+              <span className="font-mono font-semibold text-[#134E4A] dark:text-[#2DD4BF]">
+                Class {currentItem.grade ?? 8}
+              </span>
+              <span aria-hidden="true">·</span>
               <span className="font-semibold text-[#134E4A] dark:text-[#2DD4BF]">
                 {DOMAIN_META[currentItem.domain].shortName}
               </span>

@@ -1,6 +1,12 @@
 import { ConceptCheatSheet } from '../data/conceptLibrary';
 import { getAllTopicCatalog } from '../data/questionEngine';
-import { DOMAIN_META, DomainId, StudentProgress } from '../types/aptitude';
+import {
+  ClassTrackId,
+  DOMAIN_META,
+  DomainId,
+  GradeLevel,
+  StudentProgress,
+} from '../types/aptitude';
 import { resolveConceptForTopic } from './knowledgeGaps';
 
 export type HeatmapAccuracyBand = 'untested' | 'critical' | 'developing' | 'proficient' | 'strong';
@@ -64,8 +70,16 @@ export function classifyAccuracyBand(accuracy: number | null): {
   return { band: 'strong', label: 'Strong' };
 }
 
-export function buildSubjectMasteryHeatmap(progress: StudentProgress): MasteryHeatmapSummary {
-  const catalog = getAllTopicCatalog();
+export function buildSubjectMasteryHeatmap(
+  progress: StudentProgress,
+  classTrack: ClassTrackId = 'class8',
+  combinedGrades?: GradeLevel[]
+): MasteryHeatmapSummary {
+  const rawCatalog = getAllTopicCatalog(classTrack);
+  const catalog =
+    classTrack === 'combined' && combinedGrades && combinedGrades.length > 0
+      ? rawCatalog.filter((entry) => combinedGrades.includes(entry.grade))
+      : rawCatalog;
   const seenKeys = new Set<string>();
 
   const cellsByDomain: Record<DomainId, HeatmapSubTopicCell[]> = {
@@ -75,7 +89,7 @@ export function buildSubjectMasteryHeatmap(progress: StudentProgress): MasteryHe
     social: [],
   };
 
-  const addTopicEntry = (domain: DomainId, topic: string) => {
+  const addTopicEntry = (domain: DomainId, topic: string, grade?: GradeLevel) => {
     const key = `${domain}::${topic}`;
     if (seenKeys.has(key)) return;
     seenKeys.add(key);
@@ -101,15 +115,35 @@ export function buildSubjectMasteryHeatmap(progress: StudentProgress): MasteryHe
       lastPracticed: stat?.lastPracticed ?? null,
       band,
       bandLabel: label,
-      conceptSheet: resolveConceptForTopic(domain, topic),
+      conceptSheet: resolveConceptForTopic(domain, topic, grade ?? stat?.grade),
     });
   };
 
   for (const entry of catalog) {
-    addTopicEntry(entry.domain, entry.topic);
+    addTopicEntry(entry.domain, entry.topic, entry.grade);
   }
+  const targetGrade: GradeLevel | null =
+    classTrack === 'class7'
+      ? 7
+      : classTrack === 'class8'
+        ? 8
+        : classTrack === 'class9'
+          ? 9
+          : classTrack === 'class10'
+            ? 10
+            : null;
   for (const stat of Object.values(progress.topicStats)) {
-    addTopicEntry(stat.domain, stat.topic);
+    const g = stat.grade ?? 8;
+    if (targetGrade !== null && g !== targetGrade) continue;
+    if (
+      targetGrade === null &&
+      combinedGrades &&
+      combinedGrades.length > 0 &&
+      !combinedGrades.includes(g)
+    ) {
+      continue;
+    }
+    addTopicEntry(stat.domain, stat.topic, g);
   }
 
   const rawRows: DomainHeatmapRow[] = DOMAIN_ORDER.map((domain) => {

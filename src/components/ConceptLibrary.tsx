@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, BookOpen, ChevronRight, Clock, Search, X } from 'lucide-react';
-import { DOMAIN_META, DomainId, StudentProgress } from '../types/aptitude';
+import { ClassTrackId, DOMAIN_META, DomainId, GradeLevel, StudentProgress } from '../types/aptitude';
+import { useClassTrack } from '../context/ClassContext';
 import {
-  CONCEPT_LIBRARY,
   ConceptCheatSheet,
   estimateConceptReadingTime,
 } from '../data/conceptLibrary';
+import { ALL_CONCEPT_SHEETS } from '../data/multiClassConcepts';
 
 export interface ConceptFocusRequest {
   conceptId: string;
@@ -29,17 +30,29 @@ export function ConceptLibrary({
   onOpenLab,
 }: ConceptLibraryProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
+  const { activeClass } = useClassTrack();
+  const [classFilter, setClassFilter] = useState<ClassTrackId>(() => activeClass);
   const [selectedDomain, setSelectedDomain] = useState<DomainId>(
     () => focusRequest?.domain ?? 'math'
   );
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedId, setSelectedId] = useState<string>(
-    () => focusRequest?.conceptId ?? CONCEPT_LIBRARY[0].id
+    () => focusRequest?.conceptId ?? ALL_CONCEPT_SHEETS[0].id
   );
+
+  // Sync default class filter when global activeClass changes
+  useEffect(() => {
+    setClassFilter(activeClass);
+  }, [activeClass]);
 
   useEffect(() => {
     if (!focusRequest) return;
     setSearchQuery('');
+    const targetSheet = ALL_CONCEPT_SHEETS.find((s) => s.id === focusRequest.conceptId);
+    if (targetSheet) {
+      const targetGrade = targetSheet.grade ?? 8;
+      setClassFilter(`class${targetGrade}` as ClassTrackId);
+    }
     setSelectedDomain(focusRequest.domain);
     setSelectedId(focusRequest.conceptId);
 
@@ -51,13 +64,22 @@ export function ConceptLibrary({
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
+  const classScopedSheets = useMemo(() => {
+    if (classFilter === 'combined') return ALL_CONCEPT_SHEETS;
+    const g: GradeLevel =
+      classFilter === 'class7' ? 7 : classFilter === 'class9' ? 9 : classFilter === 'class10' ? 10 : 8;
+    return ALL_CONCEPT_SHEETS.filter((item) => (item.grade ?? 8) === g);
+  }, [classFilter]);
+
   const visibleSheets = useMemo(() => {
     if (normalizedQuery.length > 0) {
-      return CONCEPT_LIBRARY.filter((item) => {
+      return ALL_CONCEPT_SHEETS.filter((item) => {
+        const gradeNum = item.grade ?? 8;
         const haystack = [
           item.topic,
           item.summary,
           item.keyRule,
+          `class ${gradeNum}`,
           ...item.takeaways,
           DOMAIN_META[item.domain].shortName,
         ]
@@ -66,8 +88,9 @@ export function ConceptLibrary({
         return haystack.includes(normalizedQuery);
       });
     }
-    return CONCEPT_LIBRARY.filter((item) => item.domain === selectedDomain);
-  }, [normalizedQuery, selectedDomain]);
+    const inDomain = classScopedSheets.filter((item) => item.domain === selectedDomain);
+    return inDomain.length > 0 ? inDomain : classScopedSheets;
+  }, [normalizedQuery, selectedDomain, classScopedSheets]);
 
   const activeSheet: ConceptCheatSheet | null = useMemo(() => {
     if (visibleSheets.length === 0) return null;
@@ -77,7 +100,7 @@ export function ConceptLibrary({
   const handleDomainSelect = (domain: DomainId) => {
     setSelectedDomain(domain);
     setSearchQuery('');
-    const firstInDomain = CONCEPT_LIBRARY.find((item) => item.domain === domain);
+    const firstInDomain = classScopedSheets.find((item) => item.domain === domain);
     if (firstInDomain) {
       setSelectedId(firstInDomain.id);
     }
@@ -96,7 +119,7 @@ export function ConceptLibrary({
     <section
       ref={sectionRef}
       id="concept-library"
-      aria-label="Class 8 Concept Library"
+      aria-label="ScholarQuest Concept Library"
       className="space-y-6 scroll-mt-20"
     >
       {/* Header Row */}
@@ -106,7 +129,9 @@ export function ConceptLibrary({
             <BookOpen className="w-3.5 h-3.5 text-[#134E4A] dark:text-[#2DD4BF]" aria-hidden="true" />
             <span>Quick-Reference Cheat Sheets</span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums">{CONCEPT_LIBRARY.length} Class 8 Topics</span>
+            <span className="font-mono tabular-nums">
+              {ALL_CONCEPT_SHEETS.length} Topics (Classes 7–10)
+            </span>
           </div>
           <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#18181B] dark:text-[#F3F1EA]">
             Concept Library
@@ -147,26 +172,59 @@ export function ConceptLibrary({
         </div>
       </div>
 
-      {/* Domain Filter Segmented Control */}
+      {/* Domain & Class Filter Controls */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto w-fit max-w-full">
-          {DOMAIN_TABS.map((dom) => {
-            const isActive = !normalizedQuery && selectedDomain === dom;
-            return (
-              <button
-                key={dom}
-                type="button"
-                onClick={() => handleDomainSelect(dom)}
-                className={`px-3.5 py-1.5 text-xs font-medium rounded whitespace-nowrap transition-colors cursor-pointer ${
-                  isActive
-                    ? 'bg-white dark:bg-[#2C2F29] text-[#18181B] dark:text-[#F3F1EA] shadow-xs'
-                    : 'text-[#57564F] dark:text-[#9D9A8F] hover:text-[#18181B] dark:hover:text-[#F3F1EA]'
-                }`}
-              >
-                {DOMAIN_META[dom].shortName}
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto w-fit max-w-full">
+            {DOMAIN_TABS.map((dom) => {
+              const isActive = !normalizedQuery && selectedDomain === dom;
+              return (
+                <button
+                  key={dom}
+                  type="button"
+                  onClick={() => handleDomainSelect(dom)}
+                  className={`px-3.5 py-1.5 text-xs font-medium rounded whitespace-nowrap transition-colors cursor-pointer ${
+                    isActive
+                      ? 'bg-white dark:bg-[#2C2F29] text-[#18181B] dark:text-[#F3F1EA] shadow-xs'
+                      : 'text-[#57564F] dark:text-[#9D9A8F] hover:text-[#18181B] dark:hover:text-[#F3F1EA]'
+                  }`}
+                >
+                  {DOMAIN_META[dom].shortName}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto w-fit max-w-full">
+            {(
+              [
+                { id: 'combined', label: 'All 7–10' },
+                { id: 'class7', label: 'Class 7' },
+                { id: 'class8', label: 'Class 8' },
+                { id: 'class9', label: 'Class 9' },
+                { id: 'class10', label: 'Class 10' },
+              ] as const
+            ).map((cf) => {
+              const active = !normalizedQuery && classFilter === cf.id;
+              return (
+                <button
+                  key={cf.id}
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setClassFilter(cf.id);
+                  }}
+                  className={`px-2.5 py-1.5 text-xs font-medium rounded whitespace-nowrap transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-white dark:bg-[#2C2F29] text-[#134E4A] dark:text-[#2DD4BF] shadow-xs'
+                      : 'text-[#57564F] dark:text-[#9D9A8F] hover:text-[#18181B] dark:hover:text-[#F3F1EA]'
+                  }`}
+                >
+                  {cf.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {normalizedQuery && (
@@ -222,9 +280,9 @@ export function ConceptLibrary({
                   }`}
                 >
                   <div className="min-w-0">
-                    {normalizedQuery && (
+                    {(normalizedQuery || classFilter === 'combined') && (
                       <p className="text-[11px] text-[#6B6A62] dark:text-[#8D8A7F] mb-0.5">
-                        {DOMAIN_META[item.domain].shortName}
+                        Class {item.grade ?? 8} · {DOMAIN_META[item.domain].shortName}
                       </p>
                     )}
                     <p
@@ -264,6 +322,10 @@ export function ConceptLibrary({
             <div className="space-y-5">
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
+                  <span className="font-mono font-semibold text-[#134E4A] dark:text-[#2DD4BF]">
+                    Class {activeSheet.grade ?? 8}
+                  </span>
+                  <span aria-hidden="true">·</span>
                   <span className="font-medium text-[#B45309] dark:text-[#FBBF24]">
                     {DOMAIN_META[activeSheet.domain].shortName}
                   </span>

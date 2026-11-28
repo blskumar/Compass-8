@@ -1,5 +1,5 @@
 import { ConceptCheatSheet } from '../data/conceptLibrary';
-import { DomainId, StudentProgress, TopicStat } from '../types/aptitude';
+import { DomainId, GradeLevel, StudentProgress, TopicStat } from '../types/aptitude';
 import { resolveConceptForTopic } from './knowledgeGaps';
 import { classifyQuadrant, SpeedAccuracyQuadrant } from './storage';
 
@@ -13,6 +13,7 @@ export interface SpacedRepetitionItem {
   key: string;
   domain: DomainId;
   topic: string;
+  grade?: GradeLevel;
   attempts: number;
   correct: number;
   accuracy: number;
@@ -168,6 +169,7 @@ function buildItem(
     key,
     domain: stat.domain,
     topic: stat.topic,
+    grade: stat.grade,
     attempts: stat.attempts,
     correct: stat.correct,
     accuracy,
@@ -185,7 +187,7 @@ function buildItem(
     reviewedToday,
     status,
     reasonText,
-    conceptSheet: resolveConceptForTopic(stat.domain, stat.topic),
+    conceptSheet: resolveConceptForTopic(stat.domain, stat.topic, stat.grade),
   };
 }
 

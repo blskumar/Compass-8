@@ -1,7 +1,8 @@
-import { DomainId } from '../types/aptitude';
+import { DomainId, GradeLevel } from '../types/aptitude';
 
 export interface ConceptCheatSheet {
   id: string;
+  grade?: GradeLevel;
   domain: DomainId;
   topic: string;
   summary: string;

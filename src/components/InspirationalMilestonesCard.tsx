@@ -2,10 +2,8 @@ import { useMemo } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, Award, CheckCircle2, Sparkles } from 'lucide-react';
 import { StudentProgress } from '../types/aptitude';
-import {
-  computeInspirationalMilestones,
-  TOTAL_SYLLABUS_TOPICS,
-} from '../utils/milestones';
+import { useClassTrack } from '../context/ClassContext';
+import { computeInspirationalMilestones } from '../utils/milestones';
 
 interface InspirationalMilestonesCardProps {
   progress: StudentProgress;
@@ -24,13 +22,17 @@ export function InspirationalMilestonesCard({
   onOpenLab,
 }: InspirationalMilestonesCardProps) {
   const prefersReducedMotion = useReducedMotion();
-  const summary = useMemo(() => computeInspirationalMilestones(progress), [progress]);
+  const { activeClass, combinedGrades } = useClassTrack();
+  const summary = useMemo(
+    () => computeInspirationalMilestones(progress, undefined, activeClass, combinedGrades),
+    [progress, activeClass, combinedGrades]
+  );
 
   const strokeDashoffset = CIRCUMFERENCE * (1 - summary.percentComplete / 100);
 
   return (
     <section
-      aria-label="Inspirational Milestones and Class 8 Proficiency Goal"
+      aria-label="Inspirational Milestones and ScholarQuest Proficiency Goal"
       className="bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-lg p-6 sm:p-7"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
@@ -38,7 +40,7 @@ export function InspirationalMilestonesCard({
         <div className="lg:col-span-4 flex flex-col items-center justify-center text-center p-5 rounded-md bg-[#FAF9F5] dark:bg-[#151714] border border-[#EFECE5] dark:border-[#262924] space-y-3">
           <div
             role="progressbar"
-            aria-label="Class 8 Proficiency Goal progress"
+            aria-label="ScholarQuest Proficiency Goal progress"
             aria-valuemin={0}
             aria-valuemax={summary.goal}
             aria-valuenow={Math.min(summary.totalSolved, summary.goal)}
@@ -105,7 +107,7 @@ export function InspirationalMilestonesCard({
 
           <div className="space-y-0.5">
             <p className="text-xs font-semibold text-[#18181B] dark:text-[#F3F1EA]">
-              Class 8 Proficiency Goal
+              {summary.goalTitle}
             </p>
             <p className="font-mono text-[11px] text-[#6B6A62] dark:text-[#8D8A7F] tabular-nums">
               {summary.goalReached
@@ -127,7 +129,7 @@ export function InspirationalMilestonesCard({
               </span>
               <span aria-hidden="true">·</span>
               <span className="font-mono tabular-nums">
-                {summary.topicsTouched} / {TOTAL_SYLLABUS_TOPICS} topics practiced
+                {summary.topicsTouched} / {summary.topicsTotal} topics practiced
               </span>
               {summary.accuracyPct !== null && (
                 <>
@@ -150,7 +152,7 @@ export function InspirationalMilestonesCard({
           {/* Four-Stage Milestone Ladder */}
           <div
             role="list"
-            aria-label="Class 8 Proficiency milestone stages"
+            aria-label={`${summary.goalTitle} milestone stages`}
             className="grid grid-cols-2 sm:grid-cols-4 gap-2.5"
           >
             {summary.tiers.map((tier) => (

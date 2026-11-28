@@ -1,5 +1,6 @@
 import { CONCEPT_LIBRARY, ConceptCheatSheet } from '../data/conceptLibrary';
-import { DOMAIN_META } from '../types/aptitude';
+import { ALL_CONCEPT_SHEETS } from '../data/multiClassConcepts';
+import { ClassTrackId, DOMAIN_META, GradeLevel } from '../types/aptitude';
 import { SKILL_MODULE_CATALOG, SkillModuleMeta, SkillSubModuleId } from './labRotation';
 
 export type ConceptMatchSource = 'Topic' | 'Formula' | 'Lab Module' | 'Notes' | 'Example' | 'Subject';
@@ -26,6 +27,12 @@ const CONCEPT_TO_LAB_MAP: Record<string, SkillSubModuleId> = {
   'social-longitude-time': 'social-longitude',
   'social-map-scale': 'social-scale',
   'social-resource-data': 'social-density',
+  'c7-mental-coding': 'mental-seq',
+  'c7-sci-circuits': 'science-pressure',
+  'c9-math-polynomials': 'mental-seq',
+  'c9-sci-motion': 'science-pressure',
+  'c10-math-trigonometry': 'science-optics',
+  'c10-sci-electricity': 'science-pressure',
 };
 
 const QUICK_SUGGESTION_IDS = [
@@ -41,17 +48,34 @@ export function getRelatedLabForConcept(conceptId: string): SkillModuleMeta | nu
   return SKILL_MODULE_CATALOG.find((m) => m.id === labId) ?? null;
 }
 
-export function searchConceptLibrary(query: string, limit = 8): ConceptSearchResult[] {
+export function searchConceptLibrary(
+  query: string,
+  limit = 8,
+  classTrack?: ClassTrackId
+): ConceptSearchResult[] {
   const normalized = query.trim().toLowerCase();
   if (!normalized) return [];
 
   const tokens = normalized.split(/\s+/).filter(Boolean);
   if (tokens.length === 0) return [];
 
+  const targetGrade: GradeLevel | null =
+    classTrack === 'class7'
+      ? 7
+      : classTrack === 'class8'
+        ? 8
+        : classTrack === 'class9'
+          ? 9
+          : classTrack === 'class10'
+            ? 10
+            : null;
+
   const results: ConceptSearchResult[] = [];
 
-  for (const sheet of CONCEPT_LIBRARY) {
+  for (const sheet of ALL_CONCEPT_SHEETS) {
     const relatedLab = getRelatedLabForConcept(sheet.id);
+    const gradeNum = sheet.grade ?? 8;
+    const gradeTags = `class ${gradeNum} grade ${gradeNum}`;
     const domainFull = `${DOMAIN_META[sheet.domain].name} ${DOMAIN_META[sheet.domain].shortName}`.toLowerCase();
     const topicLower = sheet.topic.toLowerCase();
     const ruleLower = sheet.keyRule.toLowerCase();
@@ -60,12 +84,12 @@ export function searchConceptLibrary(query: string, limit = 8): ConceptSearchRes
     const takeawaysLower = sheet.takeaways.join(' ').toLowerCase();
     const exampleLower = `${sheet.workedExample.prompt} ${sheet.workedExample.solution}`.toLowerCase();
 
-    const combined = `${topicLower} ${ruleLower} ${labLower} ${domainFull} ${summaryLower} ${takeawaysLower} ${exampleLower}`;
+    const combined = `${topicLower} ${ruleLower} ${labLower} ${domainFull} ${gradeTags} ${summaryLower} ${takeawaysLower} ${exampleLower}`;
     if (!tokens.every((t) => combined.includes(t))) {
       continue;
     }
 
-    let score = 0;
+    let score = targetGrade && gradeNum === targetGrade ? 25 : 0;
     let matchedIn: ConceptMatchSource = 'Notes';
     let snippet = sheet.keyRule;
 

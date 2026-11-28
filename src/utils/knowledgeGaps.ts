@@ -1,5 +1,6 @@
 import { CONCEPT_LIBRARY, ConceptCheatSheet } from '../data/conceptLibrary';
-import { DomainId, StudentProgress, TopicStat } from '../types/aptitude';
+import { ALL_CONCEPT_SHEETS } from '../data/multiClassConcepts';
+import { DomainId, GradeLevel, StudentProgress, TopicStat } from '../types/aptitude';
 import { classifyQuadrant, SpeedAccuracyQuadrant } from './storage';
 
 export type GapSeverity = 'high' | 'medium' | 'pace';
@@ -8,6 +9,7 @@ export interface KnowledgeGap {
   key: string;
   domain: DomainId;
   topic: string;
+  grade?: GradeLevel;
   attempts: number;
   correct: number;
   accuracy: number;
@@ -28,19 +30,37 @@ const CURATED_TOPIC_TO_CONCEPT_ID: Record<string, string> = {
   'mental::Number Patterns & Classification': 'mental-number-series',
 };
 
-export function resolveConceptForTopic(domain: DomainId, topic: string): ConceptCheatSheet {
-  const exact = CONCEPT_LIBRARY.find(
+export function resolveConceptForTopic(
+  domain: DomainId,
+  topic: string,
+  grade?: GradeLevel
+): ConceptCheatSheet {
+  if (grade) {
+    const exactWithGrade = ALL_CONCEPT_SHEETS.find(
+      (entry) => entry.domain === domain && entry.topic === topic && (entry.grade ?? 8) === grade
+    );
+    if (exactWithGrade) return exactWithGrade;
+  }
+
+  const exact = ALL_CONCEPT_SHEETS.find(
     (entry) => entry.domain === domain && entry.topic === topic
   );
   if (exact) return exact;
 
   const mappedId = CURATED_TOPIC_TO_CONCEPT_ID[`${domain}::${topic}`];
   if (mappedId) {
-    const mapped = CONCEPT_LIBRARY.find((entry) => entry.id === mappedId);
+    const mapped = ALL_CONCEPT_SHEETS.find((entry) => entry.id === mappedId);
     if (mapped) return mapped;
   }
 
-  return CONCEPT_LIBRARY.find((entry) => entry.domain === domain) ?? CONCEPT_LIBRARY[0];
+  if (grade) {
+    const gradeFallback = ALL_CONCEPT_SHEETS.find(
+      (entry) => entry.domain === domain && (entry.grade ?? 8) === grade
+    );
+    if (gradeFallback) return gradeFallback;
+  }
+
+  return ALL_CONCEPT_SHEETS.find((entry) => entry.domain === domain) ?? CONCEPT_LIBRARY[0];
 }
 
 function evaluateStatGap(stat: TopicStat): KnowledgeGap | null {
@@ -77,6 +97,7 @@ function evaluateStatGap(stat: TopicStat): KnowledgeGap | null {
     key: `${stat.domain}::${stat.topic}`,
     domain: stat.domain,
     topic: stat.topic,
+    grade: stat.grade,
     attempts: stat.attempts,
     correct: stat.correct,
     accuracy,
@@ -86,7 +107,7 @@ function evaluateStatGap(stat: TopicStat): KnowledgeGap | null {
     quadrant,
     severity,
     reasonLabel,
-    conceptSheet: resolveConceptForTopic(stat.domain, stat.topic),
+    conceptSheet: resolveConceptForTopic(stat.domain, stat.topic, stat.grade),
   };
 }
 

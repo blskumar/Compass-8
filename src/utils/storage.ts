@@ -53,7 +53,8 @@ export function computeUpdatedProgress(
   current: StudentProgress,
   mode: TestMode,
   attempts: AnswerAttempt[],
-  focusDomain?: DomainId
+  focusDomain?: DomainId,
+  classTrack?: import('../types/aptitude').ClassTrackId
 ): StudentProgress {
   if (attempts.length === 0) return current;
 
@@ -84,6 +85,7 @@ export function computeUpdatedProgress(
       topic: att.topic,
       domain: att.domain,
       axis: att.axis,
+      grade: att.grade ?? prevStat?.grade,
       attempts: (prevStat?.attempts ?? 0) + 1,
       correct: (prevStat?.correct ?? 0) + (att.isCorrect ? 1 : 0),
       totalSeconds: (prevStat?.totalSeconds ?? 0) + att.timeSeconds,
@@ -108,6 +110,7 @@ export function computeUpdatedProgress(
     id: `sess-${Date.now()}`,
     timestamp: Date.now(),
     mode,
+    classTrack,
     focusDomain,
     totalQuestions: attempts.length,
     correctCount,
@@ -132,10 +135,11 @@ export function recordCompletedSession(
   current: StudentProgress,
   mode: TestMode,
   attempts: AnswerAttempt[],
-  focusDomain?: DomainId
+  focusDomain?: DomainId,
+  classTrack?: import('../types/aptitude').ClassTrackId
 ): StudentProgress {
   if (attempts.length === 0) return current;
-  const nextProgress = computeUpdatedProgress(current, mode, attempts, focusDomain);
+  const nextProgress = computeUpdatedProgress(current, mode, attempts, focusDomain, classTrack);
   saveProgress(nextProgress);
   return nextProgress;
 }

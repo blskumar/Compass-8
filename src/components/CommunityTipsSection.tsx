@@ -9,22 +9,24 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useClassTrack } from '../context/ClassContext';
+import { CLASS_TRACKS, GRADE_LEVELS } from '../data/syllabusCatalog';
 import {
   deleteCommunityTip,
   fetchCommunityTips,
   submitCommunityTip,
   toggleCommunityTipVote,
 } from '../services/apiClient';
-import { DomainId } from '../types/aptitude';
+import { DomainId, GradeLevel } from '../types/aptitude';
 import {
   addGuestCommunityTip,
   applyGuestStateToTipsResponse,
   buildDefaultGuestTipsResponse,
-  COMMUNITY_TIP_CONCEPTS,
   CommunityTipDomain,
   CommunityTipItem,
   CommunityTipSort,
   CommunityTipsResponse,
+  findCommunityTipConcept,
   getCommunityTipConcepts,
   removeGuestCommunityTip,
   sortCommunityTips,
@@ -38,6 +40,7 @@ interface CommunityTipsSectionProps {
 
 export function CommunityTipsSection({ onOpenConcept }: CommunityTipsSectionProps) {
   const { user, getIdToken, signInWithGoogle } = useAuth();
+  const { activeClass, combinedGrades } = useClassTrack();
 
   const [rawBoard, setRawBoard] = useState<CommunityTipsResponse>(() =>
     buildDefaultGuestTipsResponse()
@@ -47,17 +50,31 @@ export function CommunityTipsSection({ onOpenConcept }: CommunityTipsSectionProp
   const [busyTipId, setBusyTipId] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const [classScope, setClassScope] = useState<'active' | 'all'>('active');
   const [domainFilter, setDomainFilter] = useState<'all' | CommunityTipDomain>('all');
   const [conceptFilter, setConceptFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<CommunityTipSort>('helpful');
 
+  const classTrackForScope = classScope === 'all' ? 'combined' : activeClass;
+  const activeClassConcepts = useMemo(
+    () => getCommunityTipConcepts('all', classTrackForScope, combinedGrades),
+    [classTrackForScope, combinedGrades]
+  );
+
   // Inline composer state
   const [showComposer, setShowComposer] = useState(false);
   const [selectedConceptId, setSelectedConceptId] = useState<string>(
-    COMMUNITY_TIP_CONCEPTS[0]?.id ?? 'math-ratio-proportion'
+    () => getCommunityTipConcepts('all', activeClass, combinedGrades)[0]?.id ?? 'math-ratio-proportion'
   );
   const [draftText, setDraftText] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    const classConcepts = getCommunityTipConcepts('all', activeClass, combinedGrades);
+    if (classConcepts.length > 0 && !classConcepts.some((c) => c.id === selectedConceptId)) {
+      setSelectedConceptId(classConcepts[0].id);
+    }
+  }, [activeClass, combinedGrades, selectedConceptId]);
 
   const loadTips = useCallback(async () => {
     setErrorMsg(null);
@@ -79,15 +96,28 @@ export function CommunityTipsSection({ onOpenConcept }: CommunityTipsSectionProp
   }, [loadTips]);
 
   const displayBoard = useMemo(() => {
-    if (user) return rawBoard;
-    // guestRevision triggers re-read from localStorage cleanly after guest actions
+    // Merge curated multi-class seeds with signed-in board if server hasn't seeded Classes 7/9/10 yet
+    if (user) {
+      const existingSlugsOrIds = new Set(rawBoard.tips.map((t) => `${t.conceptId}::${t.tipText}`));
+      const curatedMultiClass = buildDefaultGuestTipsResponse().tips.filter(
+        (seed) =>
+          (seed.grade ?? 8) !== 8 && !existingSlugsOrIds.has(`${seed.conceptId}::${seed.tipText}`)
+      );
+      if (curatedMultiClass.length === 0) return rawBoard;
+      const merged = [...rawBoard.tips, ...curatedMultiClass];
+      return {
+        tips: merged,
+        totalTips: merged.length,
+        totalVotes: merged.reduce((s, t) => s + t.helpfulCount, 0),
+      };
+    }
     void guestRevision;
     return applyGuestStateToTipsResponse(rawBoard);
   }, [user, rawBoard, guestRevision]);
 
   const filterConceptOptions = useMemo(
-    () => getCommunityTipConcepts(domainFilter),
-    [domainFilter]
+    () => getCommunityTipConcepts(domainFilter, classTrackForScope, combinedGrades),
+    [domainFilter, classTrackForScope, combinedGrades]
   );
 
   useEffect(() => {
@@ -99,14 +129,32 @@ export function CommunityTipsSection({ onOpenConcept }: CommunityTipsSectionProp
     }
   }, [conceptFilter, filterConceptOptions]);
 
+  const allowedGrades: GradeLevel[] = useMemo(() => {
+    if (classScope === 'all') return [...GRADE_LEVELS];
+    if (activeClass === 'combined') {
+      return combinedGrades.length > 0 ? combinedGrades : [...GRADE_LEVELS];
+    }
+    return [
+      activeClass === 'class7'
+        ? 7
+        : activeClass === 'class9'
+          ? 9
+          : activeClass === 'class10'
+            ? 10
+            : 8,
+    ];
+  }, [classScope, activeClass, combinedGrades]);
+
   const visibleTips = useMemo(() => {
     const filtered = displayBoard.tips.filter((tip) => {
+      const tipGrade = tip.grade ?? findCommunityTipConcept(tip.conceptId)?.grade ?? 8;
+      if (!allowedGrades.includes(tipGrade)) return false;
       if (domainFilter !== 'all' && tip.domain !== domainFilter) return false;
       if (conceptFilter !== 'all' && tip.conceptId !== conceptFilter) return false;
       return true;
     });
     return sortCommunityTips(filtered, sortBy);
-  }, [displayBoard.tips, domainFilter, conceptFilter, sortBy]);
+  }, [displayBoard.tips, allowedGrades, domainFilter, conceptFilter, sortBy]);
 
   const liveValidation = useMemo(() => {
     if (!draftText.trim()) return null;
@@ -288,17 +336,23 @@ export function CommunityTipsSection({ onOpenConcept }: CommunityTipsSectionProp
                 onChange={(e) => setSelectedConceptId(e.target.value)}
                 className="w-full px-3 py-2 text-xs bg-white dark:bg-[#191B17] border border-[#D6D2C7] dark:border-[#32352E] rounded-md text-[#18181B] dark:text-[#F3F1EA] focus:outline-none focus:border-[#134E4A] dark:focus:border-[#2DD4BF]"
               >
-                <optgroup label="Mathematics">
-                  {getCommunityTipConcepts('math').map((c) => (
+                <optgroup label={`Mathematics (${CLASS_TRACKS[activeClass].shortLabel})`}>
+                  {(getCommunityTipConcepts('math', activeClass, combinedGrades).length > 0
+                    ? getCommunityTipConcepts('math', activeClass, combinedGrades)
+                    : activeClassConcepts.filter((c) => c.domain === 'math')
+                  ).map((c) => (
                     <option key={c.id} value={c.id}>
-                      Math · {c.topic}
+                      Class {c.grade ?? 8} · Math · {c.topic}
                     </option>
                   ))}
                 </optgroup>
-                <optgroup label="Science">
-                  {getCommunityTipConcepts('science').map((c) => (
+                <optgroup label={`Science (${CLASS_TRACKS[activeClass].shortLabel})`}>
+                  {(getCommunityTipConcepts('science', activeClass, combinedGrades).length > 0
+                    ? getCommunityTipConcepts('science', activeClass, combinedGrades)
+                    : activeClassConcepts.filter((c) => c.domain === 'science')
+                  ).map((c) => (
                     <option key={c.id} value={c.id}>
-                      Science · {c.topic}
+                      Class {c.grade ?? 8} · Science · {c.topic}
                     </option>
                   ))}
                 </optgroup>
@@ -340,7 +394,7 @@ export function CommunityTipsSection({ onOpenConcept }: CommunityTipsSectionProp
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-[11px] text-[#6B6A62] dark:text-[#8D8A7F]">
               {user
-                ? 'Published tips appear on the shared Class 8 board.'
+                ? 'Published tips appear on the shared ScholarQuest board.'
                 : 'Saved locally in your browser while browsing as a guest.'}
             </p>
             <div className="flex items-center gap-2">
@@ -366,6 +420,35 @@ export function CommunityTipsSection({ onOpenConcept }: CommunityTipsSectionProp
       {/* Filter & Sort Bar */}
       <div className="px-6 py-3.5 bg-[#FAF9F5] dark:bg-[#151714] border-b border-[#EFECE5] dark:border-[#262924] flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
+          <div
+            role="group"
+            aria-label="Filter tips by class"
+            className="inline-flex items-center gap-0.5 p-0.5 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md"
+          >
+            <button
+              type="button"
+              onClick={() => setClassScope('active')}
+              className={`px-2.5 py-1 text-xs font-medium rounded whitespace-nowrap transition-colors cursor-pointer ${
+                classScope === 'active'
+                  ? 'bg-white dark:bg-[#2C2F29] text-[#134E4A] dark:text-[#2DD4BF] shadow-xs'
+                  : 'text-[#57564F] dark:text-[#9D9A8F] hover:text-[#18181B] dark:hover:text-[#F3F1EA]'
+              }`}
+            >
+              {CLASS_TRACKS[activeClass].shortLabel}
+            </button>
+            <button
+              type="button"
+              onClick={() => setClassScope('all')}
+              className={`px-2.5 py-1 text-xs font-medium rounded whitespace-nowrap transition-colors cursor-pointer ${
+                classScope === 'all'
+                  ? 'bg-white dark:bg-[#2C2F29] text-[#18181B] dark:text-[#F3F1EA] shadow-xs'
+                  : 'text-[#57564F] dark:text-[#9D9A8F] hover:text-[#18181B] dark:hover:text-[#F3F1EA]'
+              }`}
+            >
+              All 7–10
+            </button>
+          </div>
+
           <div
             role="group"
             aria-label="Filter tips by subject"
@@ -468,8 +551,14 @@ export function CommunityTipsSection({ onOpenConcept }: CommunityTipsSectionProp
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 text-[11px] font-mono min-w-0">
+                        <span className="font-semibold text-[#57564F] dark:text-[#A3A095] shrink-0">
+                          C{tip.grade ?? findCommunityTipConcept(tip.conceptId)?.grade ?? 8}
+                        </span>
+                        <span aria-hidden="true" className="text-[#9D9A8F]">
+                          ·
+                        </span>
                         <span
-                          className={`font-semibold uppercase ${
+                          className={`font-semibold uppercase shrink-0 ${
                             tip.domain === 'math'
                               ? 'text-[#134E4A] dark:text-[#2DD4BF]'
                               : 'text-[#B45309] dark:text-[#FBBF24]'

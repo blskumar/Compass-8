@@ -320,7 +320,7 @@ function createInMemoryStudyBuddyRepo(): StudyBuddyRepository {
 }
 
 function createInMemoryCommunityTipsRepo(): CommunityTipsRepository {
-  let nextId = 10;
+  let nextId = CURATED_COMMUNITY_TIPS.length + 1;
   const tips: Array<{
     id: number;
     domain: 'math' | 'science';

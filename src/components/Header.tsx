@@ -39,7 +39,7 @@ export function Header({
           onClick={() => onNavigate('overview')}
           className="font-display text-xl font-semibold tracking-tight text-[#18181B] dark:text-[#F3F1EA] whitespace-nowrap shrink-0 hover:text-[#134E4A] dark:hover:text-[#2DD4BF] transition-colors cursor-pointer"
         >
-          Compass 8
+          ScholarQuest
         </button>
 
         {/* Zone 2: Clean single-line text navigation links */}

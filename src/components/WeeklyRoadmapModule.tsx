@@ -9,6 +9,8 @@ import {
   Compass,
 } from 'lucide-react';
 import { DOMAIN_META, DomainId, StudentProgress } from '../types/aptitude';
+import { useClassTrack } from '../context/ClassContext';
+import { CLASS_TRACKS } from '../data/syllabusCatalog';
 import {
   generateWeeklyStudyRoadmap,
   loadRoadmapCompletions,
@@ -61,6 +63,7 @@ export function WeeklyRoadmapModule({
   onStartSprint,
   onOpenLab,
 }: WeeklyRoadmapModuleProps) {
+  const { activeClass, combinedGrades } = useClassTrack();
   const [manualCompletions, setManualCompletions] = useState<Record<string, boolean>>(() =>
     loadRoadmapCompletions(userId)
   );
@@ -72,8 +75,13 @@ export function WeeklyRoadmapModule({
   }, [userId]);
 
   const roadmap = useMemo(
-    () => generateWeeklyStudyRoadmap(progress, { manualCompletions }),
-    [progress, manualCompletions]
+    () =>
+      generateWeeklyStudyRoadmap(progress, {
+        manualCompletions,
+        classTrack: activeClass,
+        combinedGrades,
+      }),
+    [progress, manualCompletions, activeClass, combinedGrades]
   );
 
   const activeDay = roadmap.days[selectedDayIndex] ?? roadmap.days[0];
@@ -117,7 +125,7 @@ export function WeeklyRoadmapModule({
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#57564F] dark:text-[#A3A095]">
             <span className="inline-flex items-center gap-1.5 font-semibold text-[#134E4A] dark:text-[#2DD4BF]">
               <CalendarRange className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              Weekly Study Roadmap
+              {CLASS_TRACKS[activeClass].shortLabel} Weekly Roadmap
             </span>
             <span aria-hidden="true">·</span>
             <span className="font-mono tabular-nums">

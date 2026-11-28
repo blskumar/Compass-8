@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, BookOpen, RefreshCw } from 'lucide-react';
-import { DOMAIN_META, DomainId } from '../types/aptitude';
+import { useClassTrack } from '../context/ClassContext';
+import { CLASS_TRACKS, GRADE_LEVELS } from '../data/syllabusCatalog';
+import { DOMAIN_META, DomainId, GradeLevel } from '../types/aptitude';
 import {
   DID_YOU_KNOW_ENTRIES,
   DidYouKnowEntry,
@@ -23,22 +25,54 @@ const FILTER_OPTIONS: { id: DomainId | 'all'; label: string }[] = [
 
 export function DidYouKnowCard({ onStartDomainTest, onOpenLab }: DidYouKnowCardProps) {
   const prefersReduced = useReducedMotion();
+  const { activeClass, combinedGrades } = useClassTrack();
   const [domainFilter, setDomainFilter] = useState<DomainId | 'all'>('all');
-  const [entry, setEntry] = useState<DidYouKnowEntry>(() => pickRandomDidYouKnow());
+  const [entry, setEntry] = useState<DidYouKnowEntry>(() =>
+    pickRandomDidYouKnow(undefined, 'all', activeClass, combinedGrades)
+  );
   const [spinCount, setSpinCount] = useState(0);
+
+  const allowedGrades: GradeLevel[] =
+    activeClass === 'combined'
+      ? combinedGrades.length > 0
+        ? combinedGrades
+        : [...GRADE_LEVELS]
+      : [
+          activeClass === 'class7'
+            ? 7
+            : activeClass === 'class9'
+              ? 9
+              : activeClass === 'class10'
+                ? 10
+                : 8,
+        ];
+
+  useEffect(() => {
+    const entryGrade = entry.grade ?? 8;
+    if (!allowedGrades.includes(entryGrade)) {
+      setEntry((current) =>
+        pickRandomDidYouKnow(current.id, domainFilter, activeClass, combinedGrades)
+      );
+      setSpinCount((c) => c + 1);
+    }
+  }, [activeClass, combinedGrades, domainFilter, entry.grade, allowedGrades]);
 
   const entryNumber =
     DID_YOU_KNOW_ENTRIES.findIndex((item) => item.id === entry.id) + 1;
   const domainMeta = DOMAIN_META[entry.domain];
 
   const handleNextFact = () => {
-    setEntry((current) => pickRandomDidYouKnow(current.id, domainFilter));
+    setEntry((current) =>
+      pickRandomDidYouKnow(current.id, domainFilter, activeClass, combinedGrades)
+    );
     setSpinCount((c) => c + 1);
   };
 
   const handleFilterChange = (nextFilter: DomainId | 'all') => {
     setDomainFilter(nextFilter);
-    setEntry((current) => pickRandomDidYouKnow(current.id, nextFilter));
+    setEntry((current) =>
+      pickRandomDidYouKnow(current.id, nextFilter, activeClass, combinedGrades)
+    );
     setSpinCount((c) => c + 1);
   };
 
@@ -57,6 +91,12 @@ export function DidYouKnowCard({ onStartDomainTest, onOpenLab }: DidYouKnowCardP
             </span>
             <span className="font-medium text-[#57564F] dark:text-[#A3A095]">
               {entry.kind}
+            </span>
+            <span className="text-[#C4BFB2] dark:text-[#4A4E45]" aria-hidden="true">
+              ·
+            </span>
+            <span className="font-mono text-[#134E4A] dark:text-[#2DD4BF] tabular-nums">
+              Class {entry.grade ?? 8}
             </span>
             <span className="text-[#C4BFB2] dark:text-[#4A4E45]" aria-hidden="true">
               ·
@@ -140,7 +180,7 @@ export function DidYouKnowCard({ onStartDomainTest, onOpenLab }: DidYouKnowCardP
         {/* Quiet Contextual Footer Links */}
         <div className="pt-4 border-t border-[#EFECE5] dark:border-[#262924] flex flex-wrap items-center justify-between gap-3 text-xs">
           <span className="text-[#6B6A62] dark:text-[#8D8A7F]">
-            Linked Class 8 pillar:{' '}
+            Linked {CLASS_TRACKS[activeClass].shortLabel} pillar:{' '}
             <strong className="font-medium text-[#3F3E38] dark:text-[#D6D3C8]">
               {domainMeta.name}
             </strong>

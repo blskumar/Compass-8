@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, BookOpen, Clock, FlaskConical, Search, X } from 'lucide-react';
 import { estimateConceptReadingTime } from '../data/conceptLibrary';
+import { useClassTrack } from '../context/ClassContext';
 import { DomainId } from '../types/aptitude';
 import {
   ConceptSearchResult,
@@ -13,12 +14,13 @@ interface QuickConceptSearchBarProps {
   onOpenLab?: (domain: DomainId) => void;
 }
 
-const KEYWORD_HINTS = ['ratio', 'pressure', 'Pythagoras', 'longitude', 'mirror', 'series'];
+const KEYWORD_HINTS = ['ratio', 'quadratic', 'polynomial', 'Ohm', 'longitude', 'triangle'];
 
 export function QuickConceptSearchBar({
   onSelectConcept,
   onOpenLab,
 }: QuickConceptSearchBarProps) {
+  const { activeClass } = useClassTrack();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -31,8 +33,8 @@ export function QuickConceptSearchBar({
     if (trimmed.length === 0) {
       return getQuickConceptSuggestions();
     }
-    return searchConceptLibrary(trimmed, 8);
-  }, [trimmed]);
+    return searchConceptLibrary(trimmed, 8, activeClass);
+  }, [trimmed, activeClass]);
 
   useEffect(() => {
     setHighlightedIndex(0);

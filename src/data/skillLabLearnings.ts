@@ -1,7 +1,9 @@
-import { DomainId } from '../types/aptitude';
+import { ClassTrackId, DomainId, GradeLevel } from '../types/aptitude';
+import { GRADE_LEVELS } from './syllabusCatalog';
 
 export interface SkillLabLearningItem {
   id: string;
+  grade?: GradeLevel;
   domain: DomainId;
   topic: string;
   title: string;
@@ -682,12 +684,566 @@ export const SKILL_LAB_LEARNINGS: SkillLabLearningItem[] = [
   },
 ];
 
+export const MULTI_CLASS_SKILL_LAB_LEARNINGS: SkillLabLearningItem[] = [
+  // ==================== CLASS 7 ====================
+  {
+    id: 'learn-c7-math-eq',
+    grade: 7,
+    domain: 'math',
+    topic: 'Simple Equations',
+    title: 'Reverse-Order Equation Balancing',
+    difficulty: 'Core',
+    prompt: 'If 5 times a number increased by 9 equals 54, what is the number?',
+    options: ['7', '9', '11', '12'],
+    correctIndex: 1,
+    keyLearning: 'Isolate the variable in reverse order: undo +9 first (54 − 9 = 45), then divide by 5 to get 9.',
+    hint: 'Write 5x + 9 = 54 and subtract 9 from both sides first.',
+    reasoningSteps: [
+      'Translate sentence: 5x + 9 = 54.',
+      'Subtract 9: 5x = 45.',
+      'Divide by 5: x = 9.',
+    ],
+  },
+  {
+    id: 'learn-c7-math-tri',
+    grade: 7,
+    domain: 'math',
+    topic: 'Triangles & Angle Properties',
+    title: 'Exterior Angle Shortcut in Triangles',
+    difficulty: 'Challenging',
+    prompt:
+      'An exterior angle of a triangle measures 125°. If one of the two interior opposite angles is 58°, what is the other interior opposite angle?',
+    options: ['55°', '67°', '72°', '122°'],
+    correctIndex: 1,
+    keyLearning: 'Exterior Angle = Sum of two interior opposite angles, saving you from finding the 3rd linear-pair angle first.',
+    hint: 'Subtract 58° directly from 125°.',
+    reasoningSteps: [
+      'By Exterior Angle Property: 125° = 58° + unknown angle.',
+      'Unknown angle = 125° − 58° = 67°.',
+    ],
+  },
+  {
+    id: 'learn-c7-mental-seq',
+    grade: 7,
+    domain: 'mental',
+    topic: 'Arithmetic Pattern Series',
+    title: 'Constant-Step Difference Check',
+    difficulty: 'Core',
+    prompt: 'Find the missing term in the arithmetic pattern: 14, 21, 28, 35, ?, 49',
+    options: ['40', '42', '43', '44'],
+    correctIndex: 1,
+    keyLearning: 'Verify the common difference across two pairs (+7) before predicting the missing middle term.',
+    hint: 'Each consecutive number rises by +7.',
+    reasoningSteps: [
+      'Check gaps: 21 − 14 = +7, 28 − 21 = +7, 35 − 28 = +7.',
+      'Missing term = 35 + 7 = 42 (and 42 + 7 = 49 confirms).',
+    ],
+  },
+  {
+    id: 'learn-c7-mental-dir',
+    grade: 7,
+    domain: 'mental',
+    topic: 'Cardinal Direction Sense',
+    title: '90° Clockwise Turn Mapping',
+    difficulty: 'Core',
+    prompt:
+      'A cyclist rides North, turns right at a junction, rides 200 m, and turns right again. Which direction is she facing now?',
+    options: ['East', 'West', 'South', 'North'],
+    correctIndex: 2,
+    keyLearning: 'Two consecutive right (90° clockwise) turns always reverse your starting direction (North → East → South).',
+    hint: 'From North, one right turn faces East; a second right turn faces South.',
+    reasoningSteps: [
+      'Start facing North.',
+      'First right turn (+90° CW) → East.',
+      'Second right turn (+90° CW) → South.',
+    ],
+  },
+  {
+    id: 'learn-c7-sci-heat',
+    grade: 7,
+    domain: 'science',
+    topic: 'Heat & Temperature Scales',
+    title: 'Convection & Coastal Sea Breeze',
+    difficulty: 'Core',
+    prompt:
+      'During sunny afternoons along a coast, why does cool breeze blow from the sea toward the land?',
+    options: [
+      'Land heats faster than water, causing warm land air to rise and cooler sea air to rush inward',
+      'Sea water boils faster and pushes air inland',
+      'Cold air sinks over the sea and warms the ocean surface',
+      'Land cools faster during noon than sea water',
+    ],
+    correctIndex: 0,
+    keyLearning: 'Land warms quicker than water by day: rising warm air over land drops pressure, pulling cool sea air onshore.',
+    hint: 'Compare specific heat capacity: soil/land warms up faster under noon sunlight than sea water.',
+    reasoningSteps: [
+      'Land heats up faster than ocean water during daytime.',
+      'Air above warm land becomes less dense and rises.',
+      'Cooler, denser air over the sea flows inland to take its place (sea breeze).',
+    ],
+  },
+  {
+    id: 'learn-c7-sci-acid',
+    grade: 7,
+    domain: 'science',
+    topic: 'Acids, Bases & Indicators',
+    title: 'Neutralization & Turmeric Indicator Test',
+    difficulty: 'Challenging',
+    prompt:
+      'A yellow turmeric paper strip turns reddish-brown when dipped in Solution X. Adding excess lemon juice turns it yellow again. What is Solution X?',
+    options: ['A basic (alkaline) solution like soap water', 'Strong vinegar', 'Distilled water', 'Salt brine'],
+    correctIndex: 0,
+    keyLearning: 'Turmeric turns reddish-brown only in bases and snaps back to yellow once neutralized by an acid.',
+    hint: 'Remember: turmeric + base = reddish-brown; acid restores yellow.',
+    reasoningSteps: [
+      'Turmeric stays yellow in neutral and acidic solutions.',
+      'Reddish-brown colour proves Solution X is basic.',
+      'Lemon juice (citric acid) neutralizes the base, restoring yellow.',
+    ],
+  },
+  {
+    id: 'learn-c7-soc-state',
+    grade: 7,
+    domain: 'social',
+    topic: 'State Government & Equality',
+    title: 'Majority Formation in State Assemblies',
+    difficulty: 'Core',
+    prompt:
+      'A State Legislative Assembly has 120 elected seats. How many MLAs must a party or coalition hold at minimum to form a simple majority government?',
+    options: ['60 MLAs', '61 MLAs', '75 MLAs', '41 MLAs'],
+    correctIndex: 1,
+    keyLearning: 'Simple majority requires strictly MORE than half of total seats: (Total ÷ 2) + 1.',
+    hint: 'Half of 120 is 60 — a tie is not a majority.',
+    reasoningSteps: [
+      'Half of 120 seats = 60 seats.',
+      'Minimum majority = 60 + 1 = 61 MLAs.',
+    ],
+  },
+  {
+    id: 'learn-c7-soc-atmo',
+    grade: 7,
+    domain: 'social',
+    topic: 'Earth Interior & Atmosphere',
+    title: 'Troposphere Weather Layer Rule',
+    difficulty: 'Core',
+    prompt:
+      'Which layer of Earth’s atmosphere contains almost all clouds, rainfall, and storms, and where does the protective ozone layer sit?',
+    options: [
+      'Weather in Troposphere; Ozone in Stratosphere',
+      'Weather in Stratosphere; Ozone in Troposphere',
+      'Weather in Thermosphere; Ozone in Mesosphere',
+      'Both occur exclusively in the Exosphere',
+    ],
+    correctIndex: 0,
+    keyLearning: 'Troposphere (~13 km) hosts weather; Stratosphere right above it houses the UV-absorbing ozone layer.',
+    hint: 'Airliners climb into the lower Stratosphere to cruise smoothly above Troposphere clouds.',
+    reasoningSteps: [
+      'Troposphere is the lowest atmospheric layer containing nearly all water vapour and weather.',
+      'Stratosphere lies just above it and contains the ozone layer.',
+    ],
+  },
+
+  // ==================== CLASS 9 ====================
+  {
+    id: 'learn-c9-math-poly',
+    grade: 9,
+    domain: 'math',
+    topic: 'Polynomials & Factorisation',
+    title: 'Remainder & Factor Theorem Speed Check',
+    difficulty: 'Challenging',
+    prompt: 'What is the remainder when polynomial P(x) = x³ − 4x² + 5x − 2 is divided by (x − 2)?',
+    options: ['0', '2', '4', '−2'],
+    correctIndex: 0,
+    keyLearning: 'By Remainder Theorem, dividing P(x) by (x − a) gives remainder P(a) directly without long division.',
+    hint: 'Evaluate P(2) by substituting x = 2 into x³ − 4x² + 5x − 2.',
+    reasoningSteps: [
+      'Set divisor x − 2 = 0 ⇒ x = 2.',
+      'Compute P(2) = 2³ − 4(2²) + 5(2) − 2 = 8 − 16 + 10 − 2 = 0.',
+      'Remainder = 0 (so x − 2 is a factor of P(x)).',
+    ],
+  },
+  {
+    id: 'learn-c9-math-heron',
+    grade: 9,
+    domain: 'math',
+    topic: "Heron's Formula & Triangles",
+    title: 'Heron’s Formula Triangle Area',
+    difficulty: 'Core',
+    prompt: 'A triangular garden plot has sides 13 m, 14 m, and 15 m. Using Heron’s formula, what is its area?',
+    options: ['84 m²', '91 m²', '78 m²', '105 m²'],
+    correctIndex: 0,
+    keyLearning: 'Compute semi-perimeter s = (a+b+c)/2 first, then take √[s(s−a)(s−b)(s−c)] before multiplying large products.',
+    hint: 'Here s = (13+14+15)/2 = 21 m. Factor 21, 8, 7, 6 inside the square root.',
+    reasoningSteps: [
+      's = (13 + 14 + 15) ÷ 2 = 21 m.',
+      'Area = √(21 × 8 × 7 × 6) = √((7×3) × (4×2) × 7 × (3×2)) = 7 × 3 × 4 = 84 m².',
+    ],
+  },
+  {
+    id: 'learn-c9-mental-seq',
+    grade: 9,
+    domain: 'mental',
+    topic: 'Second-Order & Square Series',
+    title: 'Square-Minus-One Pattern Recognition',
+    difficulty: 'Challenging',
+    prompt: 'Identify the next number in the sequence: 3, 8, 15, 24, 35, ?',
+    options: ['46', '48', '49', '50'],
+    correctIndex: 1,
+    keyLearning: 'Compare fast-growing sequences against n² ± 1 benchmarks: 3 = 2²−1, 8 = 3²−1, 15 = 4²−1...',
+    hint: 'Add 1 to each term: 4, 9, 16, 25, 36...',
+    reasoningSteps: [
+      'Each term equals k² − 1 for k = 2, 3, 4, 5, 6.',
+      'Next term uses k = 7: 7² − 1 = 49 − 1 = 48.',
+    ],
+  },
+  {
+    id: 'learn-c9-mental-venn',
+    grade: 9,
+    domain: 'mental',
+    topic: 'Logical Venn & Syllogisms',
+    title: 'Contrapositive Validity Check',
+    difficulty: 'Challenging',
+    prompt:
+      'Premise: "All prime numbers greater than 2 are odd." Which statement MUST be logically equivalent?',
+    options: [
+      'Every even number greater than 2 is composite (not prime)',
+      'Every odd number is prime',
+      'Some primes greater than 2 are even',
+      'No odd number is composite',
+    ],
+    correctIndex: 0,
+    keyLearning: 'The statement "All P are Q" is always logically identical to its contrapositive "Anything not Q is not P".',
+    hint: 'Reverse and negate both halves: Not-Odd (Even) ⇒ Not-Prime.',
+    reasoningSteps: [
+      'Premise: Prime (>2) ⇒ Odd.',
+      'Contrapositive: Not Odd (Even >2) ⇒ Not Prime.',
+      'So every even number > 2 is composite.',
+    ],
+  },
+  {
+    id: 'learn-c9-sci-force',
+    grade: 9,
+    domain: 'science',
+    topic: 'Laws of Motion & Momentum',
+    title: 'Newton’s Second Law Acceleration Ratio',
+    difficulty: 'Core',
+    prompt:
+      'A net force of 45 N acts on a 15 kg trolley initially at rest for 4 seconds. What speed does the trolley reach?',
+    options: ['8 m/s', '12 m/s', '15 m/s', '18 m/s'],
+    correctIndex: 1,
+    keyLearning: 'Find acceleration a = F ÷ m first, then multiply by time using v = u + at.',
+    hint: 'a = 45 ÷ 15 = 3 m/s². Multiply by 4 seconds.',
+    reasoningSteps: [
+      'a = F ÷ m = 45 ÷ 15 = 3 m/s².',
+      'With u = 0, v = u + at = 0 + 3 × 4 = 12 m/s.',
+    ],
+  },
+  {
+    id: 'learn-c9-sci-mole',
+    grade: 9,
+    domain: 'science',
+    topic: 'Atoms, Molecules & Mole Concept',
+    title: 'Gram-to-Mole Conversion Anchor',
+    difficulty: 'Challenging',
+    prompt: 'How many moles are present in 72 grams of pure water (H₂O, molar mass = 18 g/mol)?',
+    options: ['2 moles', '3 moles', '4 moles', '6 moles'],
+    correctIndex: 2,
+    keyLearning: 'Moles (n) = Given Mass (m) ÷ Molar Mass (M); compute H₂O = 2(1) + 16 = 18 g/mol.',
+    hint: 'Divide 72 g by 18 g/mol.',
+    reasoningSteps: [
+      'Molar mass of H₂O = 2 × 1 + 16 = 18 g/mol.',
+      'Number of moles = 72 ÷ 18 = 4 moles.',
+    ],
+  },
+  {
+    id: 'learn-c9-soc-geo',
+    grade: 9,
+    domain: 'social',
+    topic: 'India Physical Features & Drainage',
+    title: 'Orographic Rain-Shadow on the Deccan',
+    difficulty: 'Core',
+    prompt:
+      'Why does coastal Konkan receive over 250 cm of monsoon rain while interior Pune/Deccan just east of the Western Ghats stays much drier?',
+    options: [
+      'Moist winds drop heavy rain climbing the windward Western Ghats and descend warm/dry on the leeward side',
+      'Ocean currents reverse flow in July before reaching Pune',
+      'The Bay of Bengal blocks clouds from entering Maharashtra',
+      'High altitude freezes moisture permanently at the crest',
+    ],
+    correctIndex: 0,
+    keyLearning: 'Windward slopes force moist air upward to cool and condense, creating a dry leeward rain-shadow.',
+    hint: 'Think about moist Arabian Sea monsoon winds hitting the steep Western Ghats wall.',
+    reasoningSteps: [
+      'Southwest monsoon winds rise up the steep Western Ghats, cooling and raining heavily on Konkan.',
+      'After crossing the crest, air descends and warms, leaving the leeward Deccan Plateau in a rain-shadow.',
+    ],
+  },
+  {
+    id: 'learn-c9-soc-hist',
+    grade: 9,
+    domain: 'social',
+    topic: 'French Revolution & Democratic Rights',
+    title: '1789 Estates-General Voting Deadlock',
+    difficulty: 'Core',
+    prompt:
+      'At the May 1789 Estates-General in France, why did Third Estate representatives demand voting "by head" instead of "by order"?',
+    options: [
+      'Each Estate had 1 block vote, letting Clergy + Nobility outvote the 600-member Third Estate 2–1',
+      'The Third Estate had fewer representatives than the First Estate',
+      'The King wanted only the Nobility to pay land taxes',
+      'Voting by head eliminated all taxes permanently',
+    ],
+    correctIndex: 0,
+    keyLearning: 'Block voting (1 vote per Estate) always gave Clergy + Nobility a 2:1 veto over the Third Estate.',
+    hint: 'The Third Estate had 600 deputies equal to First (300) + Second (300) combined.',
+    reasoningSteps: [
+      'Under old rules, First and Second Estates each got 1 collective vote (2 votes combined).',
+      'Third Estate (600 deputies) demanded 1 vote per individual member so tax reform could pass.',
+    ],
+  },
+
+  // ==================== CLASS 10 ====================
+  {
+    id: 'learn-c10-math-ap',
+    grade: 10,
+    domain: 'math',
+    topic: 'Arithmetic Progressions',
+    title: 'Nth Term & Sum Shortcut in APs',
+    difficulty: 'Core',
+    prompt: 'In an AP where first term a = 7 and common difference d = 5, what is the 15th term (a₁₅)?',
+    options: ['72', '75', '77', '82'],
+    correctIndex: 2,
+    keyLearning: 'The nth term has (n − 1) jumps of d, never n jumps: a_n = a + (n − 1)d.',
+    hint: 'Take 14 jumps of +5 starting from 7.',
+    reasoningSteps: [
+      'a₁₅ = a + (15 − 1)d = 7 + 14 × 5.',
+      '14 × 5 = 70 → 7 + 70 = 77.',
+    ],
+  },
+  {
+    id: 'learn-c10-math-quad',
+    grade: 10,
+    domain: 'math',
+    topic: 'Quadratic Equations',
+    title: 'Vieta Sum & Product of Roots Without Solving',
+    difficulty: 'Challenging',
+    prompt: 'If α and β are the roots of 2x² − 10x + 6 = 0, what is the value of α + β + αβ?',
+    options: ['8', '13', '−2', '5'],
+    correctIndex: 0,
+    keyLearning: 'For ax² + bx + c = 0, α + β = −b/a and αβ = c/a directly—never waste time factoring or using √(b²−4ac).',
+    hint: 'Here a = 2, b = −10, c = 6. Compute −(−10)/2 and 6/2.',
+    reasoningSteps: [
+      'Sum of roots α + β = −b/a = −(−10)/2 = 5.',
+      'Product of roots αβ = c/a = 6/2 = 3.',
+      'α + β + αβ = 5 + 3 = 8.',
+    ],
+  },
+  {
+    id: 'learn-c10-mental-seq',
+    grade: 10,
+    domain: 'mental',
+    topic: 'Arithmetic & Geometric Coded Series',
+    title: 'Alternating Multiplier-Offset Sequence',
+    difficulty: 'Challenging',
+    prompt: 'Find the next number in the board-prep sequence: 2, 5, 11, 23, 47, ?',
+    options: ['91', '94', '95', '96'],
+    correctIndex: 2,
+    keyLearning: 'When terms roughly double each step, check ×2 + k immediately: 2×2+1=5, 5×2+1=11, 11×2+1=23.',
+    hint: 'Double the previous term and add 1.',
+    reasoningSteps: [
+      'Rule: next = 2 × current + 1.',
+      '2×2+1=5, 5×2+1=11, 11×2+1=23, 23×2+1=47.',
+      'Next = 2 × 47 + 1 = 95.',
+    ],
+  },
+  {
+    id: 'learn-c10-mental-logic',
+    grade: 10,
+    domain: 'mental',
+    topic: 'Conditional Ranking & Syllogisms',
+    title: 'Dual-End Overlap & Exclusivity Check',
+    difficulty: 'Core',
+    prompt:
+      'In a batch of 45 Class 10 finalists, Kavya ranks 18th from the top. What is her rank from the bottom?',
+    options: ['27th', '28th', '29th', '26th'],
+    correctIndex: 1,
+    keyLearning: 'Bottom Rank = Total − Top Rank + 1 (adding 1 puts Kavya back into her own count).',
+    hint: 'Subtract 18 from 45 to count students below her, then add 1 for Kavya.',
+    reasoningSteps: [
+      'Students strictly below Kavya = 45 − 18 = 27.',
+      'Kavya’s rank from bottom = 27 + 1 = 28th.',
+    ],
+  },
+  {
+    id: 'learn-c10-sci-ohm',
+    grade: 10,
+    domain: 'science',
+    topic: "Electricity & Ohm's Law",
+    title: 'Parallel Equal-Resistor Equivalence',
+    difficulty: 'Core',
+    prompt:
+      'Three identical 12 Ω resistors are connected in parallel across a 12 V battery. What total current leaves the battery?',
+    options: ['1 A', '2 A', '3 A', '4 A'],
+    correctIndex: 2,
+    keyLearning: 'n identical resistors R in parallel collapse instantly to R_eq = R ÷ n, so 12 Ω ÷ 3 = 4 Ω.',
+    hint: 'Find R_eq = 12 ÷ 3 first, then apply I = V ÷ R_eq.',
+    reasoningSteps: [
+      'Equal parallel resistors: R_eq = 12 ÷ 3 = 4 Ω.',
+      'By Ohm’s Law: I = V ÷ R_eq = 12 ÷ 4 = 3 A.',
+    ],
+  },
+  {
+    id: 'learn-c10-sci-lens',
+    grade: 10,
+    domain: 'science',
+    topic: 'Refraction, Lenses & Eye',
+    title: 'Dioptre Power & Myopia Correction',
+    difficulty: 'Challenging',
+    prompt:
+      'An optometrist prescribes corrective glasses with power −2.5 D for a student. What lens type is used and what is its focal length?',
+    options: [
+      'Concave lens, focal length −40 cm',
+      'Convex lens, focal length +40 cm',
+      'Concave lens, focal length −25 cm',
+      'Convex lens, focal length +2.5 m',
+    ],
+    correctIndex: 0,
+    keyLearning: 'Convert Power P = 1 / f(in metres) directly: f = 1 / (−2.5) = −0.40 m = −40 cm (negative = concave).',
+    hint: 'Negative power means concave (diverging) lens; calculate 100 cm ÷ 2.5.',
+    reasoningSteps: [
+      'Negative power (−2.5 D) indicates a concave lens correcting myopia.',
+      'f = 1 / P = 1 / (−2.5) = −0.40 m = −40 cm.',
+    ],
+  },
+  {
+    id: 'learn-c10-soc-fed',
+    grade: 10,
+    domain: 'social',
+    topic: 'Federalism & Power Sharing',
+    title: 'Constitutional Three-List Jurisdiction',
+    difficulty: 'Core',
+    prompt:
+      'Suppose a State Assembly and the Union Parliament pass conflicting laws on Education (a Concurrent List subject). Which law holds validity under India’s Constitution?',
+    options: [
+      'The Union Parliament’s law prevails over the conflicting State provision',
+      'The State law automatically overrides Parliament',
+      'Both laws are cancelled immediately',
+      'The District Collector decides which law applies',
+    ],
+    correctIndex: 0,
+    keyLearning: 'Union List = Centre only; State List = States only; Concurrent List = both, with Union prevailing on conflict.',
+    hint: 'Education sits on the Concurrent List shared by Centre and States.',
+    reasoningSteps: [
+      'Education belongs to the Concurrent List under the Seventh Schedule.',
+      'If a State law clashes with a Central law on a Concurrent subject, the Union law prevails.',
+    ],
+  },
+  {
+    id: 'learn-c10-soc-gdp',
+    grade: 10,
+    domain: 'social',
+    topic: 'Economy Sectors & Globalisation',
+    title: 'Avoiding Double-Counting in GDP',
+    difficulty: 'Challenging',
+    prompt:
+      'A farmer sells wheat for ₹200 to a miller, who sells flour for ₹350 to a baker, who sells bread to families for ₹600. How much is added to GDP?',
+    options: ['₹600', '₹1,150', '₹950', '₹550'],
+    correctIndex: 0,
+    keyLearning: 'GDP counts ONLY the market value of final goods (₹600 bread), because intermediate wheat and flour are embedded in it.',
+    hint: 'Do not sum ₹200 + ₹350 + ₹600 — only the final consumer good enters GDP.',
+    reasoningSteps: [
+      'Wheat (₹200) and flour (₹350) are intermediate goods used to produce bread.',
+      'Only the final good sold to end consumers (₹600 bread) counts in GDP.',
+    ],
+  },
+];
+
+export const ALL_SKILL_LAB_LEARNINGS: SkillLabLearningItem[] = [
+  ...SKILL_LAB_LEARNINGS.map((item) => ({ ...item, grade: (item.grade ?? 8) as GradeLevel })),
+  ...MULTI_CLASS_SKILL_LAB_LEARNINGS,
+];
+
 function generateDynamicTimedLearning(
   domain: DomainId,
-  seq: number
+  seq: number,
+  targetGrade: GradeLevel = 8
 ): SkillLabLearningItem {
   const seed = seq + 1;
   if (domain === 'math') {
+    if (targetGrade === 7) {
+      const x = 4 + (seed % 9);
+      const a = 3 + (seed % 4);
+      const b = 5 + (seed % 7);
+      const rhs = a * x + b;
+      return {
+        id: `dyn-c7-math-${seq}-${Date.now()}`,
+        grade: 7,
+        domain: 'math',
+        topic: 'Simple Equations',
+        title: 'Live Class 7 Equation Balance Drill',
+        difficulty: seed % 2 === 0 ? 'Challenging' : 'Core',
+        prompt: `Solve the Class 7 linear equation for x: ${a}x + ${b} = ${rhs}`,
+        options: [`${x - 1}`, `${x}`, `${x + 2}`, `${x + 4}`],
+        correctIndex: 1,
+        keyLearning: `Undo +${b} first (${rhs} − ${b} = ${a * x}), then divide by ${a} to isolate x = ${x}.`,
+        hint: `Subtract ${b} from ${rhs} before dividing by ${a}.`,
+        reasoningSteps: [
+          `Subtract ${b} from both sides: ${a}x = ${a * x}.`,
+          `Divide both sides by ${a}: x = ${x}.`,
+        ],
+      };
+    }
+
+    if (targetGrade === 9) {
+      const r1 = 2 + (seed % 5);
+      const r2 = 3 + (seed % 4);
+      const valAtK = r1 + 1;
+      const coeffB = r1 + r2;
+      const coeffC = r1 * r2;
+      const evalRes = (valAtK - r1) * (valAtK - r2);
+      return {
+        id: `dyn-c9-math-${seq}-${Date.now()}`,
+        grade: 9,
+        domain: 'math',
+        topic: 'Polynomials & Factorisation',
+        title: 'Live Class 9 Remainder Theorem Drill',
+        difficulty: seed % 2 === 0 ? 'Challenging' : 'Core',
+        prompt: `What is the remainder when P(x) = x² − ${coeffB}x + ${coeffC} is divided by (x − ${valAtK})?`,
+        options: [`${evalRes - 2}`, `${evalRes}`, `${evalRes + 2}`, `${evalRes + 5}`],
+        correctIndex: 1,
+        keyLearning: `By Remainder Theorem, substituting x = ${valAtK} directly into P(x) gives remainder P(${valAtK}) = ${evalRes}.`,
+        hint: `Evaluate (${valAtK})² − ${coeffB}(${valAtK}) + ${coeffC}.`,
+        reasoningSteps: [
+          `Set x − ${valAtK} = 0 ⇒ x = ${valAtK}.`,
+          `P(${valAtK}) = ${valAtK * valAtK} − ${coeffB * valAtK} + ${coeffC} = ${evalRes}.`,
+        ],
+      };
+    }
+
+    if (targetGrade === 10) {
+      const a = 4 + (seed % 6);
+      const d = 3 + (seed % 5);
+      const n = 9 + (seed % 6);
+      const nth = a + (n - 1) * d;
+      return {
+        id: `dyn-c10-math-${seq}-${Date.now()}`,
+        grade: 10,
+        domain: 'math',
+        topic: 'Arithmetic Progressions',
+        title: 'Live Class 10 AP Term Drill',
+        difficulty: seed % 2 === 0 ? 'Challenging' : 'Core',
+        prompt: `In an Arithmetic Progression with first term a = ${a} and common difference d = ${d}, find the ${n}th term (a_${n}).`,
+        options: [`${nth - d}`, `${nth}`, `${nth + d}`, `${nth + 2 * d}`],
+        correctIndex: 1,
+        keyLearning: `Apply a_${n} = a + (${n} − 1)d = ${a} + ${n - 1} × ${d} = ${nth}.`,
+        hint: `Add (${n} − 1) jumps of ${d} to ${a}.`,
+        reasoningSteps: [
+          `Number of common-difference steps = ${n} − 1 = ${n - 1}.`,
+          `a_${n} = ${a} + ${n - 1} × ${d} = ${nth}.`,
+        ],
+      };
+    }
+
     const a = 2 + (seed % 3);
     const b = a + 2;
     const mult = 6 + (seed % 7) * 2;
@@ -695,6 +1251,7 @@ function generateDynamicTimedLearning(
     const ans = b * mult;
     return {
       id: `dyn-math-${seq}-${Date.now()}`,
+      grade: 8,
       domain: 'math',
       topic: 'Ratio & Proportion',
       title: 'Live Quantitative Ratio Drill',
@@ -722,37 +1279,131 @@ function generateDynamicTimedLearning(
     const firstGap = 2 + (seed % 4);
     const terms = [start];
     let gap = firstGap;
+    const delta = targetGrade === 7 ? 0 : 2;
     for (let i = 0; i < 4; i++) {
       terms.push(terms[terms.length - 1] + gap);
-      gap += 2;
+      gap += delta;
     }
     const next = terms[4] + gap;
     return {
-      id: `dyn-mental-${seq}-${Date.now()}`,
+      id: `dyn-mental-${targetGrade}-${seq}-${Date.now()}`,
+      grade: targetGrade,
       domain: 'mental',
-      topic: 'Number Series',
-      title: 'Live Finite-Difference Series',
+      topic:
+        targetGrade === 7
+          ? 'Arithmetic Pattern Series'
+          : targetGrade === 9
+            ? 'Second-Order & Square Series'
+            : targetGrade === 10
+              ? 'Arithmetic & Geometric Coded Series'
+              : 'Number Series',
+      title:
+        targetGrade === 7
+          ? 'Live Arithmetic Sequence Check'
+          : 'Live Finite-Difference Series',
       difficulty: seed % 2 === 0 ? 'Challenging' : 'Core',
-      prompt: `Find the next term in this growing-gap sequence: ${terms.join(', ')}, ?`,
+      prompt: `Find the next term in this sequence: ${terms.join(', ')}, ?`,
       options: [`${next - 2}`, `${next}`, `${next + 2}`, `${next + 4}`],
       correctIndex: 1,
-      keyLearning: `Layer-1 gaps grow by +2 each step (Δ₂ = +2), so the next gap after +${gap - 2} is +${gap}.`,
-      hint: `Write down the gaps between adjacent terms and add +2 to the last gap.`,
+      keyLearning:
+        delta === 0
+          ? `Constant step difference is +${gap}, so the next term is ${terms[4]} + ${gap} = ${next}.`
+          : `Layer-1 gaps grow by +2 each step (Δ₂ = +2), so the next gap after +${gap - 2} is +${gap}.`,
+      hint:
+        delta === 0
+          ? `Check the constant difference between adjacent terms.`
+          : `Write down the gaps between adjacent terms and add +2 to the last gap.`,
       reasoningSteps: [
-        `Gaps grow by +2 each step up to +${gap - 2}.`,
-        `Next gap = ${gap - 2} + 2 = +${gap}.`,
-        `Next term = ${terms[4]} + ${gap} = ${next}.`,
+        delta === 0 ? `Constant gap = +${gap}.` : `Gaps grow by +2 each step up to +${gap - 2}.`,
+        delta === 0
+          ? `Next term = ${terms[4]} + ${gap} = ${next}.`
+          : `Next gap = ${gap - 2} + 2 = +${gap}, giving ${terms[4]} + ${gap} = ${next}.`,
       ],
     };
   }
 
   if (domain === 'science') {
-    const force = (8 + (seed % 6) * 2) * 10; // 80..180 N
-    const areaCm2 = 50 + (seed % 3) * 50; // 50, 100, 150 cm² -> wait pick clean divisors
+    if (targetGrade === 10) {
+      const r1 = 4 + (seed % 4) * 2;
+      const r2 = r1;
+      const volts = 12 + (seed % 3) * 6;
+      const rEq = r1 / 2;
+      const amps = volts / rEq;
+      return {
+        id: `dyn-c10-sci-${seq}-${Date.now()}`,
+        grade: 10,
+        domain: 'science',
+        topic: "Electricity & Ohm's Law",
+        title: "Live Parallel Ohm's Law Drill",
+        difficulty: seed % 2 === 0 ? 'Challenging' : 'Core',
+        prompt: `Two ${r1} Ω resistors are connected in parallel across a ${volts} V battery. What total current flows from the battery?`,
+        options: [`${Math.max(1, amps - 1)} A`, `${amps} A`, `${amps + 2} A`, `${amps * 2} A`],
+        correctIndex: 1,
+        keyLearning: `Equal parallel resistors give R_eq = ${r1} ÷ 2 = ${rEq} Ω, so I = ${volts} ÷ ${rEq} = ${amps} A.`,
+        hint: `Halve ${r1} Ω to get parallel R_eq, then use I = V / R_eq.`,
+        reasoningSteps: [
+          `Parallel R_eq = ${r1} ÷ 2 = ${rEq} Ω (from ${r2} Ω pair).`,
+          `I = ${volts} ÷ ${rEq} = ${amps} A.`,
+        ],
+      };
+    }
+
+    if (targetGrade === 9) {
+      const mass = 4 + (seed % 5) * 2;
+      const accel = 2 + (seed % 4);
+      const force = mass * accel;
+      return {
+        id: `dyn-c9-sci-${seq}-${Date.now()}`,
+        grade: 9,
+        domain: 'science',
+        topic: 'Laws of Motion & Momentum',
+        title: 'Live Newton Force-Mass Drill',
+        difficulty: seed % 2 === 0 ? 'Challenging' : 'Core',
+        prompt: `What net horizontal force is required to accelerate a ${mass} kg cart at ${accel} m/s²?`,
+        options: [`${Math.max(2, force - mass)} N`, `${force} N`, `${force + mass} N`, `${force * 2} N`],
+        correctIndex: 1,
+        keyLearning: `By Newton’s Second Law, F = m × a = ${mass} × ${accel} = ${force} N.`,
+        hint: `Multiply mass (kg) by acceleration (m/s²).`,
+        reasoningSteps: [
+          `Apply F = m × a.`,
+          `F = ${mass} kg × ${accel} m/s² = ${force} N.`,
+        ],
+      };
+    }
+
+    if (targetGrade === 7) {
+      const celsius = 20 + (seed % 6) * 5;
+      const fahrenheit = Math.round((celsius * 9) / 5 + 32);
+      return {
+        id: `dyn-c7-sci-${seq}-${Date.now()}`,
+        grade: 7,
+        domain: 'science',
+        topic: 'Heat & Temperature Scales',
+        title: 'Live Celsius-to-Fahrenheit Drill',
+        difficulty: seed % 2 === 0 ? 'Challenging' : 'Core',
+        prompt: `A science lab thermometer reads ${celsius}°C. What is this temperature on the Fahrenheit scale?`,
+        options: [
+          `${fahrenheit - 10}°F`,
+          `${fahrenheit}°F`,
+          `${fahrenheit + 9}°F`,
+          `${celsius + 32}°F`,
+        ],
+        correctIndex: 1,
+        keyLearning: `Use F = (9/5)C + 32: (${celsius} × 9 ÷ 5) + 32 = ${fahrenheit}°F.`,
+        hint: `Multiply ${celsius} by 1.8 first, then add 32.`,
+        reasoningSteps: [
+          `9/5 × ${celsius} = ${(celsius * 9) / 5}.`,
+          `Add 32: ${(celsius * 9) / 5} + 32 = ${fahrenheit}°F.`,
+        ],
+      };
+    }
+
+    const force = (8 + (seed % 6) * 2) * 10;
     const cleanArea = [50, 100, 200][seed % 3];
     const kPa = Math.round((force / (cleanArea / 10000)) / 1000);
     return {
       id: `dyn-sci-${seq}-${Date.now()}`,
+      grade: 8,
       domain: 'science',
       topic: 'Force & Pressure',
       title: 'Live SI Pressure Conversion',
@@ -770,12 +1421,57 @@ function generateDynamicTimedLearning(
     };
   }
 
-  const deg = 30 + (seed % 5) * 15; // 30, 45, 60, 75, 90
+  if (targetGrade === 7) {
+    const seats = 80 + (seed % 5) * 20;
+    const minMajority = seats / 2 + 1;
+    return {
+      id: `dyn-c7-soc-${seq}-${Date.now()}`,
+      grade: 7,
+      domain: 'social',
+      topic: 'State Government & Equality',
+      title: 'Live Assembly Majority Check',
+      difficulty: seed % 2 === 0 ? 'Challenging' : 'Core',
+      prompt: `A State Legislative Assembly has ${seats} total constituencies. What is the minimum number of MLAs needed for a simple majority?`,
+      options: [`${seats / 2}`, `${minMajority}`, `${minMajority + 5}`, `${seats / 2 - 1}`],
+      correctIndex: 1,
+      keyLearning: `A simple majority requires strictly more than half: (${seats} ÷ 2) + 1 = ${minMajority} MLAs.`,
+      hint: `Divide ${seats} by 2 and add 1.`,
+      reasoningSteps: [
+        `Half of ${seats} = ${seats / 2}.`,
+        `Simple majority = ${seats / 2} + 1 = ${minMajority} MLAs.`,
+      ],
+    };
+  }
+
+  if (targetGrade === 10) {
+    const rawValue = 150 + (seed % 4) * 50;
+    const finalValue = rawValue + 250;
+    return {
+      id: `dyn-c10-soc-${seq}-${Date.now()}`,
+      grade: 10,
+      domain: 'social',
+      topic: 'Economy Sectors & Globalisation',
+      title: 'Live GDP Final-Goods Check',
+      difficulty: seed % 2 === 0 ? 'Challenging' : 'Core',
+      prompt: `A cotton grower sells raw cotton for ₹${rawValue} to a textile mill, which sells finished shirts to consumers for ₹${finalValue}. How much enters GDP?`,
+      options: [`₹${rawValue}`, `₹${finalValue}`, `₹${rawValue + finalValue}`, `₹${finalValue - rawValue}`],
+      correctIndex: 1,
+      keyLearning: `Only the final consumer shirt value (₹${finalValue}) counts toward GDP to prevent double-counting raw cotton.`,
+      hint: `Exclude intermediate raw materials when calculating GDP.`,
+      reasoningSteps: [
+        `Raw cotton (₹${rawValue}) is an intermediate input included in the shirt price.`,
+        `GDP contribution = final good value = ₹${finalValue}.`,
+      ],
+    };
+  }
+
+  const deg = 30 + (seed % 5) * 15;
   const mins = deg * 4;
   return {
-    id: `dyn-soc-${seq}-${Date.now()}`,
+    id: `dyn-soc-${targetGrade}-${seq}-${Date.now()}`,
+    grade: targetGrade,
     domain: 'social',
-    topic: 'Longitude & Time Zones',
+    topic: targetGrade === 9 ? 'India Physical Features & Drainage' : 'Longitude & Time Zones',
     title: 'Live Solar Meridian Calculation',
     difficulty: seed % 2 === 0 ? 'Challenging' : 'Core',
     prompt: `By how many minutes is a city at ${deg}° East ahead of Greenwich Mean Time (0°)?`,
@@ -792,15 +1488,51 @@ function generateDynamicTimedLearning(
 
 const DOMAIN_CYCLE: DomainId[] = ['math', 'mental', 'science', 'social'];
 
+function resolveAllowedGrades(
+  classTrack: ClassTrackId,
+  combinedGrades: GradeLevel[]
+): GradeLevel[] {
+  if (classTrack === 'class7') return [7];
+  if (classTrack === 'class8') return [8];
+  if (classTrack === 'class9') return [9];
+  if (classTrack === 'class10') return [10];
+  return combinedGrades.length > 0 ? combinedGrades : [...GRADE_LEVELS];
+}
+
 export function pickNextSkillLearning(
   domainScope: DomainId | 'all',
   seenIds: Set<string>,
-  sequenceIndex: number
+  sequenceIndex: number,
+  classTrack: ClassTrackId = 'class8',
+  combinedGrades: GradeLevel[] = [...GRADE_LEVELS]
 ): SkillLabLearningItem {
   const targetDomain =
     domainScope === 'all' ? DOMAIN_CYCLE[sequenceIndex % DOMAIN_CYCLE.length] : domainScope;
 
-  const domainUnread = SKILL_LAB_LEARNINGS.filter(
+  if (classTrack === 'class8') {
+    const domainUnread = SKILL_LAB_LEARNINGS.filter(
+      (item) => item.domain === targetDomain && !seenIds.has(item.id)
+    );
+    if (domainUnread.length > 0) {
+      return { ...domainUnread[0], grade: 8 };
+    }
+
+    if (domainScope === 'all') {
+      const anyUnread = SKILL_LAB_LEARNINGS.filter((item) => !seenIds.has(item.id));
+      if (anyUnread.length > 0) {
+        return { ...anyUnread[0], grade: 8 };
+      }
+    }
+
+    return generateDynamicTimedLearning(targetDomain, sequenceIndex, 8);
+  }
+
+  const allowedGrades = new Set<GradeLevel>(resolveAllowedGrades(classTrack, combinedGrades));
+  const classPool = ALL_SKILL_LAB_LEARNINGS.filter((item) =>
+    allowedGrades.has((item.grade ?? 8) as GradeLevel)
+  );
+
+  const domainUnread = classPool.filter(
     (item) => item.domain === targetDomain && !seenIds.has(item.id)
   );
   if (domainUnread.length > 0) {
@@ -808,11 +1540,13 @@ export function pickNextSkillLearning(
   }
 
   if (domainScope === 'all') {
-    const anyUnread = SKILL_LAB_LEARNINGS.filter((item) => !seenIds.has(item.id));
+    const anyUnread = classPool.filter((item) => !seenIds.has(item.id));
     if (anyUnread.length > 0) {
       return anyUnread[0];
     }
   }
 
-  return generateDynamicTimedLearning(targetDomain, sequenceIndex);
+  const gradesArr = Array.from(allowedGrades);
+  const pickedGrade = gradesArr[sequenceIndex % gradesArr.length] ?? 8;
+  return generateDynamicTimedLearning(targetDomain, sequenceIndex, pickedGrade);
 }

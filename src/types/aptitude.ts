@@ -1,5 +1,9 @@
 export type DomainId = 'math' | 'mental' | 'science' | 'social';
 
+export type GradeLevel = 7 | 8 | 9 | 10;
+
+export type ClassTrackId = 'class7' | 'class8' | 'class9' | 'class10' | 'combined';
+
 export type DifficultyLevel = 1 | 2 | 3;
 
 export type AppView = 'overview' | 'diagnostic' | 'lab' | 'progress';
@@ -66,6 +70,7 @@ export interface AptitudeQuestion {
   topic: string;
   axis: SkillAxis;
   difficulty: DifficultyLevel;
+  grade?: GradeLevel;
   prompt: string;
   options: [string, string, string, string];
   correctIndex: number;
@@ -82,6 +87,7 @@ export interface AnswerAttempt {
   topic: string;
   axis: SkillAxis;
   difficulty: DifficultyLevel;
+  grade?: GradeLevel;
   selectedIndex: number;
   correctIndex: number;
   isCorrect: boolean;
@@ -95,6 +101,7 @@ export interface SessionRecord {
   id: string;
   timestamp: number;
   mode: TestMode;
+  classTrack?: ClassTrackId;
   focusDomain?: DomainId;
   totalQuestions: number;
   correctCount: number;
@@ -107,6 +114,7 @@ export interface TopicStat {
   topic: string;
   domain: DomainId;
   axis: SkillAxis;
+  grade?: GradeLevel;
   attempts: number;
   correct: number;
   totalSeconds: number;
@@ -138,7 +146,7 @@ export const DOMAIN_META: Record<DomainId, DomainMeta> = {
     id: 'math',
     name: 'Quantitative Mathematics',
     shortName: 'Mathematics',
-    tagline: 'Ratios, percentages, linear equations, mensuration, and algebraic fluency.',
+    tagline: 'Ratios, percentages, equations, mensuration, polynomials, and trigonometric fluency.',
     syllabusFocus: ['Ratio & Proportion', 'Percentages & Interest', 'Linear Equations', 'Mensuration & Geometry'],
     labTitle: 'Ratio & Percentage Mixer',
   },
@@ -154,7 +162,7 @@ export const DOMAIN_META: Record<DomainId, DomainMeta> = {
     id: 'science',
     name: 'Scientific Reasoning',
     shortName: 'Science',
-    tagline: 'Force and pressure laws, optics, sound waves, electrochemistry, and inquiry logic.',
+    tagline: 'Mechanics, heat, optics, electricity, chemical reactions, and cellular biology logic.',
     syllabusFocus: ['Force & Pressure', 'Light & Reflection', 'Sound & Frequency', 'Cells & Microorganisms'],
     labTitle: 'Force & Pressure Sandbox',
   },
@@ -162,7 +170,7 @@ export const DOMAIN_META: Record<DomainId, DomainMeta> = {
     id: 'social',
     name: 'Social & Data Analysis',
     shortName: 'Social Studies',
-    tagline: 'Longitude time math, map scale ratios, historical cause-effect, and civics reasoning.',
+    tagline: 'Geography coordinates, map scale ratios, historical cause-effect, and civics reasoning.',
     syllabusFocus: ['Longitude & Time Zones', 'Map Scale & Resources', 'Constitutional Civics', 'Historical Timelines'],
     labTitle: 'Longitude & Time Atlas',
   },
@@ -170,6 +178,6 @@ export const DOMAIN_META: Record<DomainId, DomainMeta> = {
 
 export const DIFFICULTY_LABELS: Record<DifficultyLevel, string> = {
   1: 'Foundation',
-  2: 'Class 8 Core',
+  2: 'Core Syllabus',
   3: 'Olympiad',
 };

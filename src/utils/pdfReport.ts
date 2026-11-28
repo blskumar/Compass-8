@@ -1,5 +1,13 @@
 import { jsPDF } from 'jspdf';
-import { DOMAIN_META, DomainId, SkillAxis, StudentProgress } from '../types/aptitude';
+import {
+  ClassTrackId,
+  DOMAIN_META,
+  DomainId,
+  GradeLevel,
+  SkillAxis,
+  StudentProgress,
+} from '../types/aptitude';
+import { CLASS_TRACKS } from '../data/syllabusCatalog';
 import {
   classifyQuadrant,
   getAxisScores,
@@ -22,6 +30,8 @@ const AXIS_LABELS: { key: SkillAxis; label: string }[] = [
 
 export interface PdfReportOptions {
   studentName?: string;
+  classTrack?: ClassTrackId;
+  combinedGrades?: GradeLevel[];
 }
 
 export function generateMasteryPdfReport(
@@ -35,7 +45,10 @@ export function generateMasteryPdfReport(
   const contentW = pageW - margin * 2;
   let y = 18;
 
-  const cleanName = (options.studentName ?? '').trim() || 'Class 8 Student';
+  const classTrack: ClassTrackId = options.classTrack ?? 'class8';
+  const classLabel = CLASS_TRACKS[classTrack].shortLabel;
+  const defaultStudentLabel = classTrack === 'class8' ? 'Class 8 Student' : `${classLabel} Student`;
+  const cleanName = (options.studentName ?? '').trim() || defaultStudentLabel;
   const generatedDate = new Date().toLocaleDateString(undefined, {
     year: 'numeric',
     month: 'long',
@@ -68,12 +81,12 @@ export function generateMasteryPdfReport(
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(17);
-  doc.text('Compass 8', margin + 6, y + 10.5);
+  doc.text('ScholarQuest', margin + 6, y + 10.5);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.setTextColor(204, 251, 241); // Soft teal tint
-  doc.text('Class 8 Learning & Quantitative Mastery Report', margin + 6, y + 17.5);
+  doc.text('Classes 7–10 Learning & Quantitative Mastery Report', margin + 6, y + 17.5);
   doc.text(`Prepared for: ${cleanName}`, margin + 6, y + 23.2);
 
   doc.setFontSize(9);
@@ -344,7 +357,7 @@ export function generateMasteryPdfReport(
   const insights: string[] = [];
   if (progress.totalSolved === 0) {
     insights.push(
-      'No assessment sessions have been logged yet. Have the student complete the 12-question Adaptive Diagnostic to establish a balanced baseline across all four Class 8 domains.'
+      `No assessment sessions have been logged yet. Have the student complete the 12-question Adaptive Diagnostic to establish a balanced baseline across all four ${classLabel} domains.`
     );
     insights.push(
       'Use the four Interactive Skill Labs (Ratio Mixer, Sequence Decoder, Force & Pressure, Longitude Atlas) before timed testing to build intuitive confidence.'
@@ -421,13 +434,13 @@ export function generateMasteryPdfReport(
   y += insightBoxH + 8;
 
   // --------------------------------------------------------------------------
-  // 6. CLASS 8 SYLLABUS TOPIC MASTERY TABLE
+  // 6. SYLLABUS TOPIC MASTERY TABLE
   // --------------------------------------------------------------------------
   ensureSpace(24);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
   doc.setTextColor(24, 24, 27);
-  doc.text('Class 8 Syllabus Topic Mastery Matrix', margin, y);
+  doc.text(`${classLabel} Syllabus Topic Mastery Matrix`, margin, y);
   y += 5;
 
   const drawTableHeader = () => {
@@ -449,7 +462,11 @@ export function generateMasteryPdfReport(
 
   drawTableHeader();
 
-  const catalog = getAllTopicCatalog();
+  const rawCatalog = getAllTopicCatalog(classTrack);
+  const catalog =
+    classTrack === 'combined' && options.combinedGrades && options.combinedGrades.length > 0
+      ? rawCatalog.filter((entry) => options.combinedGrades!.includes(entry.grade))
+      : rawCatalog;
   catalog.forEach((entry, rowIdx) => {
     if (y + 7 > pageH - 18) {
       doc.addPage();
@@ -561,7 +578,7 @@ export function generateMasteryPdfReport(
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(107, 106, 98);
-    doc.text('Compass 8 - Class 8 Quantitative & Aptitude Studio', margin, pageH - 8.5);
+    doc.text('ScholarQuest - Classes 7–10 Quantitative & Aptitude Studio', margin, pageH - 8.5);
     doc.text(`Page ${p} of ${totalPages}`, pageW - margin, pageH - 8.5, { align: 'right' });
   }
 

@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, Gauge, TrendingUp } from 'lucide-react';
+import { useClassTrack } from '../context/ClassContext';
+import { CLASS_TRACKS } from '../data/syllabusCatalog';
 import { DomainId, StudentProgress } from '../types/aptitude';
 import {
   analyzeAllLearningVelocities,
@@ -48,7 +50,11 @@ export function LearningVelocityModule({
   onStartDomainTest,
   onStartDiagnostic,
 }: LearningVelocityModuleProps) {
-  const summary = useMemo(() => analyzeAllLearningVelocities(progress), [progress]);
+  const { activeClass, combinedGrades } = useClassTrack();
+  const summary = useMemo(
+    () => analyzeAllLearningVelocities(progress, new Date(), activeClass, combinedGrades),
+    [progress, activeClass, combinedGrades]
+  );
   const [selectedDomain, setSelectedDomain] = useState<DomainId>(
     () => summary.recommendedDomain ?? 'math'
   );
@@ -88,8 +94,8 @@ export function LearningVelocityModule({
             Domain Mastery Forecast
           </h2>
           <p className="text-xs sm:text-sm text-[#57564F] dark:text-[#A3A095] max-w-2xl">
-            Estimates how long each Class 8 domain will take to master based on your historical
-            completion pace and remaining syllabus topics.
+            Estimates how long each {CLASS_TRACKS[activeClass].shortLabel} domain will take to
+            master based on your historical completion pace and remaining syllabus topics.
           </p>
         </div>
 

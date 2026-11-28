@@ -1,4 +1,6 @@
-import { AptitudeQuestion, DifficultyLevel, DomainId } from '../types/aptitude';
+import { AptitudeQuestion, ClassTrackId, DifficultyLevel, DomainId, GradeLevel } from '../types/aptitude';
+import { generateGradeSpecificQuestion } from './multiClassQuestions';
+import { FULL_SYLLABUS_TOPICS, GRADE_LEVELS } from './syllabusCatalog';
 
 function randInt(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -1512,12 +1514,44 @@ const CURATED_QUESTIONS: AptitudeQuestion[] = [
 // 3. QUESTION SESSION BUILDER & ADAPTIVE GENERATOR
 // ============================================================================
 
+function resolveTargetGrade(
+  classTrack: ClassTrackId,
+  difficulty: DifficultyLevel,
+  combinedGrades: GradeLevel[]
+): GradeLevel {
+  if (classTrack === 'class7') return 7;
+  if (classTrack === 'class8') return 8;
+  if (classTrack === 'class9') return 9;
+  if (classTrack === 'class10') return 10;
+
+  const pool: GradeLevel[] = combinedGrades.length > 0 ? combinedGrades : [...GRADE_LEVELS];
+  if (pool.length === 1) return pool[0];
+
+  // Progressively favour higher grades as adaptive difficulty rises while still blending active grades
+  if (difficulty === 1) {
+    const lower = pool.filter((g) => g <= 8);
+    return lower.length > 0 ? pickOne(lower) : pool[0];
+  }
+  if (difficulty === 3) {
+    const upper = pool.filter((g) => g >= 9);
+    return upper.length > 0 ? pickOne(upper) : pool[pool.length - 1];
+  }
+  return pickOne(pool);
+}
+
 export function generateFreshQuestion(
   domain: DomainId,
   difficulty: DifficultyLevel,
   excludeIds: Set<string>,
-  complexity?: number
+  complexity?: number,
+  classTrack: ClassTrackId = 'class8',
+  combinedGrades: GradeLevel[] = [...GRADE_LEVELS]
 ): AptitudeQuestion {
+  const targetGrade = resolveTargetGrade(classTrack, difficulty, combinedGrades);
+  if (targetGrade === 7 || targetGrade === 9 || targetGrade === 10) {
+    return generateGradeSpecificQuestion(targetGrade, domain, difficulty, excludeIds);
+  }
+
   const effectiveComplexity = complexity ?? difficulty;
   const algorithmicBias = complexity !== undefined ? 0.8 : 0.65;
 
@@ -1530,7 +1564,7 @@ export function generateFreshQuestion(
       (d: DifficultyLevel) => generateMensurationQuestion(d),
       (d: DifficultyLevel) => generateSpeedDistanceQuestion(d, effectiveComplexity),
     ];
-    return pickOne(generators)(difficulty);
+    return { ...pickOne(generators)(difficulty), grade: 8 };
   }
 
   if (domain === 'mental' && Math.random() < algorithmicBias) {
@@ -1539,44 +1573,60 @@ export function generateFreshQuestion(
       (d: DifficultyLevel) => generateDirectionQuestion(d, effectiveComplexity),
       (d: DifficultyLevel) => generateCodingDecodingQuestion(d, effectiveComplexity),
     ];
-    return pickOne(generators)(difficulty);
+    return { ...pickOne(generators)(difficulty), grade: 8 };
   }
 
   // Pull from curated bank matching domain and closest difficulty
   const domainPool = CURATED_QUESTIONS.filter((q) => q.domain === domain && !excludeIds.has(q.id));
   const exactDiff = domainPool.filter((q) => q.difficulty === difficulty);
   if (exactDiff.length > 0) {
-    return pickOne(exactDiff);
+    return { ...pickOne(exactDiff), grade: 8 };
   }
   if (domainPool.length > 0) {
-    return pickOne(domainPool);
+    return { ...pickOne(domainPool), grade: 8 };
   }
 
   // If curated pool exhausted for math/mental, use generator; for science/social recycle cleanly
   if (domain === 'math') {
-    return pickOne([
-      (d: DifficultyLevel) => generateRatioQuestion(d, effectiveComplexity),
-      (d: DifficultyLevel) => generatePercentageQuestion(d, effectiveComplexity),
-      (d: DifficultyLevel) => generateLinearEquationQuestion(d, effectiveComplexity),
-    ])(difficulty);
+    return {
+      ...pickOne([
+        (d: DifficultyLevel) => generateRatioQuestion(d, effectiveComplexity),
+        (d: DifficultyLevel) => generatePercentageQuestion(d, effectiveComplexity),
+        (d: DifficultyLevel) => generateLinearEquationQuestion(d, effectiveComplexity),
+      ])(difficulty),
+      grade: 8,
+    };
   }
   if (domain === 'mental') {
-    return pickOne([
-      (d: DifficultyLevel) => generateNumberSeriesQuestion(d, effectiveComplexity),
-      (d: DifficultyLevel) => generateDirectionQuestion(d, effectiveComplexity),
-      (d: DifficultyLevel) => generateCodingDecodingQuestion(d, effectiveComplexity),
-    ])(difficulty);
+    return {
+      ...pickOne([
+        (d: DifficultyLevel) => generateNumberSeriesQuestion(d, effectiveComplexity),
+        (d: DifficultyLevel) => generateDirectionQuestion(d, effectiveComplexity),
+        (d: DifficultyLevel) => generateCodingDecodingQuestion(d, effectiveComplexity),
+      ])(difficulty),
+      grade: 8,
+    };
   }
 
   const fallbackPool = CURATED_QUESTIONS.filter((q) => q.domain === domain);
-  return { ...pickOne(fallbackPool), id: `recycled-${Date.now()}-${Math.random()}` };
+  return { ...pickOne(fallbackPool), grade: 8, id: `recycled-${Date.now()}-${Math.random()}` };
 }
 
 export function generateSprintQuestion(
   difficulty: DifficultyLevel,
   complexity?: number,
-  preferredDomain?: 'math' | 'mental'
+  preferredDomain?: 'math' | 'mental',
+  classTrack: ClassTrackId = 'class8',
+  combinedGrades: GradeLevel[] = [...GRADE_LEVELS]
 ): AptitudeQuestion {
+  const targetGrade = resolveTargetGrade(classTrack, difficulty, combinedGrades);
+  const sprintDomain: 'math' | 'mental' =
+    preferredDomain ?? (Math.random() < 0.5 ? 'math' : 'mental');
+
+  if (targetGrade === 7 || targetGrade === 9 || targetGrade === 10) {
+    return generateGradeSpecificQuestion(targetGrade, sprintDomain, difficulty, new Set());
+  }
+
   const effectiveComplexity = complexity ?? difficulty;
   const mathGenerators = [
     (d: DifficultyLevel) => generateRatioQuestion(d, effectiveComplexity),
@@ -1591,39 +1641,22 @@ export function generateSprintQuestion(
   ];
 
   if (preferredDomain === 'math') {
-    return pickOne(mathGenerators)(difficulty);
+    return { ...pickOne(mathGenerators)(difficulty), grade: 8 };
   }
   if (preferredDomain === 'mental') {
-    return pickOne(mentalGenerators)(difficulty);
+    return { ...pickOne(mentalGenerators)(difficulty), grade: 8 };
   }
 
-  return pickOne([...mathGenerators, ...mentalGenerators])(difficulty);
+  return { ...pickOne([...mathGenerators, ...mentalGenerators])(difficulty), grade: 8 };
 }
 
-export function getAllTopicCatalog(): { domain: DomainId; topic: string }[] {
-  const pairs: { domain: DomainId; topic: string }[] = [
-    { domain: 'math', topic: 'Ratio & Proportion' },
-    { domain: 'math', topic: 'Percentages & Profit-Loss' },
-    { domain: 'math', topic: 'Linear Equations' },
-    { domain: 'math', topic: 'Mensuration & Geometry' },
-    { domain: 'math', topic: 'Speed, Distance & Time' },
-    { domain: 'math', topic: 'Data Interpretation' },
-    { domain: 'mental', topic: 'Number Series' },
-    { domain: 'mental', topic: 'Direction Sense' },
-    { domain: 'mental', topic: 'Coding & Decoding' },
-    { domain: 'mental', topic: 'Syllogisms & Deduction' },
-    { domain: 'mental', topic: 'Clocks & Spatial Reasoning' },
-    { domain: 'science', topic: 'Force & Pressure' },
-    { domain: 'science', topic: 'Light & Reflection' },
-    { domain: 'science', topic: 'Sound & Frequency' },
-    { domain: 'science', topic: 'Chemical Effects of Current' },
-    { domain: 'science', topic: 'Cells & Microorganisms' },
-    { domain: 'science', topic: 'Friction & Motion' },
-    { domain: 'social', topic: 'Longitude & Time Zones' },
-    { domain: 'social', topic: 'Map Scale & Resources' },
-    { domain: 'social', topic: 'Resource & Demographic Data' },
-    { domain: 'social', topic: 'Constitutional Civics' },
-    { domain: 'social', topic: 'Historical Timelines & Cause-Effect' },
-  ];
-  return pairs;
+export function getAllTopicCatalog(
+  classTrack: ClassTrackId = 'class8'
+): { domain: DomainId; topic: string; grade: GradeLevel }[] {
+  if (classTrack === 'combined') {
+    return FULL_SYLLABUS_TOPICS.map((t) => ({ ...t }));
+  }
+  const targetGrade: GradeLevel =
+    classTrack === 'class7' ? 7 : classTrack === 'class9' ? 9 : classTrack === 'class10' ? 10 : 8;
+  return FULL_SYLLABUS_TOPICS.filter((t) => t.grade === targetGrade).map((t) => ({ ...t }));
 }

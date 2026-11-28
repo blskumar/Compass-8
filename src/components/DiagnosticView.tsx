@@ -12,6 +12,7 @@ import {
 import {
   AnswerAttempt,
   AptitudeQuestion,
+  ClassTrackId,
   DIFFICULTY_LABELS,
   DOMAIN_META,
   DifficultyLevel,
@@ -20,6 +21,7 @@ import {
   TestMode,
 } from '../types/aptitude';
 import { generateFreshQuestion, generateSprintQuestion } from '../data/questionEngine';
+import { CLASS_TRACK_ORDER, CLASS_TRACKS } from '../data/syllabusCatalog';
 import { CHECKPOINT_QUESTION_INTERVAL } from '../data/knowledgeCheckpoints';
 import { classifyQuadrant, computeUpdatedProgress, getDomainMetrics } from '../utils/storage';
 import { BadgeStatus, detectNewlyUnlockedBadges } from '../utils/badges';
@@ -29,6 +31,7 @@ import {
   computeNextAdaptiveState,
   getComplexityBandLabel,
 } from '../utils/adaptiveDifficulty';
+import { useClassTrack } from '../context/ClassContext';
 import { useSound } from '../context/SoundContext';
 import { BadgeSeal } from './BadgeSeal';
 import { QuestionDiagram } from './QuestionDiagram';
@@ -77,11 +80,13 @@ export function DiagnosticView({
   onOpenLab,
 }: DiagnosticViewProps) {
   const { playCorrectAnswerSound, playBadgeUnlockedSound } = useSound();
+  const { activeClass, setActiveClass, combinedGrades } = useClassTrack();
   const [phase, setPhase] = useState<'setup' | 'active' | 'summary'>('setup');
   const [mode, setMode] = useState<TestMode>('diagnostic');
   const [focusDomain, setFocusDomain] = useState<DomainId>('math');
   const [guidedMode, setGuidedMode] = useState<boolean>(true);
   const [startingDifficulty, setStartingDifficulty] = useState<DifficultyLevel | 'auto'>('auto');
+  const [sessionClassTrack, setSessionClassTrack] = useState<ClassTrackId>(activeClass);
 
   // Active session state with per-domain dynamic difficulty adjustment
   const [totalTarget, setTotalTarget] = useState<number>(12);
@@ -123,7 +128,13 @@ export function DiagnosticView({
 
   const finishSession = useCallback(
     (finalAttempts: AnswerAttempt[], activeMode: TestMode, activeDomain?: DomainId) => {
-      const projectedNext = computeUpdatedProgress(progress, activeMode, finalAttempts, activeDomain);
+      const projectedNext = computeUpdatedProgress(
+        progress,
+        activeMode,
+        finalAttempts,
+        activeDomain,
+        sessionClassTrack
+      );
       const unlocked = detectNewlyUnlockedBadges(progress, projectedNext);
       setNewlyUnlockedBadges(unlocked);
       if (unlocked.length > 0) {
@@ -134,7 +145,7 @@ export function DiagnosticView({
       setPhase('summary');
       onSessionComplete(activeMode, finalAttempts, activeDomain);
     },
-    [onSessionComplete, progress, playBadgeUnlockedSound]
+    [onSessionComplete, progress, playBadgeUnlockedSound, sessionClassTrack]
   );
 
   const loadNextQuestion = useCallback(
@@ -151,7 +162,9 @@ export function DiagnosticView({
         q = generateSprintQuestion(
           domainAdaptive.difficulty,
           domainAdaptive.complexity,
-          sprintDomain
+          sprintDomain,
+          activeClass,
+          combinedGrades
         );
       } else if (nextMode === 'diagnostic') {
         const domainForIndex = DOMAIN_CYCLE[nextIdx % DOMAIN_CYCLE.length];
@@ -160,7 +173,9 @@ export function DiagnosticView({
           domainForIndex,
           domainAdaptive.difficulty,
           usedIdsRef.current,
-          domainAdaptive.complexity
+          domainAdaptive.complexity,
+          activeClass,
+          combinedGrades
         );
       } else {
         const domainAdaptive = profileSnapshot[nextDomain];
@@ -168,7 +183,9 @@ export function DiagnosticView({
           nextDomain,
           domainAdaptive.difficulty,
           usedIdsRef.current,
-          domainAdaptive.complexity
+          domainAdaptive.complexity,
+          activeClass,
+          combinedGrades
         );
       }
       usedIdsRef.current.add(q.id);
@@ -177,7 +194,7 @@ export function DiagnosticView({
       setShowHint(false);
       setQuestionElapsed(0);
     },
-    []
+    [activeClass, combinedGrades]
   );
 
   const startSession = useCallback(
@@ -191,6 +208,7 @@ export function DiagnosticView({
       const seededProfile = buildInitialAdaptiveProfile(progress, diffChoice);
 
       usedIdsRef.current = new Set();
+      setSessionClassTrack(activeClass);
       setMode(selectedMode);
       if (selectedDomain) setFocusDomain(selectedDomain);
       const count = selectedMode === 'diagnostic' ? 12 : selectedMode === 'domain' ? 8 : 999;
@@ -207,8 +225,48 @@ export function DiagnosticView({
       setPhase('active');
       loadNextQuestion(0, selectedMode, dom, seededProfile);
     },
-    [focusDomain, startingDifficulty, progress, loadNextQuestion]
+    [activeClass, focusDomain, startingDifficulty, progress, loadNextQuestion]
   );
+
+  // If the student switches the active class before answering Question 1, swap the live question immediately
+  useEffect(() => {
+    if (
+      phase === 'active' &&
+      attempts.length === 0 &&
+      selectedIndex === null &&
+      sessionClassTrack !== activeClass
+    ) {
+      usedIdsRef.current = new Set();
+      setSessionClassTrack(activeClass);
+      loadNextQuestion(0, mode, focusDomain, adaptiveProfileRef.current);
+    }
+  }, [
+    phase,
+    attempts.length,
+    selectedIndex,
+    sessionClassTrack,
+    activeClass,
+    mode,
+    focusDomain,
+    loadNextQuestion,
+  ]);
+
+  // Also refresh Question 1 if Combined Prep grade checkboxes change before answering Q1
+  const combinedSignature = combinedGrades.join(',');
+  const prevCombinedSigRef = useRef<string>(combinedSignature);
+  useEffect(() => {
+    if (prevCombinedSigRef.current === combinedSignature) return;
+    prevCombinedSigRef.current = combinedSignature;
+    if (
+      phase === 'active' &&
+      activeClass === 'combined' &&
+      attempts.length === 0 &&
+      selectedIndex === null
+    ) {
+      usedIdsRef.current = new Set();
+      loadNextQuestion(0, mode, focusDomain, adaptiveProfileRef.current);
+    }
+  }, [combinedSignature, phase, activeClass, attempts.length, selectedIndex, mode, focusDomain, loadNextQuestion]);
 
   // Handle external launch triggers from Overview or Progress
   useEffect(() => {
@@ -253,6 +311,7 @@ export function DiagnosticView({
         topic: currentQuestion.topic,
         axis: currentQuestion.axis,
         difficulty: currentQuestion.difficulty,
+        grade: currentQuestion.grade,
         selectedIndex: optIndex,
         correctIndex: currentQuestion.correctIndex,
         isCorrect,
@@ -371,13 +430,37 @@ export function DiagnosticView({
   if (phase === 'setup') {
     return (
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-10">
-        <div className="space-y-2">
-          <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[#18181B] dark:text-[#F3F1EA]">
-            Aptitude Assessment &amp; Speed Drills
-          </h1>
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1">
+              <p className="text-xs font-semibold text-[#134E4A] dark:text-[#2DD4BF]">
+                {CLASS_TRACKS[activeClass].badgeText}
+              </p>
+              <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[#18181B] dark:text-[#F3F1EA]">
+                Aptitude Assessment &amp; Speed Drills
+              </h1>
+            </div>
+            <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto w-fit">
+              {CLASS_TRACK_ORDER.map((trackId) => (
+                <button
+                  key={trackId}
+                  type="button"
+                  onClick={() => setActiveClass(trackId)}
+                  className={`px-3 py-1.5 text-xs font-medium rounded whitespace-nowrap transition-colors cursor-pointer ${
+                    activeClass === trackId
+                      ? 'bg-white dark:bg-[#2C2F29] text-[#18181B] dark:text-[#F3F1EA] shadow-xs'
+                      : 'text-[#57564F] dark:text-[#9D9A8F] hover:text-[#18181B] dark:hover:text-[#F3F1EA]'
+                  }`}
+                >
+                  {CLASS_TRACKS[trackId].shortLabel}
+                </button>
+              ))}
+            </div>
+          </div>
           <p className="text-sm sm:text-base text-[#57564F] dark:text-[#A3A095] max-w-2xl">
-            Choose a full 4-domain adaptive diagnostic, focus on one Class 8 subject, or launch a
-            90-second quantitative speed sprint.
+            {activeClass === 'combined'
+              ? `Choose a mixed-class adaptive diagnostic across Classes ${combinedGrades.join(', ')}, focus on one subject, or launch a 90-second speed sprint.`
+              : `Choose a full 4-domain adaptive diagnostic for ${CLASS_TRACKS[activeClass].label}, focus on one subject, or launch a 90-second quantitative speed sprint.`}
           </p>
         </div>
 
@@ -603,6 +686,12 @@ export function DiagnosticView({
             <span className="text-[#C4BFB2] dark:text-[#4A4E45]" aria-hidden="true">
               ·
             </span>
+            <span className="font-mono text-xs font-semibold text-[#134E4A] dark:text-[#2DD4BF]">
+              Class {currentQuestion.grade ?? 8}
+            </span>
+            <span className="text-[#C4BFB2] dark:text-[#4A4E45]" aria-hidden="true">
+              ·
+            </span>
             <span className="text-[#57564F] dark:text-[#A3A095]">
               {DOMAIN_META[currentQuestion.domain].shortName}
             </span>
@@ -697,6 +786,26 @@ export function DiagnosticView({
             style={{ width: `${Math.max(4, Math.min(100, progressPct))}%` }}
           />
         </div>
+
+        {/* Notice if user switches class mid-session after already answering questions */}
+        {sessionClassTrack !== activeClass && attempts.length > 0 && (
+          <div className="p-3.5 rounded-md bg-[#FAF9F5] dark:bg-[#151714] border border-[#134E4A]/35 dark:border-[#2DD4BF]/35 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <span className="text-[#3F3E38] dark:text-[#D6D3C8]">
+              Switched track to{' '}
+              <strong className="font-semibold text-[#134E4A] dark:text-[#2DD4BF]">
+                {CLASS_TRACKS[activeClass].shortLabel}
+              </strong>{' '}
+              while finishing an earlier {CLASS_TRACKS[sessionClassTrack].shortLabel} session.
+            </span>
+            <button
+              type="button"
+              onClick={() => startSession(mode, focusDomain, startingDifficulty)}
+              className="px-3 py-1.5 font-semibold text-[#FAF9F6] bg-[#134E4A] dark:bg-[#0F766E] rounded-md hover:bg-[#0F3F3C] dark:hover:bg-[#0D9488] transition-colors whitespace-nowrap cursor-pointer"
+            >
+              Restart with {CLASS_TRACKS[activeClass].shortLabel} Questions
+            </button>
+          </div>
+        )}
 
         {/* Main Workspace Split (Question + Optional Scratchpad) */}
         <div className={`grid grid-cols-1 gap-6 ${showScratchpad ? 'lg:grid-cols-12' : ''}`}>
@@ -957,6 +1066,7 @@ export function DiagnosticView({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#DEDAD0] dark:border-[#2C2F29]">
         <div className="space-y-1.5">
           <p className="text-xs font-medium text-[#134E4A] dark:text-[#2DD4BF]">
+            {CLASS_TRACKS[sessionClassTrack].shortLabel} ·{' '}
             {mode === 'sprint'
               ? '90-Second Mental Sprint Report'
               : mode === 'diagnostic'
@@ -1127,7 +1237,8 @@ export function DiagnosticView({
             >
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="text-[#6B6A62] dark:text-[#8D8A7F]">
-                  Q{idx + 1} · {DOMAIN_META[att.domain].shortName} · {att.topic}
+                  Q{idx + 1} · Class {att.grade ?? 8} · {DOMAIN_META[att.domain].shortName} ·{' '}
+                  {att.topic}
                 </span>
                 <span
                   className={`inline-flex items-center gap-1 font-medium ${

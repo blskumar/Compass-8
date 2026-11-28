@@ -7,7 +7,9 @@ import {
   Send,
   X,
 } from 'lucide-react';
+import { useClassTrack } from '../context/ClassContext';
 import { useMentor } from '../context/MentorContext';
+import { CLASS_TRACKS } from '../data/syllabusCatalog';
 import { askStudyPartner } from '../services/apiClient';
 import { DOMAIN_META } from '../types/aptitude';
 import {
@@ -16,6 +18,7 @@ import {
 } from '../utils/studyPartner';
 
 export function StudyPartnerChatBubble() {
+  const { activeClass } = useClassTrack();
   const { mentorMode, toggleMentorMode, activeLabQuestion } = useMentor();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<StudyPartnerChatTurn[]>([]);
@@ -27,9 +30,10 @@ export function StudyPartnerChatBubble() {
   const listEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
+  const activeClassLabel = CLASS_TRACKS[activeClass].shortLabel;
   const quickPrompts = useMemo(
-    () => buildQuickStudyPrompts(activeLabQuestion, mentorMode),
-    [activeLabQuestion, mentorMode]
+    () => buildQuickStudyPrompts(activeLabQuestion, mentorMode, activeClassLabel),
+    [activeLabQuestion, mentorMode, activeClassLabel]
   );
 
   useEffect(() => {

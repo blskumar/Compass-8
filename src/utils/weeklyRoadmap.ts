@@ -1,6 +1,7 @@
-import { CONCEPT_LIBRARY, ConceptCheatSheet } from '../data/conceptLibrary';
+import { ConceptCheatSheet } from '../data/conceptLibrary';
 import { getAllTopicCatalog } from '../data/questionEngine';
-import { DOMAIN_META, DomainId, StudentProgress } from '../types/aptitude';
+import { CLASS_TRACKS, GRADE_LEVELS } from '../data/syllabusCatalog';
+import { ClassTrackId, DOMAIN_META, DomainId, GradeLevel, StudentProgress } from '../types/aptitude';
 import { analyzeKnowledgeGaps, KnowledgeGap, resolveConceptForTopic } from './knowledgeGaps';
 import { addDays, formatDateKey } from './streakHeatmap';
 
@@ -153,16 +154,27 @@ export function generateWeeklyStudyRoadmap(
   options?: {
     referenceDate?: Date;
     manualCompletions?: Record<string, boolean>;
+    classTrack?: ClassTrackId;
+    combinedGrades?: GradeLevel[];
   }
 ): WeeklyStudyRoadmap {
   const ref = options?.referenceDate ?? new Date();
   const startDay = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate());
   const startDateKey = formatDateKey(startDay);
   const manualCompletions = options?.manualCompletions ?? {};
+  const classTrack: ClassTrackId = options?.classTrack ?? 'class8';
+  const combinedGrades = options?.combinedGrades ?? [...GRADE_LEVELS];
+  const classMeta = CLASS_TRACKS[classTrack];
+  const classLabel = classMeta.shortLabel;
+  const activeGrade: GradeLevel | undefined = classMeta.grade ?? combinedGrades[0] ?? 8;
 
   const allGaps = analyzeKnowledgeGaps(progress, 0);
   const prioritizedGaps = distributeGapsByDomainBalance(allGaps).slice(0, 5);
-  const catalog = getAllTopicCatalog();
+  const rawCatalog = getAllTopicCatalog(classTrack);
+  const catalog =
+    classTrack === 'combined'
+      ? rawCatalog.filter((entry) => combinedGrades.includes(entry.grade))
+      : rawCatalog;
 
   const untestedTopics = catalog.filter((entry) => {
     const stat = progress.topicStats[`${entry.domain}::${entry.topic}`];
@@ -221,7 +233,24 @@ export function generateWeeklyStudyRoadmap(
   if (progress.totalSolved === 0) {
     mode = 'onboarding';
     headlineNote =
-      'Starter 7-day plan ready — complete Day 1’s baseline diagnostic to auto-tailor the rest of your week around real knowledge gaps.';
+      `Starter ${classLabel} 7-day plan ready — complete Day 1’s baseline diagnostic to auto-tailor the rest of your week around real knowledge gaps.`;
+
+    const mathStarterTopic =
+      classTrack === 'class8'
+        ? 'Ratio & Proportion'
+        : classMeta.domainSyllabus.math[0];
+    const mentalStarterTopic =
+      classTrack === 'class8'
+        ? 'Number Series'
+        : classMeta.domainSyllabus.mental[0];
+    const scienceStarterTopic =
+      classTrack === 'class8'
+        ? 'Force & Pressure'
+        : classMeta.domainSyllabus.science[0];
+    const socialStarterTopic =
+      classTrack === 'class8'
+        ? 'Longitude & Time Zones'
+        : classMeta.domainSyllabus.social[0];
 
     days.push(
       buildDay(0, {
@@ -232,26 +261,24 @@ export function generateWeeklyStudyRoadmap(
         estimatedMinutes: 8,
         questionTarget: 12,
         rationale:
-          'Maps your starting speed and accuracy across all four Class 8 pillars so future days target exact weak spots.',
+          `Maps your starting speed and accuracy across all four ${classLabel} pillars so future days target exact weak spots.`,
         steps: [
           'Answer 12 adaptive questions (3 per subject) at a steady pace.',
           'Review instant step-by-step explanations to log your first gaps.',
         ],
-        conceptSheet: CONCEPT_LIBRARY[0],
+        conceptSheet: resolveConceptForTopic('math', mathStarterTopic, activeGrade),
       })
     );
 
-    const starterDomains: { domain: DomainId; topic: string; conceptId: string }[] = [
-      { domain: 'math', topic: 'Ratio & Proportion', conceptId: 'math-ratio-proportion' },
-      { domain: 'mental', topic: 'Number Series', conceptId: 'mental-number-series' },
-      { domain: 'science', topic: 'Force & Pressure', conceptId: 'science-force-pressure' },
-      { domain: 'social', topic: 'Longitude & Time Zones', conceptId: 'social-longitude-time' },
+    const starterDomains: { domain: DomainId; topic: string }[] = [
+      { domain: 'math', topic: mathStarterTopic },
+      { domain: 'mental', topic: mentalStarterTopic },
+      { domain: 'science', topic: scienceStarterTopic },
+      { domain: 'social', topic: socialStarterTopic },
     ];
 
     starterDomains.forEach((item, idx) => {
-      const sheet =
-        CONCEPT_LIBRARY.find((c) => c.id === item.conceptId) ??
-        resolveConceptForTopic(item.domain, item.topic);
+      const sheet = resolveConceptForTopic(item.domain, item.topic, activeGrade);
       days.push(
         buildDay(idx + 1, {
           domain: item.domain,
@@ -260,7 +287,7 @@ export function generateWeeklyStudyRoadmap(
           actionLabel: 'Concept + Core Drill',
           estimatedMinutes: 10,
           questionTarget: 6,
-          rationale: `Builds your Class 8 foundation in ${DOMAIN_META[item.domain].shortName}.`,
+          rationale: `Builds your ${classLabel} foundation in ${DOMAIN_META[item.domain].shortName}.`,
           steps: [
             `Skim the "${sheet.topic}" cheat sheet rule (3 min).`,
             `Solve 6 guided ${DOMAIN_META[item.domain].shortName} practice questions.`,
@@ -283,7 +310,7 @@ export function generateWeeklyStudyRoadmap(
           'Open the Skill Lab and test two slider scenarios.',
           'Complete the Core & Challenging concept checks without hints.',
         ],
-        conceptSheet: resolveConceptForTopic('science', 'Force & Pressure'),
+        conceptSheet: resolveConceptForTopic('science', scienceStarterTopic, activeGrade),
       })
     );
 
@@ -300,7 +327,7 @@ export function generateWeeklyStudyRoadmap(
           'Run one 90-second Mental Sprint session.',
           'Note one pattern or shortcut to try faster next week.',
         ],
-        conceptSheet: resolveConceptForTopic('mental', 'Number Series'),
+        conceptSheet: resolveConceptForTopic('mental', mentalStarterTopic, activeGrade),
       })
     );
   } else if (prioritizedGaps.length > 0) {
@@ -336,7 +363,7 @@ export function generateWeeklyStudyRoadmap(
         );
       } else if (i === 5 && untestedTopics.length > 0) {
         const nextNew = untestedTopics[0];
-        const sheet = resolveConceptForTopic(nextNew.domain, nextNew.topic);
+        const sheet = resolveConceptForTopic(nextNew.domain, nextNew.topic, nextNew.grade);
         days.push(
           buildDay(i, {
             domain: nextNew.domain,
@@ -345,7 +372,7 @@ export function generateWeeklyStudyRoadmap(
             actionLabel: 'New Syllabus Topic',
             estimatedMinutes: 10,
             questionTarget: 6,
-            rationale: `Expand syllabus coverage into untested ${DOMAIN_META[nextNew.domain].shortName} material.`,
+            rationale: `Expand ${classLabel} coverage into untested ${DOMAIN_META[nextNew.domain].shortName} material.`,
             steps: [
               `Read "${sheet.topic}" key rule in the Concept Library (3 min).`,
               `Solve 6 introductory ${DOMAIN_META[nextNew.domain].shortName} questions.`,
@@ -396,12 +423,12 @@ export function generateWeeklyStudyRoadmap(
   } else {
     mode = 'mastery-expansion';
     headlineNote =
-      'No active knowledge gaps detected — this week expands into untouched Class 8 syllabus topics and speed fluency.';
+      `No active knowledge gaps detected — this week expands into untouched ${classLabel} syllabus topics and speed fluency.`;
 
     for (let i = 0; i < 7; i++) {
       if (i < 5 && untestedTopics.length > 0) {
         const pick = untestedTopics[i % untestedTopics.length];
-        const sheet = resolveConceptForTopic(pick.domain, pick.topic);
+        const sheet = resolveConceptForTopic(pick.domain, pick.topic, pick.grade);
         days.push(
           buildDay(i, {
             domain: pick.domain,
@@ -410,7 +437,7 @@ export function generateWeeklyStudyRoadmap(
             actionLabel: 'Syllabus Expansion',
             estimatedMinutes: 10,
             questionTarget: 6,
-            rationale: `Untested syllabus topic in ${DOMAIN_META[pick.domain].shortName} — unlock full heatmap coverage.`,
+            rationale: `Untested ${classLabel} topic in ${DOMAIN_META[pick.domain].shortName} — unlock full heatmap coverage.`,
             steps: [
               `Preview "${sheet.topic}" in the Concept Library (3 min).`,
               `Solve 6 ${DOMAIN_META[pick.domain].shortName} questions to log baseline mastery.`,
@@ -433,7 +460,7 @@ export function generateWeeklyStudyRoadmap(
               'Run one 90-second Mental Sprint and aim to beat your best score.',
               'Spot any shortcut tricks you can apply in Olympiad drills.',
             ],
-            conceptSheet: resolveConceptForTopic('mental', 'Number Series'),
+            conceptSheet: resolveConceptForTopic('mental', classMeta.domainSyllabus.mental[0], activeGrade),
           })
         );
       } else {
@@ -446,12 +473,12 @@ export function generateWeeklyStudyRoadmap(
             actionLabel: 'Weekly Benchmark',
             estimatedMinutes: 10,
             questionTarget: 12,
-            rationale: 'Balanced end-of-week check across all four Class 8 pillars.',
+            rationale: `Balanced end-of-week check across all four ${classLabel} pillars.`,
             steps: [
               'Complete one 12-question adaptive diagnostic.',
               'Review your Learning Velocity forecast in the Progress tab.',
             ],
-            conceptSheet: resolveConceptForTopic(dom, DOMAIN_META[dom].syllabusFocus[0]),
+            conceptSheet: resolveConceptForTopic(dom, classMeta.domainSyllabus[dom][0], activeGrade),
           })
         );
       }

@@ -246,6 +246,225 @@ const STREAM_TOPIC_TIPS: Record<string, QuickTipEntry> = {
     category: 'Policy-to-Impact Chain',
     tip: 'Anchor each era by sequence—revenue system or reform first, economic pressure second, and resistance movement third.',
   },
+  // Class 7 NCERT Topics
+  'Integers & Rational Fractions': {
+    category: 'Sign-Parity Check',
+    tip: 'Count negative signs first—an even count gives a positive product, odd gives negative, and subtracting a negative flips to addition.',
+  },
+  'Simple Equations': {
+    category: 'Reverse-Operations Sweep',
+    tip: 'Undo addition or subtraction before dividing by the x coefficient: x = (c − b) ÷ a.',
+  },
+  'Triangles & Angle Properties': {
+    category: 'Exterior Sum Shortcut',
+    tip: 'Add the two opposite interior angles directly to get the exterior angle without subtracting from 180° first.',
+  },
+  'Comparing Quantities & %': {
+    category: 'Percent-of-Base Anchor',
+    tip: 'Move the decimal one place left for 10% and two places left for 1%, and always base profit/loss on Cost Price.',
+  },
+  'Perimeter & Area Basics': {
+    category: 'Half-Perimeter Shortcut',
+    tip: 'Divide a rectangle’s perimeter by 2 first to get (length + breadth), then subtract the given side.',
+  },
+  'Arithmetic Pattern Series': {
+    category: 'Constant-Gap Check',
+    tip: 'Subtract consecutive terms left to right—spot equal jumps or consecutive odd increments (+3, +5, +7, +9) instantly.',
+  },
+  'Alphabet & Number Coding': {
+    category: 'First-and-Last Filter',
+    tip: 'Test the letter shift on only the first and last letters first to eliminate wrong choices in seconds.',
+  },
+  'Cardinal Direction Sense': {
+    category: 'Perpendicular Triple Scan',
+    tip: 'Cancel opposite North/South or East/West legs first, then apply the 3-4-5 right triangle rule.',
+  },
+  'Mirror Symmetry & Counting': {
+    category: 'n(n+1)/2 Triangle Count',
+    tip: 'For triangles sharing one apex along n base segments, sum 1 + 2 + ... + n = n(n + 1) ÷ 2.',
+  },
+  'Heat & Temperature Scales': {
+    category: 'Transfer-Mode Split',
+    tip: 'Match solids to conduction, fluids/winds to convection, and vacuum heat to radiation without mixing them.',
+  },
+  'Acids, Bases & Indicators': {
+    category: 'Indicator Colour Anchor',
+    tip: 'Remember B-R (Base turns turmeric Red, Acid turns Blue litmus Red) and Acid + Base neutralise into salt + water.',
+  },
+  'Physical & Chemical Changes': {
+    category: 'New-Substance Test',
+    tip: 'Ask if a brand-new product (gas, rust, colour precipitate) formed—state/shape changes alone remain physical.',
+  },
+  'Electric Circuits & Heating': {
+    category: 'Low-Melt Safety Rule',
+    tip: 'Heaters need high-melting nichrome coils while fuses need low-melting alloys to snap open on current surges.',
+  },
+  'Respiration & Plant Transport': {
+    category: 'Xy-W / Ph-F Pair',
+    tip: 'Link Xylem to upward Water transport and Phloem to multi-directional Food distribution.',
+  },
+  'Earth Interior & Atmosphere': {
+    category: 'Layer-by-Altitude Ladder',
+    tip: 'Anchor Troposphere for weather, Stratosphere for ozone, and remember air moves from high to low pressure.',
+  },
+  'Water Cycle & Ocean Currents': {
+    category: 'Current-Mixing Hotspot',
+    tip: 'Where warm and cold currents meet, nutrient mixing feeds dense plankton and rich fisheries.',
+  },
+  'State Government & Equality': {
+    category: 'Majority-to-Minister Chain',
+    tip: 'Citizens elect MLAs, and the majority coalition selects the Chief Minister accountable to the Vidhan Sabha.',
+  },
+  'Medieval Kingdoms & Heritage': {
+    category: 'Trade & Coinage Link',
+    tip: 'Standardised currency solves barter’s double coincidence of wants and speeds tax collection across empires.',
+  },
+  // Class 9 NCERT Topics
+  'Number Systems & Surds': {
+    category: 'Conjugate & Cancel',
+    tip: 'Multiply by the conjugate (√a − √b) to clear square roots below, or rewrite bases as powers to cancel fractional exponents.',
+  },
+  'Polynomials & Factorisation': {
+    category: 'p(a) Remainder Shortcut',
+    tip: 'Skip long division—plug x = a straight into p(x) to get the remainder on dividing by (x − a).',
+  },
+  'Coordinate Geometry': {
+    category: 'Swap-Axis Distance Rule',
+    tip: 'Distance from the x-axis equals |y| and distance from the y-axis equals |x|—never mix the coordinates.',
+  },
+  "Heron's Formula & Triangles": {
+    category: 'Right-Triple Bypass',
+    tip: 'Check if a² + b² = c² before using Heron’s square root—½ × base × height solves right triples instantly.',
+  },
+  'Surface Areas & Volumes': {
+    category: 'One-Third Cone Rule',
+    tip: 'A cone holds exactly 1/3 the volume of a cylinder with equal radius and height, and l² = r² + h².',
+  },
+  'Second-Order & Square Series': {
+    category: 'Layer-2 Gap Scan',
+    tip: 'Write the differences of differences when jumps keep growing—a constant Layer 2 gives the next step directly.',
+  },
+  'Logical Venn & Syllogisms': {
+    category: 'Subset-Chain Check',
+    tip: 'Draw nested sets from "All A are B"—properties flow inward cleanly, never automatically outward.',
+  },
+  'Blood Relations & Coded Logic': {
+    category: 'Work From "My" Outward',
+    tip: 'Always decode family-tree sentences backwards from the speaker ("my...") one generation link at a time.',
+  },
+  'Cube Nets & Spatial Folding': {
+    category: '12(n − 2) Edge Formula',
+    tip: 'On an n×n×n painted cube, 8 corners have 3 painted faces, 12(n−2) edge cubes have 2, and 6(n−2)² face cubes have 1.',
+  },
+  'Laws of Motion & Inertia': {
+    category: 'F = ma Two-Step',
+    tip: 'Divide unbalanced net force by mass first for acceleration, then multiply by time using v = u + at.',
+  },
+  'Gravitation & Buoyancy': {
+    category: 'Inverse-Square Gravity',
+    tip: 'Doubling separation cuts gravitational force to 1/4 (1/d²), and Moon weight is 1/6 of Earth weight.',
+  },
+  'Work, Energy & Power': {
+    category: 'Square Velocity First',
+    tip: 'In KE = ½mv², doubling speed quadruples kinetic energy, while perpendicular forces do zero work.',
+  },
+  'Atoms, Molecules & Mole Concept': {
+    category: 'Mass ÷ Molar Mass',
+    tip: 'Add atomic masses to lock the molar mass in g/mol first, then divide sample grams by molar mass for moles.',
+  },
+  'Cell Organelles & Tissues': {
+    category: 'Organelle Signature Role',
+    tip: 'Pair mitochondria with ATP energy, chloroplasts with sugar synthesis, and xylem/phloem with transport.',
+  },
+  'India Size, Drainage & Monsoon': {
+    category: 'Windward vs Rain-Shadow',
+    tip: 'Moist winds drop heavy rain climbing windward mountains and warm dryly descending on the leeward side.',
+  },
+  'Constitutional Design & Elections': {
+    category: 'Referee Independence',
+    tip: 'An independent Election Commission guarantees neutral rules free from incumbent cabinet influence.',
+  },
+  'French Revolution & Modern History': {
+    category: 'Estate Vote Ratio Trap',
+    tip: 'Notice the Third Estate walked out because "1 vote per Estate" let 2 privileged Estates outvote 98% of citizens.',
+  },
+  'People as Resource & Poverty': {
+    category: 'Zero-Marginal-Output Cue',
+    tip: 'Whenever removing extra farm hands keeps total harvest unchanged, you are looking at disguised unemployment.',
+  },
+  // Class 10 NCERT Topics
+  'Quadratic Equations': {
+    category: 'Vieta Sum & Product',
+    tip: 'Read α + β = −b/a and αβ = c/a straight off coefficients without solving the quadratic formula.',
+  },
+  'Arithmetic Progressions': {
+    category: '(n − 1) Step Rule',
+    tip: 'Always multiply common difference d by (n − 1) rather than n when jumping from the 1st term to aₙ.',
+  },
+  'Trigonometry & Heights': {
+    category: '30-45-60 Anchor Values',
+    tip: 'Lock tan 45° = 1, tan 60° = √3, and tan 30° = 1/√3 to solve tower elevation heights in one multiplication.',
+  },
+  'Coordinate Distance & Circles': {
+    category: '90° Tangent Triple',
+    tip: 'Radius meets tangent at 90°, turning centre-to-point distance, radius, and tangent into a Pythagorean right triangle.',
+  },
+  'Probability & Statistics': {
+    category: 'Complement & Empirical Rule',
+    tip: 'Compute P(not E) as 1 − P(E), and link central tendencies via 3 Median = Mode + 2 Mean.',
+  },
+  'Compound Sequences & Matrices': {
+    category: 'Double-Plus-Offset Scan',
+    tip: 'Compare each term against 2 × previous first to catch 2·Tₙ ± k recurrence sequences immediately.',
+  },
+  'Conditional Statement Deduction': {
+    category: 'Flip-and-Negate Test',
+    tip: 'To get the guaranteed equivalent of "If P then Q", flip both clauses and negate them: "If not Q then not P".',
+  },
+  'Multi-Variable Analytical Caselets': {
+    category: 'Fixed-Anchor First',
+    tip: 'Lock absolute positions (like Period 4) and consecutive-pair blocks first before checking exclusions.',
+  },
+  'Spatial Projection & Bearings': {
+    category: 'Clockwise Bearing Math',
+    tip: 'Count compass bearings clockwise from North (000° → E 090° → S 180° → W 270°) before checking net triangles.',
+  },
+  'Refraction, Lenses & Eye': {
+    category: 'Metre-Power Sign Check',
+    tip: 'Convert focal length to metres before taking 1/f for dioptres—convex lenses are positive (+), concave negative (−).',
+  },
+  "Electricity & Ohm's Law": {
+    category: 'Equal-Parallel Half Rule',
+    tip: 'Add series resistors straight, divide equal parallel resistors by branch count (R/n), and apply I = V/R_eq.',
+  },
+  'Chemical Reactions & pH': {
+    category: '7-Anchor Neutralisation',
+    tip: 'Values below 7 are acidic and above 7 basic; pairing an acid and base neutralises both into salt and water.',
+  },
+  'Metals, Carbon & Reactivity': {
+    category: '2n + 2 Alkane Formula',
+    tip: 'Saturated alkanes follow CₙH₂ₙ₊₂—double the carbons and add 2 hydrogens to verify single-bonded chains.',
+  },
+  'Life Processes & Heredity': {
+    category: '3:1 F₂ Monohybrid Rule',
+    tip: 'Selfing heterozygous hybrids (Tt × Tt) reliably gives a 3 dominant : 1 recessive phenotype ratio.',
+  },
+  'Nationalism in India & Europe': {
+    category: 'Timeline Anchor Dates',
+    tip: 'Pair 1920–22 with Non-Cooperation, 1930 Dandi Salt March with Civil Disobedience, and 1942 with Quit India.',
+  },
+  'Federalism & Power Sharing': {
+    category: '3-List Jurisdiction Split',
+    tip: 'Union handles Defence/Currency, States handle Police/Agri, and shared Concurrent subjects default to Union if in conflict.',
+  },
+  'Resources, Minerals & Agriculture': {
+    category: 'Soil-Crop Pair Match',
+    tip: 'Link Deccan basalt black (regur) soil directly to cotton moisture retention and Indo-Gangetic plains to alluvial farming.',
+  },
+  'Economy Sectors & Globalisation': {
+    category: 'Nature-Factory-Service Split',
+    tip: 'Classify raw extraction as Primary, manufacturing as Secondary, and transport/banking/IT as Tertiary—counting only final goods in GDP.',
+  },
 };
 
 const DOMAIN_FALLBACK_TIPS: Record<DomainId, QuickTipEntry> = {

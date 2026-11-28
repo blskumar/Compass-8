@@ -63,7 +63,8 @@ export function mergeLabContext(
 
 export function buildQuickStudyPrompts(
   context: ActiveLabQuestionContext | null,
-  mentorMode: boolean
+  mentorMode: boolean,
+  classLabel: string = 'NCERT'
 ): QuickStudyPrompt[] {
   const prompts: QuickStudyPrompt[] = [];
 
@@ -93,7 +94,7 @@ export function buildQuickStudyPrompts(
   prompts.push({
     id: 'formula-rule',
     label: 'Key formula / trap',
-    message: 'What is the main formula or common Class 8 trap to watch out for here?',
+    message: `What is the main formula or common ${classLabel} trap to watch out for here?`,
   });
 
   return prompts.slice(0, 3);

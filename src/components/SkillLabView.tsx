@@ -10,8 +10,10 @@ import {
   Zap,
 } from 'lucide-react';
 import { DOMAIN_META, DomainId } from '../types/aptitude';
+import { useClassTrack } from '../context/ClassContext';
 import { useMentor } from '../context/MentorContext';
 import { useSound } from '../context/SoundContext';
+import { CLASS_TRACKS } from '../data/syllabusCatalog';
 import {
   buildRatioLabChallenge,
   buildScienceLabChallenge,
@@ -652,7 +654,7 @@ function ForcePressureLab({ onPractice }: { onPractice: () => void }) {
               Force, Contact Area &amp; Pressure Simulator
             </h2>
             <p className="text-xs text-[#6B6A62] dark:text-[#8D8A7F] mt-0.5">
-              Class 8 Physics: observe why snowshoes float while narrow blades slice effortlessly.
+              Physics Lab: observe why snowshoes float while narrow blades slice effortlessly.
             </p>
           </div>
           <span className={`font-mono text-xs font-semibold ${statusInfo.color}`}>
@@ -718,7 +720,7 @@ function ForcePressureLab({ onPractice }: { onPractice: () => void }) {
         {/* Real-World Presets */}
         <div className="space-y-2">
           <p className="text-xs font-semibold text-[#3F3E38] dark:text-[#D6D3C8]">
-            Compare Real Class 8 Scenarios
+            Compare Real-World Scenarios
           </p>
           <div className="flex flex-wrap gap-2">
             <button
@@ -1243,6 +1245,8 @@ export function SkillLabView({
   const resolvedInitialMeta = initialModuleId ? getModuleMeta(initialModuleId) : null;
   const startDomain: DomainId = initialDomain ?? resolvedInitialMeta?.domain ?? 'math';
 
+  const { activeClass } = useClassTrack();
+  const activeClassMeta = CLASS_TRACKS[activeClass];
   const [activeTab, setActiveTab] = useState<DomainId>(startDomain);
   const [activeModuleByDomain, setActiveModuleByDomain] = useState<Record<DomainId, SubModuleId>>(() => {
     const base: Record<DomainId, SubModuleId> = {
@@ -1328,6 +1332,10 @@ export function SkillLabView({
       <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-5">
         <div className="space-y-1.5">
           <p className="text-xs font-medium text-[#6B6A62] dark:text-[#8D8A7F]">
+            <span className="font-semibold text-[#18181B] dark:text-[#F3F1EA]">
+              {activeClassMeta.shortLabel}
+            </span>{' '}
+            <span aria-hidden="true">·</span>{' '}
             Session Skill:{' '}
             <span className="font-semibold text-[#134E4A] dark:text-[#2DD4BF]">
               {DOMAIN_META[activeTab].shortName} · {currentModuleMeta.label}
@@ -1341,8 +1349,8 @@ export function SkillLabView({
             Interactive Skill Upgrade Labs
           </h1>
           <p className="text-sm sm:text-base text-[#57564F] dark:text-[#A3A095] max-w-2xl">
-            Each login opens a fresh, non-repeating Class 8 simulator alongside continuous timed
-            learnings until your Focus Session finishes.
+            Each login opens a fresh, non-repeating {activeClassMeta.shortLabel} simulator alongside
+            continuous timed learnings until your Focus Session finishes.
           </p>
         </div>
         <div
@@ -1553,7 +1561,8 @@ export function SkillLabView({
       </div>
 
       <p className="text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
-        Active pillar: {DOMAIN_META[activeTab].name} · {DOMAIN_META[activeTab].syllabusFocus.join(' · ')}
+        Active pillar ({activeClassMeta.shortLabel}): {DOMAIN_META[activeTab].name} ·{' '}
+        {activeClassMeta.domainSyllabus[activeTab].join(' · ')}
       </p>
 
       <StudyPartnerChatBubble />

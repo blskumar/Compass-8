@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, BookOpen, Grid3X3 } from 'lucide-react';
+import { useClassTrack } from '../context/ClassContext';
+import { CLASS_TRACKS } from '../data/syllabusCatalog';
 import { DomainId, StudentProgress } from '../types/aptitude';
 import {
   buildSubjectMasteryHeatmap,
@@ -55,7 +57,11 @@ export function SubjectMasteryHeatmap({
   onStartDomainTest,
   onRefreshConcept,
 }: SubjectMasteryHeatmapProps) {
-  const summary = useMemo(() => buildSubjectMasteryHeatmap(progress), [progress]);
+  const { activeClass, combinedGrades } = useClassTrack();
+  const summary = useMemo(
+    () => buildSubjectMasteryHeatmap(progress, activeClass, combinedGrades),
+    [progress, activeClass, combinedGrades]
+  );
   const [selectedCellKey, setSelectedCellKey] = useState<string>(
     () => summary.defaultInspectedCell.key
   );
@@ -107,8 +113,9 @@ export function SubjectMasteryHeatmap({
             Subject Mastery Heatmap
           </h2>
           <p className="text-xs sm:text-sm text-[#57564F] dark:text-[#A3A095] max-w-2xl">
-            Sub-topics color-coded by historical accuracy across all four Class 8 domains. Select
-            any tile to inspect pace details or refresh theory.
+            Sub-topics color-coded by historical accuracy across all four{' '}
+            {CLASS_TRACKS[activeClass].shortLabel} domains. Select any tile to inspect pace details
+            or refresh theory.
           </p>
         </div>
 

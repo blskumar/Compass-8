@@ -37,8 +37,8 @@ export function buildStudyPartnerSystemInstruction(
   questionContext?: ActiveLabQuestionContext | null
 ): string {
   const parts: string[] = [
-    'You are the Compass 8 Study Partner, a supportive Class 8 tutor inside an interactive quantitative and aptitude Skill Lab.',
-    'Keep explanations clear, accurate, and concise (around 3 to 5 short sentences, or a clean 3-step example) suitable for a 13–14 year old student.',
+    'You are the ScholarQuest Study Partner, a supportive tutor supporting Classes 7, 8, 9, and 10 inside an interactive quantitative and aptitude Skill Lab.',
+    'Keep explanations clear, accurate, and concise (around 3 to 5 short sentences, or a clean 3-step example) suitable for middle and high school students (Grades 7–10).',
     'Use plain text with clear line breaks rather than heavy markdown tables or raw HTML.',
   ];
 
@@ -80,7 +80,7 @@ export function buildStudyPartnerSystemInstruction(
     parts.push(`Current Skill Lab Context:\n${contextBlock}`);
   } else {
     parts.push(
-      'No specific lab challenge is attached right now; answer the student’s Class 8 math, mental ability, science, or social studies question with clear intuition and a quick example.'
+      'No specific lab challenge is attached right now; answer the student’s Classes 7–10 NCERT & Olympiad math, mental ability, science, or social studies question with clear intuition and a quick example.'
     );
   }
 

@@ -1,7 +1,27 @@
-import { StudentProgress } from '../types/aptitude';
+import { getAllTopicCatalog } from '../data/questionEngine';
+import { CLASS_TRACKS, GRADE_LEVELS } from '../data/syllabusCatalog';
+import { ClassTrackId, GradeLevel, StudentProgress } from '../types/aptitude';
 
 export const CLASS_8_PROFICIENCY_GOAL = 250;
 export const TOTAL_SYLLABUS_TOPICS = 22;
+
+export function getClassProficiencyGoal(
+  classTrack: ClassTrackId = 'class8',
+  combinedGrades: GradeLevel[] = [...GRADE_LEVELS]
+): number {
+  switch (classTrack) {
+    case 'class7':
+      return 200;
+    case 'class8':
+      return CLASS_8_PROFICIENCY_GOAL;
+    case 'class9':
+      return 300;
+    case 'class10':
+      return 350;
+    case 'combined':
+      return Math.max(250, Math.min(4, combinedGrades.length || GRADE_LEVELS.length) * 100);
+  }
+}
 
 export interface MilestoneTierDef {
   id: string;
@@ -20,12 +40,14 @@ export interface InspirationalMilestonesSummary {
   totalSolved: number;
   totalCorrect: number;
   goal: number;
+  goalTitle: string;
   percentComplete: number;
   exactPercent: number;
   remaining: number;
   exceededBy: number;
   goalReached: boolean;
   topicsTouched: number;
+  topicsTotal: number;
   accuracyPct: number | null;
   currentTier: MilestoneTierStatus | null;
   nextTier: MilestoneTierStatus | null;
@@ -61,11 +83,46 @@ export const PROFICIENCY_MILESTONE_TIERS: MilestoneTierDef[] = [
   },
 ];
 
+function buildTiersForGoal(
+  safeGoal: number,
+  goalTitle: string
+): MilestoneTierDef[] {
+  if (safeGoal === CLASS_8_PROFICIENCY_GOAL && goalTitle === 'Class 8 Proficiency Goal') {
+    return PROFICIENCY_MILESTONE_TIERS;
+  }
+  return [
+    {
+      ...PROFICIENCY_MILESTONE_TIERS[0],
+      threshold: Math.max(10, Math.round(safeGoal * 0.1)),
+    },
+    {
+      ...PROFICIENCY_MILESTONE_TIERS[1],
+      threshold: Math.max(25, Math.round(safeGoal * 0.3)),
+    },
+    {
+      ...PROFICIENCY_MILESTONE_TIERS[2],
+      threshold: Math.max(50, Math.round(safeGoal * 0.6)),
+    },
+    {
+      ...PROFICIENCY_MILESTONE_TIERS[3],
+      threshold: safeGoal,
+      title: goalTitle.replace(/ Goal$/, ''),
+    },
+  ];
+}
+
 export function computeInspirationalMilestones(
   progress: StudentProgress,
-  goal: number = CLASS_8_PROFICIENCY_GOAL
+  goal?: number,
+  classTrack: ClassTrackId = 'class8',
+  combinedGrades: GradeLevel[] = [...GRADE_LEVELS]
 ): InspirationalMilestonesSummary {
-  const safeGoal = Math.max(1, Math.round(goal));
+  const defaultGoal = getClassProficiencyGoal(classTrack, combinedGrades);
+  const safeGoal = Math.max(1, Math.round(goal ?? defaultGoal));
+  const classLabel =
+    classTrack === 'combined' ? 'Classes 7–10 Combined' : CLASS_TRACKS[classTrack].shortLabel;
+  const goalTitle = `${classLabel} Proficiency Goal`;
+
   const totalSolved = Math.max(0, Math.round(progress.totalSolved || 0));
   const totalCorrect = Math.max(0, Math.round(progress.totalCorrect || 0));
 
@@ -76,15 +133,28 @@ export function computeInspirationalMilestones(
   const exceededBy = Math.max(0, totalSolved - safeGoal);
   const goalReached = totalSolved >= safeGoal;
 
-  const topicsTouched = Math.min(
-    TOTAL_SYLLABUS_TOPICS,
-    Object.values(progress.topicStats || {}).filter((t) => t && t.attempts > 0).length
+  const catalog = getAllTopicCatalog(classTrack).filter(
+    (entry) => classTrack !== 'combined' || combinedGrades.includes(entry.grade)
   );
+  const topicsTotal =
+    classTrack === 'class8' ? TOTAL_SYLLABUS_TOPICS : Math.max(1, catalog.length);
+
+  const touchedEntries = Object.values(progress.topicStats || {}).filter((t) => t && t.attempts > 0);
+  const classMatchedTouched =
+    classTrack === 'class8'
+      ? touchedEntries.length
+      : catalog.filter((entry) => {
+          const stat = progress.topicStats?.[`${entry.domain}::${entry.topic}`];
+          return Boolean(stat && stat.attempts > 0);
+        }).length;
+  const topicsTouched = Math.min(topicsTotal, classMatchedTouched);
+
   const accuracyPct =
     totalSolved > 0 ? Math.min(100, Math.round((totalCorrect / totalSolved) * 100)) : null;
 
+  const tierDefs = buildTiersForGoal(safeGoal, goalTitle);
   let foundNext = false;
-  const tiers: MilestoneTierStatus[] = PROFICIENCY_MILESTONE_TIERS.map((tier) => {
+  const tiers: MilestoneTierStatus[] = tierDefs.map((tier) => {
     const reached = totalSolved >= tier.threshold;
     const isNext = !reached && !foundNext;
     if (isNext) {
@@ -102,15 +172,15 @@ export function computeInspirationalMilestones(
   const currentTier = reachedTiers.length > 0 ? reachedTiers[reachedTiers.length - 1] : null;
   const nextTier = tiers.find((t) => t.isNext) ?? null;
 
-  let headlineTitle = 'Begin Your Class 8 Proficiency Climb';
-  let headlineMessage = `Answer ${safeGoal} questions across all four pillars to reach the Class 8 Proficiency Goal — start with ${tiers[0].threshold} questions for your First Spark.`;
+  let headlineTitle = `Begin Your ${goalTitle} Climb`;
+  let headlineMessage = `Answer ${safeGoal} questions across all four pillars to reach the ${goalTitle} — start with ${tierDefs[0].threshold} questions for your First Spark.`;
 
   if (goalReached) {
-    headlineTitle = 'Class 8 Proficiency Goal Achieved';
+    headlineTitle = `${goalTitle} Achieved`;
     headlineMessage =
       exceededBy > 0
         ? `You have answered ${totalSolved} questions (+${exceededBy} beyond the ${safeGoal}-question goal) — keep refining speed and Olympiad depth.`
-        : `You have answered all ${safeGoal} questions in the Class 8 Proficiency Goal! Every new session pushes your mastery even further.`;
+        : `You have answered all ${safeGoal} questions in the ${goalTitle}! Every new session pushes your mastery even further.`;
   } else if (currentTier && nextTier) {
     headlineTitle = `${currentTier.title} · Milestone Unlocked`;
     headlineMessage = `${currentTier.quote} Only ${nextTier.remainingToTier} more ${
@@ -127,12 +197,14 @@ export function computeInspirationalMilestones(
     totalSolved,
     totalCorrect,
     goal: safeGoal,
+    goalTitle,
     percentComplete,
     exactPercent,
     remaining,
     exceededBy,
     goalReached,
     topicsTouched,
+    topicsTotal,
     accuracyPct,
     currentTier,
     nextTier,

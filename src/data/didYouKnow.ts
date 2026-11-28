@@ -1,9 +1,11 @@
-import { DomainId } from '../types/aptitude';
+import { ClassTrackId, DomainId, GradeLevel } from '../types/aptitude';
+import { GRADE_LEVELS } from './syllabusCatalog';
 
 export type DidYouKnowKind = 'Aptitude Tip' | 'Science Fact' | 'History & Atlas Note';
 
 export interface DidYouKnowEntry {
   id: string;
+  grade?: GradeLevel;
   domain: DomainId;
   kind: DidYouKnowKind;
   title: string;
@@ -12,8 +14,39 @@ export interface DidYouKnowEntry {
 }
 
 export const DID_YOU_KNOW_ENTRIES: DidYouKnowEntry[] = [
+  // --- CLASS 7 NCERT HIGHLIGHTS ---
+  {
+    id: 'c7-math-exterior-angle',
+    grade: 7,
+    domain: 'math',
+    kind: 'Aptitude Tip',
+    title: 'Add two inside corners to get the outside angle instantly',
+    body: 'In NCERT Class 7 Triangles, extending one side forms an exterior angle that always equals the sum of the two non-adjacent interior angles—saving a subtraction from 180°.',
+    takeaway: 'Exterior ∠  =  Opposite ∠A + Opposite ∠B',
+  },
+  {
+    id: 'c7-sci-sea-breeze',
+    grade: 7,
+    domain: 'science',
+    kind: 'Science Fact',
+    title: 'Coastal winds flip direction between afternoon and midnight',
+    body: 'Soil heats up and cools down much faster than ocean water. Warm land air rises during sunny afternoons to pull in cool sea breeze, then reverses as land breeze at night.',
+    takeaway: 'Day = Sea → Land breeze  ·  Night = Land → Sea breeze',
+  },
+  {
+    id: 'c7-soc-barter-coinage',
+    grade: 7,
+    domain: 'social',
+    kind: 'History & Atlas Note',
+    title: 'Standardised coins solved the barter double-coincidence puzzle',
+    body: 'Before money, a potter wanting wheat had to find a farmer who specifically wanted clay pots. Metallic punch-marked and stamped coins allowed empires to tax and trade across continents.',
+    takeaway: 'Money = Portable medium of exchange + unit of account',
+  },
+
+  // --- CLASS 8 CORE HIGHLIGHTS ---
   {
     id: 'math-percent-symmetry',
+    grade: 8,
     domain: 'math',
     kind: 'Aptitude Tip',
     title: 'Percentages work in both directions',
@@ -22,6 +55,7 @@ export const DID_YOU_KNOW_ENTRIES: DidYouKnowEntry[] = [
   },
   {
     id: 'math-square-ending-5',
+    grade: 8,
     domain: 'math',
     kind: 'Aptitude Tip',
     title: 'Square any number ending in 5 in two seconds',
@@ -30,6 +64,7 @@ export const DID_YOU_KNOW_ENTRIES: DidYouKnowEntry[] = [
   },
   {
     id: 'math-divisibility-11',
+    grade: 8,
     domain: 'math',
     kind: 'Aptitude Tip',
     title: 'The alternating-sum test for 11',
@@ -38,14 +73,16 @@ export const DID_YOU_KNOW_ENTRIES: DidYouKnowEntry[] = [
   },
   {
     id: 'math-pythagorean-scaling',
+    grade: 8,
     domain: 'math',
     kind: 'Aptitude Tip',
     title: 'Scale one right triangle to solve dozens',
-    body: 'Most Class 8 mensuration and direction problems hide multiples of the 3-4-5 or 5-12-13 right triangles. Spot the common factor first to skip squaring large numbers.',
+    body: 'Most middle-school mensuration and direction problems hide multiples of the 3-4-5 or 5-12-13 right triangles. Spot the common factor first to skip squaring large numbers.',
     takeaway: '15, 20, ?  =  5 × (3, 4, 5)  →  Hypotenuse = 25',
   },
   {
     id: 'mental-second-difference',
+    grade: 8,
     domain: 'mental',
     kind: 'Aptitude Tip',
     title: 'Two rows of subtraction crack quadratic series',
@@ -54,6 +91,7 @@ export const DID_YOU_KNOW_ENTRIES: DidYouKnowEntry[] = [
   },
   {
     id: 'mental-clock-angle-rule',
+    grade: 8,
     domain: 'mental',
     kind: 'Aptitude Tip',
     title: 'Hour hands never wait for the minute hand',
@@ -62,6 +100,7 @@ export const DID_YOU_KNOW_ENTRIES: DidYouKnowEntry[] = [
   },
   {
     id: 'mental-compass-net-displacement',
+    grade: 8,
     domain: 'mental',
     kind: 'Aptitude Tip',
     title: 'Cancel opposite walks before drawing a path',
@@ -70,6 +109,7 @@ export const DID_YOU_KNOW_ENTRIES: DidYouKnowEntry[] = [
   },
   {
     id: 'mental-mirror-alphabet',
+    grade: 8,
     domain: 'mental',
     kind: 'Aptitude Tip',
     title: 'Opposite letter pairs always sum to 27',
@@ -78,6 +118,7 @@ export const DID_YOU_KNOW_ENTRIES: DidYouKnowEntry[] = [
   },
   {
     id: 'science-pascals-barrel',
+    grade: 8,
     domain: 'science',
     kind: 'Science Fact',
     title: 'Blaise Pascal burst a wooden barrel with one jug of water',
@@ -86,6 +127,7 @@ export const DID_YOU_KNOW_ENTRIES: DidYouKnowEntry[] = [
   },
   {
     id: 'science-kaleidoscope-mirrors',
+    grade: 8,
     domain: 'science',
     kind: 'Science Fact',
     title: 'Why two mirrors at 60° form exactly five images',
@@ -94,6 +136,7 @@ export const DID_YOU_KNOW_ENTRIES: DidYouKnowEntry[] = [
   },
   {
     id: 'science-sound-in-water',
+    grade: 8,
     domain: 'science',
     kind: 'Science Fact',
     title: 'Sound sprints more than four times faster underwater',
@@ -102,6 +145,7 @@ export const DID_YOU_KNOW_ENTRIES: DidYouKnowEntry[] = [
   },
   {
     id: 'science-electroplating-faraday',
+    grade: 8,
     domain: 'science',
     kind: 'Science Fact',
     title: 'A thin coat of chromium protects steel from rust',
@@ -110,6 +154,7 @@ export const DID_YOU_KNOW_ENTRIES: DidYouKnowEntry[] = [
   },
   {
     id: 'social-eratosthenes-earth',
+    grade: 8,
     domain: 'social',
     kind: 'History & Atlas Note',
     title: 'Eratosthenes measured Earth with a stick and a ratio',
@@ -118,6 +163,7 @@ export const DID_YOU_KNOW_ENTRIES: DidYouKnowEntry[] = [
   },
   {
     id: 'social-ist-mirzapur',
+    grade: 8,
     domain: 'social',
     kind: 'History & Atlas Note',
     title: 'Why Indian Standard Time sits on 82.5° East',
@@ -126,6 +172,7 @@ export const DID_YOU_KNOW_ENTRIES: DidYouKnowEntry[] = [
   },
   {
     id: 'social-map-scale-ratio',
+    grade: 8,
     domain: 'social',
     kind: 'Aptitude Tip',
     title: 'Drop five zeros to turn centimetres into kilometres',
@@ -134,22 +181,93 @@ export const DID_YOU_KNOW_ENTRIES: DidYouKnowEntry[] = [
   },
   {
     id: 'social-constitutional-checks',
+    grade: 8,
     domain: 'social',
     kind: 'History & Atlas Note',
     title: 'Why the Indian Constitution divides power three ways',
     body: 'Adopted on 26 November 1949 and enforced on 26 January 1950, the Constitution separates the Legislature, Executive, and Judiciary so each branch can audit the others without concentrating authority.',
     takeaway: 'Law-making (Legislature) · Execution (Executive) · Review (Judiciary)',
   },
+
+  // --- CLASS 9 NCERT HIGHLIGHTS ---
+  {
+    id: 'c9-math-heron-shortcut',
+    grade: 9,
+    domain: 'math',
+    kind: 'Aptitude Tip',
+    title: 'Test for a right triangle before crunching Heron’s square root',
+    body: 'Before computing √(s(s−a)(s−b)(s−c)), check if a² + b² = c². Whenever three sides form a scaled 3-4-5 or 5-12-13 triple, Area = ½ × base × height solves in two seconds.',
+    takeaway: '9² + 12² = 15²  →  Area = ½ × 9 × 12 = 54 cm²',
+  },
+  {
+    id: 'c9-sci-avogadro-mole',
+    grade: 9,
+    domain: 'science',
+    kind: 'Science Fact',
+    title: 'One teaspoon of water holds more molecules than stars in the Milky Way',
+    body: 'Just 18 grams of pure water contains one Avogadro mole—roughly 6.022 × 10²³ H₂O molecules—linking invisible atomic masses straight to laboratory gram balances.',
+    takeaway: '18 g H₂O  =  1 mole  =  6.022 × 10²³ molecules',
+  },
+  {
+    id: 'c9-soc-western-ghats',
+    grade: 9,
+    domain: 'social',
+    kind: 'History & Atlas Note',
+    title: 'Mountains decide which farm valley stays green or dry',
+    body: 'As humid Arabian Sea monsoon winds climb the steep Western Ghats, cooling condenses torrential rain on Konkan and Malabar—leaving leeward Deccan valleys in a rain-shadow.',
+    takeaway: 'Windward ascent = heavy rain  ·  Leeward descent = rain-shadow',
+  },
+
+  // --- CLASS 10 NCERT HIGHLIGHTS ---
+  {
+    id: 'c10-math-vieta-roots',
+    grade: 10,
+    domain: 'math',
+    kind: 'Aptitude Tip',
+    title: 'Find sum and product of quadratic roots without solving for x',
+    body: 'For any ax² + bx + c = 0, Vieta’s relations guarantee α + β = −b/a and αβ = c/a—letting you calculate α² + β² = (α + β)² − 2αβ even when roots are ugly surds.',
+    takeaway: 'x² − 7x + 10 = 0  →  α + β = 7,  αβ = 10',
+  },
+  {
+    id: 'c10-sci-parallel-wiring',
+    grade: 10,
+    domain: 'science',
+    kind: 'Science Fact',
+    title: 'Adding parallel branches actually lowers total circuit resistance',
+    body: 'Each new parallel path opens an extra highway for electrons between the same two voltage points, lowering equivalent resistance R_eq below the smallest individual resistor.',
+    takeaway: 'Two equal R in parallel  =  R / 2  (current doubles!)',
+  },
+  {
+    id: 'c10-soc-gdp-final-goods',
+    grade: 10,
+    domain: 'social',
+    kind: 'History & Atlas Note',
+    title: 'Why GDP counts the loaf of bread, never the wheat flour twice',
+    body: 'In NCERT Class 10 Economics, intermediate goods like wheat and flour are already priced inside the final retail loaf. Counting only final goods and services prevents double-counting output.',
+    takeaway: 'GDP = Market value of all FINAL goods + services in a year',
+  },
 ];
 
 export function pickRandomDidYouKnow(
   excludeId?: string,
-  domainFilter: DomainId | 'all' = 'all'
+  domainFilter: DomainId | 'all' = 'all',
+  classTrack: ClassTrackId = 'class8',
+  combinedGrades: GradeLevel[] = [...GRADE_LEVELS]
 ): DidYouKnowEntry {
-  const pool =
+  const allowedGrades: GradeLevel[] =
+    classTrack === 'combined'
+      ? combinedGrades.length > 0
+        ? combinedGrades
+        : [...GRADE_LEVELS]
+      : [classTrack === 'class7' ? 7 : classTrack === 'class9' ? 9 : classTrack === 'class10' ? 10 : 8];
+
+  const domainPool =
     domainFilter === 'all'
       ? DID_YOU_KNOW_ENTRIES
       : DID_YOU_KNOW_ENTRIES.filter((entry) => entry.domain === domainFilter);
+
+  const classPool = domainPool.filter((entry) => allowedGrades.includes(entry.grade ?? 8));
+  const pool = classPool.length > 0 ? classPool : domainPool;
 
   const candidates =
     excludeId && pool.length > 1 ? pool.filter((entry) => entry.id !== excludeId) : pool;
