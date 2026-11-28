@@ -6,10 +6,12 @@ import { useMentor } from '../context/MentorContext';
 import { getDomainMetrics, getWeakestDomain } from '../utils/storage';
 import { evaluateBadges } from '../utils/badges';
 import { ConceptFocusRequest, ConceptLibrary } from './ConceptLibrary';
+import { CommunityChallengeBoard } from './CommunityChallengeBoard';
 import { DailyGoalModule } from './DailyGoalModule';
 import { DidYouKnowCard } from './DidYouKnowCard';
 import { DraftingRule, Reveal } from './Reveal';
 import { SpacedRepetitionModule } from './SpacedRepetitionModule';
+import { WeeklyRoadmapModule } from './WeeklyRoadmapModule';
 
 interface OverviewViewProps {
   progress: StudentProgress;
@@ -233,6 +235,21 @@ export function OverviewView({
         />
       </Reveal>
 
+      {/* Personalized Weekly Study Roadmap */}
+      <Reveal yOffset={14}>
+        <WeeklyRoadmapModule
+          progress={progress}
+          userId={userId}
+          onReviewConcept={(conceptId, domain) =>
+            setLocalConceptFocus({ conceptId, domain, nonce: Date.now() })
+          }
+          onStartDomainTest={onStartDomainTest}
+          onStartDiagnostic={onStartDiagnostic}
+          onStartSprint={onStartSprint}
+          onOpenLab={onOpenLab}
+        />
+      </Reveal>
+
       {/* Spaced Repetition Review Queue (7-Day Retention & Reinforcement) */}
       <Reveal yOffset={14}>
         <SpacedRepetitionModule
@@ -242,6 +259,14 @@ export function OverviewView({
           }
           onStartDomainTest={onStartDomainTest}
           onStartDiagnostic={onStartDiagnostic}
+        />
+      </Reveal>
+
+      {/* Community Challenge Board (Monthly Leaderboards & Collaborative Goals) */}
+      <Reveal yOffset={14}>
+        <CommunityChallengeBoard
+          progress={progress}
+          onStartDomainTest={onStartDomainTest}
         />
       </Reveal>
 

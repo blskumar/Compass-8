@@ -296,6 +296,7 @@ export default function App() {
         {activeView === 'progress' && (
           <ProgressView
             progress={progress}
+            userId={user?.uid ?? null}
             studentName={studentName}
             syncNotice={syncNotice}
             onStudentNameChange={handleStudentNameChange}

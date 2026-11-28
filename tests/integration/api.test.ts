@@ -6,6 +6,14 @@ import type {
   ProgressRepository,
   ProgressSnapshot,
 } from '../../src/db/repository.ts';
+import type { CommunityRepository } from '../../src/db/communityRepository.ts';
+import {
+  buildCuratedMonthlyChallengeTemplates,
+  CommunityBoardResponse,
+  CommunityChallenge,
+  formatMonthLabel,
+  getCurrentMonthKey,
+} from '../../src/utils/communityChallenges.ts';
 import { getInitialProgress } from '../../src/utils/storage.ts';
 
 function createInMemoryRepo(): ProgressRepository {
@@ -77,6 +85,102 @@ function createInMemoryRepo(): ProgressRepository {
   };
 }
 
+function createInMemoryCommunityRepo(): CommunityRepository {
+  const monthKey = getCurrentMonthKey();
+  let nextId = 1;
+  const challenges: Array<CommunityChallenge & { memberUids: Set<string> }> =
+    buildCuratedMonthlyChallengeTemplates(monthKey).map((tpl) => ({
+      id: nextId++,
+      slug: tpl.slug,
+      monthKey,
+      title: tpl.title,
+      description: tpl.description,
+      kind: tpl.kind,
+      domain: tpl.domain,
+      targetQuestions: tpl.targetQuestions,
+      memberCount: 0,
+      communitySolved: 0,
+      mySolved: 0,
+      joinedByMe: false,
+      isCustom: false,
+      leaderboard: [],
+      memberUids: new Set<string>(),
+    }));
+
+  const buildBoard = (mKey: string, viewerUid?: string | null): CommunityBoardResponse => ({
+    monthKey: mKey,
+    monthLabel: formatMonthLabel(mKey),
+    challenges: challenges.map((ch) => {
+      const joined = viewerUid ? ch.memberUids.has(viewerUid) : false;
+      const leaderboard = Array.from(ch.memberUids).map((uid, idx) => ({
+        rank: idx + 1,
+        memberKey: uid,
+        displayName: uid === 'uid-aarav-8' ? 'Aarav' : 'Class 8 Scholar',
+        questionsSolved: 0,
+        correctCount: 0,
+        accuracy: null,
+        isCurrentUser: viewerUid === uid,
+        joinedAt: idx + 1,
+      }));
+      return {
+        id: ch.id,
+        slug: ch.slug,
+        monthKey: mKey,
+        title: ch.title,
+        description: ch.description,
+        kind: ch.kind,
+        domain: ch.domain,
+        targetQuestions: ch.targetQuestions,
+        memberCount: ch.memberUids.size,
+        communitySolved: 0,
+        mySolved: 0,
+        joinedByMe: joined,
+        isCustom: ch.isCustom,
+        leaderboard,
+      };
+    }),
+  });
+
+  return {
+    async getBoard(mKey, viewerUid) {
+      return buildBoard(mKey, viewerUid);
+    },
+    async joinChallenge(uid, _email, challengeId) {
+      const target = challenges.find((c) => c.id === challengeId);
+      if (!target) throw new Error('CHALLENGE_NOT_FOUND');
+      target.memberUids.add(uid);
+      return buildBoard(monthKey, uid);
+    },
+    async leaveChallenge(uid, _email, challengeId) {
+      const target = challenges.find((c) => c.id === challengeId);
+      if (!target) throw new Error('CHALLENGE_NOT_FOUND');
+      target.memberUids.delete(uid);
+      return buildBoard(monthKey, uid);
+    },
+    async createChallenge(uid, _email, input) {
+      const created: CommunityChallenge & { memberUids: Set<string> } = {
+        id: nextId++,
+        slug: `custom-${nextId}`,
+        monthKey,
+        title: input.title,
+        description: input.description,
+        kind: input.kind,
+        domain: input.domain,
+        targetQuestions: input.targetQuestions,
+        memberCount: 1,
+        communitySolved: 0,
+        mySolved: 0,
+        joinedByMe: true,
+        isCustom: true,
+        leaderboard: [],
+        memberUids: new Set([uid]),
+      };
+      challenges.push(created);
+      return buildBoard(monthKey, uid).challenges.find((c) => c.id === created.id)!;
+    },
+  };
+}
+
 describe('Integration & System Tests: Express REST API & Auth Boundaries', () => {
   const validToken = 'valid-student-token';
   const app = createApiApp({
@@ -87,6 +191,7 @@ describe('Integration & System Tests: Express REST API & Auth Boundaries', () =>
       return { uid: 'uid-aarav-8', email: 'aarav@school.edu', name: 'Aarav' };
     },
     repo: createInMemoryRepo(),
+    communityRepo: createInMemoryCommunityRepo(),
   });
 
   it('serves GET /api/health and GET /api/catalog publicly', async () => {
@@ -121,6 +226,9 @@ describe('Integration & System Tests: Express REST API & Auth Boundaries', () =>
     expect((await request(app).post('/api/sessions').send({})).status).toBe(401);
     expect((await request(app).patch('/api/profile').send({ displayName: 'Test' })).status).toBe(401);
     expect((await request(app).delete('/api/progress')).status).toBe(401);
+    expect((await request(app).post('/api/community/challenges').send({})).status).toBe(401);
+    expect((await request(app).post('/api/community/challenges/1/join')).status).toBe(401);
+    expect((await request(app).delete('/api/community/challenges/1/join')).status).toBe(401);
   });
 
   it('rejects malformed payloads on POST /api/sessions and PATCH /api/profile with 400', async () => {
@@ -202,5 +310,60 @@ describe('Integration & System Tests: Express REST API & Auth Boundaries', () =>
     expect(resetRes.status).toBe(200);
     expect(resetRes.body.progress.totalSolved).toBe(0);
     expect(resetRes.body.progress.sessions).toHaveLength(0);
+  });
+
+  it('supports public reading, validation, creation, joining, and leaving on /api/community/challenges', async () => {
+    const publicBoard = await request(app).get('/api/community/challenges');
+    expect(publicBoard.status).toBe(200);
+    expect(publicBoard.body.challenges).toHaveLength(4);
+    expect(publicBoard.body.challenges[0].joinedByMe).toBe(false);
+
+    const badMonth = await request(app).get('/api/community/challenges?month=bad');
+    expect(badMonth.status).toBe(400);
+
+    const badCreate = await request(app)
+      .post('/api/community/challenges')
+      .set('Authorization', `Bearer ${validToken}`)
+      .send({
+        title: 'Hi',
+        description: 'Short',
+        kind: 'collaborative',
+        domain: 'math',
+        targetQuestions: 5,
+      });
+    expect(badCreate.status).toBe(400);
+
+    const joinRes = await request(app)
+      .post('/api/community/challenges/1/join')
+      .set('Authorization', `Bearer ${validToken}`);
+    expect(joinRes.status).toBe(200);
+    expect(joinRes.body.challenges[0].joinedByMe).toBe(true);
+    expect(joinRes.body.challenges[0].memberCount).toBe(1);
+
+    const createRes = await request(app)
+      .post('/api/community/challenges')
+      .set('Authorization', `Bearer ${validToken}`)
+      .send({
+        title: 'Ratio Masters 100',
+        description: 'Collaborative sprint to solve 100 ratio questions together.',
+        kind: 'collaborative',
+        domain: 'math',
+        targetQuestions: 100,
+      });
+    expect(createRes.status).toBe(201);
+    expect(createRes.body.challenge.isCustom).toBe(true);
+    expect(createRes.body.challenge.joinedByMe).toBe(true);
+
+    const leaveRes = await request(app)
+      .delete('/api/community/challenges/1/join')
+      .set('Authorization', `Bearer ${validToken}`);
+    expect(leaveRes.status).toBe(200);
+    expect(leaveRes.body.challenges[0].joinedByMe).toBe(false);
+    expect(leaveRes.body.challenges[0].memberCount).toBe(0);
+
+    const notFoundJoin = await request(app)
+      .post('/api/community/challenges/9999/join')
+      .set('Authorization', `Bearer ${validToken}`);
+    expect(notFoundJoin.status).toBe(404);
   });
 });

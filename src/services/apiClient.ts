@@ -1,4 +1,9 @@
 import { AnswerAttempt, DomainId, StudentProgress, TestMode } from '../types/aptitude';
+import type {
+  CommunityBoardResponse,
+  CommunityChallenge,
+  CreateChallengeInput,
+} from '../utils/communityChallenges';
 
 export interface CloudProgressResponse {
   studentName: string;
@@ -80,4 +85,57 @@ export async function updateCloudProfileName(
 
 export async function clearCloudProgress(token: string): Promise<CloudProgressResponse> {
   return authorizedFetch<CloudProgressResponse>('/api/progress', token, { method: 'DELETE' });
+}
+
+export async function fetchCommunityChallenges(
+  token?: string | null,
+  monthKey?: string
+): Promise<CommunityBoardResponse> {
+  const query = monthKey ? `?month=${encodeURIComponent(monthKey)}` : '';
+  const headers: Record<string, string> = {};
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const response = await fetch(`/api/community/challenges${query}`, {
+    method: 'GET',
+    headers,
+  });
+
+  if (!response.ok) {
+    throw new Error('Could not load community challenges');
+  }
+  return (await response.json()) as CommunityBoardResponse;
+}
+
+export async function joinCommunityChallenge(
+  token: string,
+  challengeId: number
+): Promise<CommunityBoardResponse> {
+  return authorizedFetch<CommunityBoardResponse>(
+    `/api/community/challenges/${challengeId}/join`,
+    token,
+    { method: 'POST' }
+  );
+}
+
+export async function leaveCommunityChallenge(
+  token: string,
+  challengeId: number
+): Promise<CommunityBoardResponse> {
+  return authorizedFetch<CommunityBoardResponse>(
+    `/api/community/challenges/${challengeId}/join`,
+    token,
+    { method: 'DELETE' }
+  );
+}
+
+export async function createCommunityChallenge(
+  token: string,
+  input: CreateChallengeInput
+): Promise<{ challenge: CommunityChallenge }> {
+  return authorizedFetch<{ challenge: CommunityChallenge }>('/api/community/challenges', token, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
 }

@@ -13,8 +13,18 @@ import {
   postgresProgressRepository,
   ProgressRepository,
 } from '../db/repository.ts';
+import {
+  CommunityRepository,
+  postgresCommunityRepository,
+} from '../db/communityRepository.ts';
+import {
+  ChallengeKind,
+  CreateChallengeInput,
+  getCurrentMonthKey,
+} from '../utils/communityChallenges.ts';
 
 const VALID_DOMAINS = new Set<DomainId>(['math', 'mental', 'science', 'social']);
+const VALID_CHALLENGE_KINDS = new Set<ChallengeKind>(['collaborative', 'leaderboard']);
 const VALID_MODES = new Set<TestMode>(['diagnostic', 'domain', 'sprint']);
 const VALID_AXES = new Set<SkillAxis>([
   'quantitative',
@@ -129,15 +139,60 @@ function validateSessionBody(body: unknown): { data?: PersistSessionInput; error
   };
 }
 
+function validateCreateChallengeBody(body: unknown): {
+  data?: CreateChallengeInput;
+  error?: string;
+} {
+  if (!body || typeof body !== 'object') {
+    return { error: 'Request body must be a JSON object.' };
+  }
+  const raw = body as Record<string, unknown>;
+  const title = typeof raw.title === 'string' ? raw.title.trim() : '';
+  if (title.length < 3 || title.length > 60) {
+    return { error: 'Challenge title must be between 3 and 60 characters.' };
+  }
+  const description = typeof raw.description === 'string' ? raw.description.trim() : '';
+  if (description.length < 8 || description.length > 180) {
+    return { error: 'Challenge description must be between 8 and 180 characters.' };
+  }
+  if (typeof raw.kind !== 'string' || !VALID_CHALLENGE_KINDS.has(raw.kind as ChallengeKind)) {
+    return { error: 'Challenge kind must be collaborative or leaderboard.' };
+  }
+  if (typeof raw.domain !== 'string' || !VALID_DOMAINS.has(raw.domain as DomainId)) {
+    return { error: 'Invalid subject domain.' };
+  }
+  if (
+    typeof raw.targetQuestions !== 'number' ||
+    !Number.isInteger(raw.targetQuestions) ||
+    raw.targetQuestions < 10 ||
+    raw.targetQuestions > 5000
+  ) {
+    return { error: 'targetQuestions must be a whole number between 10 and 5000.' };
+  }
+
+  return {
+    data: {
+      title,
+      description,
+      kind: raw.kind as ChallengeKind,
+      domain: raw.domain as DomainId,
+      targetQuestions: raw.targetQuestions,
+    },
+  };
+}
+
 export interface ApiAppDependencies {
   verifyToken?: TokenVerifier;
   repo?: ProgressRepository;
+  communityRepo?: CommunityRepository;
 }
 
 export function createApiRouter(deps: ApiAppDependencies = {}) {
   const router = express.Router();
-  const requireAuth = createRequireAuth(deps.verifyToken ?? defaultTokenVerifier);
+  const verifyToken = deps.verifyToken ?? defaultTokenVerifier;
+  const requireAuth = createRequireAuth(verifyToken);
   const repo = deps.repo ?? postgresProgressRepository;
+  const communityRepo = deps.communityRepo ?? postgresCommunityRepository;
 
   // Public health endpoint (no DB probe on startup/healthcheck)
   router.get('/health', (_req, res) => {
@@ -230,6 +285,104 @@ export function createApiRouter(deps: ApiAppDependencies = {}) {
     } catch (error) {
       console.error('Failed to reset progress:', error);
       return res.status(500).json({ error: 'Failed to reset student progress.' });
+    }
+  });
+
+  // Publicly readable monthly Community Challenge board (enriches viewer status if Bearer token present)
+  router.get('/community/challenges', async (req, res) => {
+    const rawMonth = typeof req.query.month === 'string' ? req.query.month.trim() : '';
+    const monthKey = rawMonth || getCurrentMonthKey();
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(monthKey)) {
+      return res.status(400).json({ error: 'Invalid month format. Expected YYYY-MM.' });
+    }
+
+    let viewerUid: string | null = null;
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const token = authHeader.slice('Bearer '.length).trim();
+      if (token) {
+        try {
+          const verified = await verifyToken(token);
+          viewerUid = verified.uid;
+        } catch {
+          // Proceed as public viewer if optional token is invalid/expired
+        }
+      }
+    }
+
+    try {
+      const board = await communityRepo.getBoard(monthKey, viewerUid);
+      return res.json(board);
+    } catch (error) {
+      console.error('Failed to load community challenges:', error);
+      return res.status(500).json({ error: 'Failed to load community challenges.' });
+    }
+  });
+
+  // Authenticated creation of a monthly collaborative goal or leaderboard challenge
+  router.post('/community/challenges', requireAuth, async (req: AuthRequest, res) => {
+    const validation = validateCreateChallengeBody(req.body);
+    if (validation.error || !validation.data) {
+      return res.status(400).json({ error: validation.error ?? 'Invalid challenge payload.' });
+    }
+
+    try {
+      const user = req.user!;
+      const challenge = await communityRepo.createChallenge(
+        user.uid,
+        user.email,
+        validation.data,
+        user.name
+      );
+      return res.status(201).json({ challenge });
+    } catch (error) {
+      console.error('Failed to create community challenge:', error);
+      return res.status(500).json({ error: 'Failed to create community challenge.' });
+    }
+  });
+
+  // Authenticated join challenge
+  router.post('/community/challenges/:id/join', requireAuth, async (req: AuthRequest, res) => {
+    const challengeId = Number(req.params.id);
+    if (!Number.isInteger(challengeId) || challengeId <= 0) {
+      return res.status(400).json({ error: 'Invalid challenge ID.' });
+    }
+
+    try {
+      const user = req.user!;
+      const board = await communityRepo.joinChallenge(
+        user.uid,
+        user.email,
+        challengeId,
+        user.name
+      );
+      return res.json(board);
+    } catch (error) {
+      if (error instanceof Error && error.message === 'CHALLENGE_NOT_FOUND') {
+        return res.status(404).json({ error: 'Community challenge not found.' });
+      }
+      console.error('Failed to join community challenge:', error);
+      return res.status(500).json({ error: 'Failed to join community challenge.' });
+    }
+  });
+
+  // Authenticated leave challenge
+  router.delete('/community/challenges/:id/join', requireAuth, async (req: AuthRequest, res) => {
+    const challengeId = Number(req.params.id);
+    if (!Number.isInteger(challengeId) || challengeId <= 0) {
+      return res.status(400).json({ error: 'Invalid challenge ID.' });
+    }
+
+    try {
+      const user = req.user!;
+      const board = await communityRepo.leaveChallenge(user.uid, user.email, challengeId);
+      return res.json(board);
+    } catch (error) {
+      if (error instanceof Error && error.message === 'CHALLENGE_NOT_FOUND') {
+        return res.status(404).json({ error: 'Community challenge not found.' });
+      }
+      console.error('Failed to leave community challenge:', error);
+      return res.status(500).json({ error: 'Failed to leave community challenge.' });
     }
   });
 

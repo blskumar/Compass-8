@@ -84,10 +84,48 @@ export const topicMastery = pgTable(
   (table) => [uniqueIndex('topic_mastery_user_domain_topic_idx').on(table.userId, table.domain, table.topic)]
 );
 
+export const communityChallenges = pgTable(
+  'community_challenges',
+  {
+    id: serial('id').primaryKey(),
+    slug: text('slug').notNull(),
+    monthKey: text('month_key').notNull(),
+    title: text('title').notNull(),
+    description: text('description').notNull(),
+    kind: text('kind').notNull(), // 'collaborative' | 'leaderboard'
+    domain: text('domain').notNull(), // 'math' | 'mental' | 'science' | 'social'
+    targetQuestions: integer('target_questions').notNull(),
+    createdByUserId: integer('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex('community_challenges_slug_month_idx').on(table.slug, table.monthKey)]
+);
+
+export const communityChallengeMembers = pgTable(
+  'community_challenge_members',
+  {
+    id: serial('id').primaryKey(),
+    challengeId: integer('challenge_id')
+      .references(() => communityChallenges.id, { onDelete: 'cascade' })
+      .notNull(),
+    userId: integer('user_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    joinedAt: timestamp('joined_at').defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('community_challenge_members_challenge_user_idx').on(
+      table.challengeId,
+      table.userId
+    ),
+  ]
+);
+
 export const usersRelations = relations(users, ({ many }) => ({
   sessions: many(assessmentSessions),
   attempts: many(questionAttempts),
   topicMastery: many(topicMastery),
+  challengeMemberships: many(communityChallengeMembers),
 }));
 
 export const assessmentSessionsRelations = relations(assessmentSessions, ({ one, many }) => ({
@@ -115,3 +153,26 @@ export const topicMasteryRelations = relations(topicMastery, ({ one }) => ({
     references: [users.id],
   }),
 }));
+
+export const communityChallengesRelations = relations(communityChallenges, ({ one, many }) => ({
+  createdBy: one(users, {
+    fields: [communityChallenges.createdByUserId],
+    references: [users.id],
+  }),
+  members: many(communityChallengeMembers),
+}));
+
+export const communityChallengeMembersRelations = relations(
+  communityChallengeMembers,
+  ({ one }) => ({
+    challenge: one(communityChallenges, {
+      fields: [communityChallengeMembers.challengeId],
+      references: [communityChallenges.id],
+    }),
+    user: one(users, {
+      fields: [communityChallengeMembers.userId],
+      references: [users.id],
+    }),
+  })
+);
+

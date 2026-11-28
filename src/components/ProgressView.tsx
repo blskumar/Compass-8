@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   AlertTriangle,
@@ -26,14 +26,24 @@ import {
   getNextClosestBadge,
 } from '../utils/badges';
 import { useAuth } from '../context/AuthContext';
+import {
+  AvatarConfig,
+  getEvolutionStage,
+  loadAvatarConfig,
+  sanitizeAvatarConfig,
+} from '../utils/avatarCustomizer';
+import { AvatarCustomizerModule } from './AvatarCustomizerModule';
+import { AvatarPortrait } from './AvatarPortrait';
 import { BadgeSeal } from './BadgeSeal';
 import { DailyStreakTracker } from './DailyStreakTracker';
+import { LearningJournalModule } from './LearningJournalModule';
 import { LearningVelocityModule } from './LearningVelocityModule';
 import { Reveal } from './Reveal';
 import { SubjectMasteryHeatmap } from './SubjectMasteryHeatmap';
 
 interface ProgressViewProps {
   progress: StudentProgress;
+  userId?: string | null;
   studentName: string;
   syncNotice: string | null;
   onStudentNameChange: (name: string) => void;
@@ -167,6 +177,7 @@ function AptitudeRadarChart({
 
 export function ProgressView({
   progress,
+  userId,
   studentName,
   syncNotice,
   onStudentNameChange,
@@ -187,12 +198,20 @@ export function ProgressView({
     type: 'idle' | 'success' | 'error';
     message: string;
   }>({ type: 'idle', message: '' });
+  const [avatarConfig, setAvatarConfig] = useState<AvatarConfig>(() => loadAvatarConfig(userId));
+
+  useEffect(() => {
+    setAvatarConfig(loadAvatarConfig(userId));
+  }, [userId]);
 
   const axisScores = getAxisScores(progress);
   const catalog = getAllTopicCatalog();
   const knowledgeGaps = analyzeKnowledgeGaps(progress);
   const badges = evaluateBadges(progress);
-  const unlockedCount = badges.filter((b) => b.unlocked).length;
+  const unlockedBadgeIds = new Set(badges.filter((b) => b.unlocked).map((b) => b.id));
+  const unlockedCount = unlockedBadgeIds.size;
+  const avatarStage = getEvolutionStage(unlockedCount);
+  const activeAvatarConfig = sanitizeAvatarConfig(avatarConfig, unlockedBadgeIds);
   const completionPct = Math.round((unlockedCount / Math.max(1, badges.length)) * 100);
   const closestBadge = getNextClosestBadge(badges);
 
@@ -249,17 +268,25 @@ export function ProgressView({
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-12">
       {/* Header Row */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#DEDAD0] dark:border-[#2C2F29]">
-        <div className="space-y-1.5">
-          <p className="text-xs font-medium text-[#134E4A] dark:text-[#2DD4BF]">
-            Student Record &amp; Milestones
-          </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[#18181B] dark:text-[#F3F1EA]">
-            Mastery Profile &amp; Growth Tracker
-          </h1>
-          <p className="text-sm sm:text-base text-[#57564F] dark:text-[#A3A095] max-w-2xl">
-            Monitor accuracy, solving pace, earned milestone badges, and syllabus coverage across
-            all four Class 8 aptitude domains.
-          </p>
+        <div className="flex items-start gap-4">
+          <AvatarPortrait
+            config={activeAvatarConfig}
+            stageLevel={avatarStage.level}
+            size="sm"
+            label={`Profile avatar — Stage ${avatarStage.level} ${avatarStage.name}`}
+          />
+          <div className="space-y-1.5">
+            <p className="text-xs font-medium text-[#134E4A] dark:text-[#2DD4BF]">
+              Student Record &amp; Milestones · Stage {avatarStage.level}: {avatarStage.name}
+            </p>
+            <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[#18181B] dark:text-[#F3F1EA]">
+              Mastery Profile &amp; Growth Tracker
+            </h1>
+            <p className="text-sm sm:text-base text-[#57564F] dark:text-[#A3A095] max-w-2xl">
+              Monitor accuracy, solving pace, earned milestone badges, and syllabus coverage across
+              all four Class 8 aptitude domains.
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -688,6 +715,25 @@ export function ProgressView({
       {/* Daily Learning Streak & Activity Calendar Heatmap */}
       <Reveal yOffset={12}>
         <DailyStreakTracker progress={progress} onStartDiagnostic={onStartDiagnostic} />
+      </Reveal>
+
+      {/* Daily Learning Journal */}
+      <Reveal yOffset={12}>
+        <LearningJournalModule progress={progress} userId={userId} />
+      </Reveal>
+
+      {/* Scholar Avatar Customizer */}
+      <Reveal yOffset={12}>
+        <AvatarCustomizerModule
+          progress={progress}
+          userId={userId}
+          studentName={studentName}
+          config={activeAvatarConfig}
+          onConfigChange={setAvatarConfig}
+          onStartDomainTest={onStartDomainTest}
+          onStartDiagnostic={onStartDiagnostic}
+          onStartSprint={onStartSprint}
+        />
       </Reveal>
 
       {/* Achievements & Virtual Badges Showcase */}
