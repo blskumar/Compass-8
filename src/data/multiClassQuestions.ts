@@ -31,8 +31,269 @@ function buildOptions(
 }
 
 // ============================================================================
-// 1. ALGORITHMIC MATH GENERATORS — NCERT CLASS 7, CLASS 9, AND CLASS 10
+// 1. ALGORITHMIC MATH GENERATORS — NCERT CLASS 6, CLASS 7, CLASS 9, AND CLASS 10
 // ============================================================================
+
+function gcd(a: number, b: number): number {
+  let x = Math.abs(a);
+  let y = Math.abs(b);
+  while (y !== 0) {
+    const t = y;
+    y = x % y;
+    x = t;
+  }
+  return x || 1;
+}
+
+function generateClass6MathQuestion(difficulty: DifficultyLevel): AptitudeQuestion {
+  const choice = randInt(0, 4);
+
+  if (choice === 0) {
+    // NCERT Class 6 Ganita Prakash: Prime Time (HCF & LCM)
+    const factor = pickOne(difficulty === 1 ? [4, 6, 8] : [6, 9, 12, 15]);
+    const m1 = pickOne([2, 3, 5]);
+    const m2 = pickOne([3, 4, 7].filter((n) => gcd(n, m1) === 1));
+    const a = factor * m1;
+    const b = factor * m2;
+    const lcmVal = (a * b) / factor;
+    const askHcf = difficulty === 1 || Math.random() < 0.5;
+    const ans = askHcf ? factor : lcmVal;
+    const { options, correctIndex } = buildOptions(`${ans}`, [
+      `${askHcf ? factor * 2 : lcmVal + factor}`,
+      `${askHcf ? Math.max(2, factor - 2) : Math.max(a, b)}`,
+      `${askHcf ? Math.min(a, b) : a * b}`,
+    ]);
+    return {
+      id: `gen-c6-hcflcm-${Date.now()}-${Math.random()}`,
+      grade: 6,
+      domain: 'math',
+      topic: 'Whole Numbers, Primes & HCF-LCM',
+      axis: 'quantitative',
+      difficulty,
+      prompt: askHcf
+        ? `Find the Highest Common Factor (HCF) of ${a} and ${b}.`
+        : `Find the Lowest Common Multiple (LCM) of ${a} and ${b}.`,
+      options,
+      correctIndex,
+      hint: askHcf
+        ? `List the prime factors shared by both ${a} and ${b}.`
+        : `Use the relation LCM(a, b) = (a × b) ÷ HCF(a, b), where HCF(${a}, ${b}) = ${factor}.`,
+      shortcutTrick: askHcf
+        ? `Both ${a} = ${factor}×${m1} and ${b} = ${factor}×${m2}; since ${m1} and ${m2} share no common factor, HCF = ${factor}.`
+        : `LCM = ${factor} × ${m1} × ${m2} = ${lcmVal}.`,
+      explanationSteps: [
+        `Factorise both numbers: ${a} = ${factor} × ${m1} and ${b} = ${factor} × ${m2}.`,
+        askHcf
+          ? `Greatest shared factor is ${factor}.`
+          : `Lowest common multiple is ${factor} × ${m1} × ${m2} = ${lcmVal}.`,
+      ],
+      targetSeconds: 22,
+    };
+  }
+
+  if (choice === 1) {
+    // NCERT Class 6 Ganita Prakash: Perimeter and Area
+    const length = randInt(7, 16);
+    const breadth = randInt(4, 10);
+    const askPerimeter = Math.random() < 0.5;
+    const perimeter = 2 * (length + breadth);
+    const area = length * breadth;
+    const ans = askPerimeter ? `${perimeter} m` : `${area} sq m`;
+    const { options, correctIndex } = buildOptions(ans, [
+      askPerimeter ? `${length + breadth} m` : `${perimeter} sq m`,
+      askPerimeter ? `${area} m` : `${area + length} sq m`,
+      askPerimeter ? `${perimeter + 4} m` : `${Math.max(6, area - breadth)} sq m`,
+    ]);
+    return {
+      id: `gen-c6-peri-${Date.now()}-${Math.random()}`,
+      grade: 6,
+      domain: 'math',
+      topic: 'Perimeter & Area',
+      axis: 'geometryAlgebra',
+      difficulty,
+      prompt: askPerimeter
+        ? `A rectangular school garden is ${length} m long and ${breadth} m wide. How many metres of fencing are needed to enclose its boundary?`
+        : `A rectangular classroom floor is ${length} m long and ${breadth} m wide. What is its total floor area?`,
+      options,
+      correctIndex,
+      hint: askPerimeter
+        ? `Fencing goes around the outer boundary: Perimeter = 2 × (length + breadth).`
+        : `Floor coverage is interior space: Area = length × breadth.`,
+      shortcutTrick: askPerimeter
+        ? `Add length + breadth first (${length + breadth}), then double it → ${perimeter} m.`
+        : `Multiply ${length} × ${breadth} = ${area} sq m.`,
+      explanationSteps: [
+        askPerimeter
+          ? `Perimeter of rectangle = 2 × (${length} + ${breadth}) = 2 × ${length + breadth} = ${perimeter} m.`
+          : `Area of rectangle = ${length} × ${breadth} = ${area} sq m.`,
+      ],
+      targetSeconds: 18,
+    };
+  }
+
+  if (choice === 2) {
+    // NCERT Class 6 Ganita Prakash: Fractions
+    const denom = pickOne([4, 5, 6, 8, 10]);
+    const whole = denom * randInt(3, 8);
+    const num = randInt(1, denom - 1);
+    const ans = (whole / denom) * num;
+    const { options, correctIndex } = buildOptions(`${ans}`, [
+      `${whole - ans}`,
+      `${ans + denom}`,
+      `${Math.max(1, ans - num)}`,
+    ]);
+    return {
+      id: `gen-c6-frac-${Date.now()}-${Math.random()}`,
+      grade: 6,
+      domain: 'math',
+      topic: 'Fractions & Number Play',
+      axis: 'quantitative',
+      difficulty,
+      prompt: `In a library shelf of ${whole} NCERT storybooks, ${num}/${denom} of the books are in Hindi. How many Hindi books are on the shelf?`,
+      options,
+      correctIndex,
+      hint: `Divide ${whole} into ${denom} equal parts first, then take ${num} of those parts.`,
+      shortcutTrick: `One part = ${whole} ÷ ${denom} = ${whole / denom}; multiply by ${num} → ${ans}.`,
+      explanationSteps: [
+        `Find 1/${denom} of ${whole}: ${whole} ÷ ${denom} = ${whole / denom}.`,
+        `Multiply by ${num}: ${whole / denom} × ${num} = ${ans} books.`,
+      ],
+      targetSeconds: 20,
+    };
+  }
+
+  if (choice === 3) {
+    // NCERT Class 6 Ganita Prakash: Lines and Angles
+    const angle = randInt(25, 78);
+    const isRight = Math.random() < 0.5;
+    const total = isRight ? 90 : 180;
+    const complement = total - angle;
+    const { options, correctIndex } = buildOptions(`${complement}°`, [
+      `${Math.abs(180 - total + angle)}°`,
+      `${complement + 10}°`,
+      `${Math.max(5, complement - 12)}°`,
+    ]);
+    return {
+      id: `gen-c6-ang-${Date.now()}-${Math.random()}`,
+      grade: 6,
+      domain: 'math',
+      topic: 'Lines, Angles & Symmetry',
+      axis: 'geometryAlgebra',
+      difficulty,
+      prompt: isRight
+        ? `A right angle (90°) is split into two smaller angles. If one angle measures ${angle}°, what is the measure of the other angle?`
+        : `Two angles lie side by side on a straight line (180°). If one angle measures ${angle}°, what is the measure of the other angle?`,
+      options,
+      correctIndex,
+      hint: isRight
+        ? `A right angle always totals 90°.`
+        : `Angles forming a straight line always total 180°.`,
+      shortcutTrick: `Subtract directly from ${total}°: ${total}° − ${angle}° = ${complement}°.`,
+      explanationSteps: [
+        `Required angle = ${total}° − ${angle}° = ${complement}°.`,
+      ],
+      targetSeconds: 16,
+    };
+  }
+
+  // Choice 4: NCERT Class 6 Ganita Prakash Ch 10 — The Other Side of Zero (Integers)
+  const floorStart = randInt(2, 6);
+  const goDown = randInt(floorStart + 1, floorStart + 4);
+  const finalFloor = floorStart - goDown;
+  const { options, correctIndex } = buildOptions(`${finalFloor}`, [
+    `${Math.abs(finalFloor)}`,
+    `${finalFloor - 1}`,
+    `${floorStart + goDown}`,
+  ]);
+  return {
+    id: `gen-c6-int-${Date.now()}-${Math.random()}`,
+    grade: 6,
+    domain: 'math',
+    topic: 'Data Handling & Integers',
+    axis: 'quantitative',
+    difficulty,
+    prompt: `A lift starts at floor +${floorStart} above ground (0) and goes down ${goDown} floors into the basement levels. Which integer marks the lift's new floor?`,
+    options,
+    correctIndex,
+    hint: `Move ${floorStart} steps down to reach 0, then count the remaining steps below zero as negative.`,
+    shortcutTrick: `Compute +${floorStart} − ${goDown} = ${finalFloor}.`,
+    explanationSteps: [
+      `Moving down ${floorStart} floors reaches ground floor 0.`,
+      `Moving ${goDown - floorStart} more floors below ground reaches floor ${finalFloor}.`,
+    ],
+    targetSeconds: 18,
+  };
+}
+
+function generateClass6MentalQuestion(difficulty: DifficultyLevel): AptitudeQuestion {
+  const mode = randInt(0, 1);
+  if (mode === 0) {
+    const start = randInt(3, 14);
+    const step = randInt(3, difficulty === 1 ? 7 : 12);
+    const seq = [start, start + step, start + 2 * step, start + 3 * step];
+    const nextVal = start + 4 * step;
+    const { options, correctIndex } = buildOptions(`${nextVal}`, [
+      `${nextVal + step}`,
+      `${nextVal - 2}`,
+      `${nextVal + 3}`,
+    ]);
+    return {
+      id: `gen-c6-seq-${Date.now()}-${Math.random()}`,
+      grade: 6,
+      domain: 'mental',
+      topic: 'Number & Skip-Count Patterns',
+      axis: 'logicalPatterns',
+      difficulty,
+      prompt: `Find the next number in this Class 6 pattern sequence: ${seq.join(', ')}, ?`,
+      options,
+      correctIndex,
+      hint: `Subtract each term from the next to discover the constant skip-count jump.`,
+      shortcutTrick: `Every step adds +${step}, so ${seq[3]} + ${step} = ${nextVal}.`,
+      explanationSteps: [
+        `Constant difference = ${seq[1]} − ${seq[0]} = +${step}.`,
+        `Next term = ${seq[3]} + ${step} = ${nextVal}.`,
+      ],
+      targetSeconds: 16,
+      diagram: { type: 'series-arcs', terms: [...seq, '?'] },
+    };
+  }
+
+  // Simple +1 / +2 Alphabet Shift Coding
+  const words = ['MAP', 'SUN', 'CAT', 'PEN', 'BOX', 'RED'];
+  const word = pickOne(words);
+  const shift = difficulty === 1 ? 1 : 2;
+  const encode = (w: string, s: number) =>
+    w
+      .split('')
+      .map((ch) => String.fromCharCode(((ch.charCodeAt(0) - 65 + s) % 26) + 65))
+      .join('');
+  const sampleWord = words.find((w) => w !== word) ?? 'DOG';
+  const sampleCoded = encode(sampleWord, shift);
+  const targetCoded = encode(word, shift);
+  const { options, correctIndex } = buildOptions(targetCoded, [
+    encode(word, shift + 1),
+    encode(word, shift + 2),
+    word.split('').reverse().join(''),
+  ]);
+  return {
+    id: `gen-c6-code-${Date.now()}-${Math.random()}`,
+    grade: 6,
+    domain: 'mental',
+    topic: 'Alphabet Order & Simple Coding',
+    axis: 'logicalPatterns',
+    difficulty,
+    prompt: `In a simple alphabet code, ${sampleWord} is written as ${sampleCoded}. Using the same rule, how is ${word} written?`,
+    options,
+    correctIndex,
+    hint: `Count how many letters forward each letter of ${sampleWord} shifts to become ${sampleCoded}.`,
+    shortcutTrick: `Each letter moves +${shift} step(s) forward in A–Z → ${word} becomes ${targetCoded}.`,
+    explanationSteps: [
+      `Comparing ${sampleWord} → ${sampleCoded} shows a +${shift} letter shift.`,
+      `Applying +${shift} to every letter in ${word} yields ${targetCoded}.`,
+    ],
+    targetSeconds: 20,
+  };
+}
 
 function generateClass7MathQuestion(difficulty: DifficultyLevel): AptitudeQuestion {
   const choice = randInt(0, 4);
@@ -1517,21 +1778,264 @@ export const MULTI_CLASS_CURATED_QUESTIONS: AptitudeQuestion[] = [
     ],
     targetSeconds: 20,
   },
+  // ==================== CLASS 6 (NCERT Ganita Prakash / Curiosity / Exploring Society) ====================
+  {
+    id: 'c6-men-sym-1',
+    grade: 6,
+    domain: 'mental',
+    topic: 'Mirror Images & Symmetry',
+    axis: 'logicalPatterns',
+    difficulty: 1,
+    prompt: `How many lines of symmetry does a regular square have?`,
+    options: ['4 lines of symmetry', '2 lines of symmetry', '1 line of symmetry', '8 lines of symmetry'],
+    correctIndex: 0,
+    hint: `Count vertical, horizontal, and both diagonal fold lines.`,
+    shortcutTrick: `A regular n-sided polygon always has exactly n lines of symmetry (square = 4).`,
+    explanationSteps: [
+      `A square folds evenly along 1 vertical line, 1 horizontal line, and 2 diagonal lines.`,
+      `Total = 4 lines of symmetry.`,
+    ],
+    targetSeconds: 16,
+  },
+  {
+    id: 'c6-men-cnt-1',
+    grade: 6,
+    domain: 'mental',
+    topic: 'Visual Shapes & Counting',
+    axis: 'logicalPatterns',
+    difficulty: 2,
+    prompt: `A rectangle is divided by 2 vertical lines into 3 side-by-side smaller rectangles. How many rectangles of ANY size can be counted in total?`,
+    options: ['6 rectangles', '3 rectangles', '4 rectangles', '9 rectangles'],
+    correctIndex: 0,
+    hint: `Count single rectangles, pairs of adjacent rectangles, and the full outer rectangle.`,
+    shortcutTrick: `For n segments in a row: n(n + 1) ÷ 2 = 3 × 4 ÷ 2 = 6 rectangles.`,
+    explanationSteps: [
+      `3 single rectangles + 2 double-width rectangles + 1 full outer rectangle = 6 total.`,
+    ],
+    targetSeconds: 20,
+  },
+  {
+    id: 'c6-sci-food-1',
+    grade: 6,
+    domain: 'science',
+    topic: 'Food, Diversity & Living Habitats',
+    axis: 'scientificInquiry',
+    difficulty: 1,
+    prompt: `In NCERT Class 6 Science (Curiosity — Mindful Eating), a few drops of dilute iodine solution turn a slice of raw potato blue-black. Which nutrient does this test confirm?`,
+    options: ['Starch (carbohydrate)', 'Protein', 'Vitamin C', 'Dietary fat'],
+    correctIndex: 0,
+    hint: `Recall the classic school lab food test using dilute iodine.`,
+    shortcutTrick: `Iodine + Starch → Blue-Black colour immediately.`,
+    explanationSteps: [
+      `Iodine reacts specifically with starch molecules to form a deep blue-black complex.`,
+      `Potatoes are rich energy-giving sources of starch.`,
+    ],
+    targetSeconds: 16,
+  },
+  {
+    id: 'c6-sci-food-2',
+    grade: 6,
+    domain: 'science',
+    topic: 'Food, Diversity & Living Habitats',
+    axis: 'scientificInquiry',
+    difficulty: 2,
+    prompt: `A plant has parallel venation in its leaves (like grass or maize). Based on NCERT Class 6 Diversity in the Living World, what type of root system does it typically have?`,
+    options: ['Fibrous root system', 'Single thick taproot only', 'Aerial stilt root only', 'No roots at all'],
+    correctIndex: 0,
+    hint: `Connect leaf venation pattern (reticulate vs. parallel) to root type (taproot vs. fibrous).`,
+    shortcutTrick: `Parallel venation → Fibrous roots; Reticulate (net-like) venation → Taproot.`,
+    explanationSteps: [
+      `Monocot plants like grass and wheat display parallel leaf veins paired with fibrous roots.`,
+      `Dicot plants with reticulate venation typically have taproots.`,
+    ],
+    targetSeconds: 18,
+  },
+  {
+    id: 'c6-sci-sep-1',
+    grade: 6,
+    domain: 'science',
+    topic: 'Materials, Water States & Separation',
+    axis: 'scientificInquiry',
+    difficulty: 2,
+    prompt: `Which separation method from NCERT Class 6 Science is best suited to obtain pure solid salt back from a saltwater solution?`,
+    options: ['Evaporation', 'Handpicking', 'Winnowing', 'Magnetic separation'],
+    correctIndex: 0,
+    hint: `Salt is dissolved in water, so sieving or filtering cannot trap it.`,
+    shortcutTrick: `Dissolved solid + liquid → Evaporate the liquid so salt crystals remain behind.`,
+    explanationSteps: [
+      `Heating or solar drying turns liquid water into vapour.`,
+      `Solid salt does not evaporate and stays behind as crystals.`,
+    ],
+    targetSeconds: 18,
+  },
+  {
+    id: 'c6-sci-motion-1',
+    grade: 6,
+    domain: 'science',
+    topic: 'Length, Motion & Temperature',
+    axis: 'scientificInquiry',
+    difficulty: 1,
+    prompt: `A child measures a pencil using a broken scale starting at the 2.0 cm mark, and the pencil tip reaches 15.5 cm. What is the true length of the pencil?`,
+    options: ['13.5 cm', '15.5 cm', '17.5 cm', '12.5 cm'],
+    correctIndex: 0,
+    hint: `Subtract the starting mark from the ending mark on the ruler.`,
+    shortcutTrick: `True length = Final reading − Initial reading = 15.5 − 2.0 = 13.5 cm.`,
+    explanationSteps: [
+      `When a ruler does not start at 0, subtract the initial mark (2.0 cm) from the end reading (15.5 cm).`,
+      `15.5 − 2.0 = 13.5 cm.`,
+    ],
+    targetSeconds: 16,
+  },
+  {
+    id: 'c6-sci-mag-1',
+    grade: 6,
+    domain: 'science',
+    topic: 'Magnets & Simple Electric Circuits',
+    axis: 'scientificInquiry',
+    difficulty: 2,
+    prompt: `When the North pole of one bar magnet is brought close to the North pole of a freely suspended bar magnet, what happens?`,
+    options: [
+      'They repel and push each other away',
+      'They strongly attract and stick together',
+      'Both magnets lose all magnetism instantly',
+      'Nothing happens because magnets only attract plastic',
+    ],
+    correctIndex: 0,
+    hint: `Recall NCERT Class 6 Exploring Magnets: like poles vs. unlike poles.`,
+    shortcutTrick: `Like poles (N–N or S–S) REPEL; Unlike poles (N–S) ATTRACT.`,
+    explanationSteps: [
+      `Magnetic poles follow the universal rule: like poles repel and unlike poles attract.`,
+      `Two North poles push away from each other.`,
+    ],
+    targetSeconds: 15,
+  },
+  {
+    id: 'c6-sci-air-1',
+    grade: 6,
+    domain: 'science',
+    topic: 'Air, Water & Nature Treasures',
+    axis: 'scientificInquiry',
+    difficulty: 2,
+    prompt: `Why do tiny water droplets appear on the outside surface of a steel tumbler filled with ice-cold water on a humid afternoon?`,
+    options: [
+      'Water vapour present in warm surrounding air condenses on the cold steel surface',
+      'Cold water leaks through microscopic holes in stainless steel',
+      'Ice melts directly through the steel wall',
+      'Oxygen turns into liquid water at room temperature',
+    ],
+    correctIndex: 0,
+    hint: `Recall NCERT Class 6 A Journey through States of Water: condensation.`,
+    shortcutTrick: `Warm humid air hits cold tumbler → water vapour cools → condenses into liquid drops.`,
+    explanationSteps: [
+      `Air always contains invisible water vapour.`,
+      `Touching the cold tumbler cools the vapour below dew point, condensing it into liquid droplets.`,
+    ],
+    targetSeconds: 18,
+  },
+  {
+    id: 'c6-soc-globe-1',
+    grade: 6,
+    domain: 'social',
+    topic: 'Locating Places, Oceans & Landforms',
+    axis: 'socialData',
+    difficulty: 1,
+    prompt: `Which imaginary line at 0° latitude divides the Earth evenly into the Northern Hemisphere and the Southern Hemisphere?`,
+    options: ['The Equator', 'The Prime Meridian', 'The Tropic of Cancer', 'The Arctic Circle'],
+    correctIndex: 0,
+    hint: `Latitudes run horizontally East–West; longitudes run vertically North–South.`,
+    shortcutTrick: `0° Latitude = Equator (North/South split); 0° Longitude = Prime Meridian (East/West split).`,
+    explanationSteps: [
+      `The Equator is the 0° parallel of latitude circling the widest middle of the Earth.`,
+      `North of it is the Northern Hemisphere; south of it is the Southern Hemisphere.`,
+    ],
+    targetSeconds: 16,
+  },
+  {
+    id: 'c6-soc-hist-1',
+    grade: 6,
+    domain: 'social',
+    topic: 'Timeline, Bharat & Harappan Civilisation',
+    axis: 'socialData',
+    difficulty: 2,
+    prompt: `In NCERT Class 6 Exploring Society (The Beginnings of Indian Civilisation), what urban engineering feature was famous across Harappan cities like Mohenjo-daro and Dholavira?`,
+    options: [
+      'Grid-planned streets with covered brick drainage and water reservoirs',
+      'Steel railway bridges connecting coastal ports',
+      'Concrete skyscrapers with electric lifts',
+      'Nomadic tents without permanent water sources',
+    ],
+    correctIndex: 0,
+    hint: `Think of the Great Bath, covered drains, and careful town planning in the Indus-Sarasvati civilisation.`,
+    shortcutTrick: `Harappan hallmark = planned grid roads + covered brick drains + Dholavira reservoirs.`,
+    explanationSteps: [
+      `Harappan towns used standardised baked bricks, right-angled streets, and covered sanitary drains.`,
+      `Dholavira in Gujarat featured sophisticated stone-lined water-harvesting reservoirs.`,
+    ],
+    targetSeconds: 18,
+  },
+  {
+    id: 'c6-soc-div-1',
+    grade: 6,
+    domain: 'social',
+    topic: 'Unity in Diversity & Community',
+    axis: 'socialData',
+    difficulty: 1,
+    prompt: `In NCERT Class 6 Exploring Society, why does India's "Unity in Diversity" highlight regional textiles, festivals, and epics across states?`,
+    options: [
+      'Different regions express shared cultural threads in distinct local languages, foods, and crafts',
+      'Every state must wear identical clothing and speak only one dialect',
+      'Geography prevents any cultural exchange between states',
+      'Diversity exists only in metropolitan airports',
+    ],
+    correctIndex: 0,
+    hint: `Consider how harvest festivals like Pongal, Makar Sankranti, Bihu, and Lohri celebrate the same seasonal cycle differently.`,
+    shortcutTrick: `Shared values & seasonal rhythms + diverse regional expressions = Unity in Diversity.`,
+    explanationSteps: [
+      `India's varied climates and histories nurtured unique local art, food, and languages.`,
+      `Common festivals, epics, and constitutional respect weave them into one shared heritage.`,
+    ],
+    targetSeconds: 18,
+  },
+  {
+    id: 'c6-soc-gov-1',
+    grade: 6,
+    domain: 'social',
+    topic: 'Grassroots Democracy & Work Value',
+    axis: 'socialData',
+    difficulty: 2,
+    prompt: `In India's three-tier Panchayati Raj system (NCERT Class 6 Grassroots Democracy), who forms the Gram Sabha of a village?`,
+    options: [
+      'All adult residents of the village who are registered voters',
+      'Only the village school headmaster and doctor',
+      'Only members of the national Parliament',
+      'Appointed state judges visiting the district',
+    ],
+    correctIndex: 0,
+    hint: `Gram Sabha is the direct village assembly where citizens discuss local budgets and priorities.`,
+    shortcutTrick: `Gram Sabha = ALL adult village voters; they elect the Gram Panchayat representatives.`,
+    explanationSteps: [
+      `Every adult registered as a voter in the village is a member of the Gram Sabha.`,
+      `The Gram Sabha elects the Sarpanch and ward members and holds the Gram Panchayat accountable.`,
+    ],
+    targetSeconds: 18,
+  },
 ];
 
 export function generateGradeSpecificQuestion(
-  grade: 7 | 9 | 10,
+  grade: 6 | 7 | 9 | 10,
   domain: DomainId,
   difficulty: DifficultyLevel,
   excludeIds: Set<string>
 ): AptitudeQuestion {
   if (domain === 'math') {
+    if (grade === 6) return generateClass6MathQuestion(difficulty);
     if (grade === 7) return generateClass7MathQuestion(difficulty);
     if (grade === 9) return generateClass9MathQuestion(difficulty);
     return generateClass10MathQuestion(difficulty);
   }
 
   if (domain === 'mental' && Math.random() < 0.65) {
+    if (grade === 6) return generateClass6MentalQuestion(difficulty);
     if (grade === 7) return generateClass7MentalQuestion(difficulty);
     if (grade === 9) return generateClass9MentalQuestion(difficulty);
     return generateClass10MentalQuestion(difficulty);
@@ -1545,6 +2049,7 @@ export function generateGradeSpecificQuestion(
   if (gradeDomainPool.length > 0) return pickOne(gradeDomainPool);
 
   if (domain === 'mental') {
+    if (grade === 6) return generateClass6MentalQuestion(difficulty);
     if (grade === 7) return generateClass7MentalQuestion(difficulty);
     if (grade === 9) return generateClass9MentalQuestion(difficulty);
     return generateClass10MentalQuestion(difficulty);
@@ -1557,6 +2062,7 @@ export function generateGradeSpecificQuestion(
     return { ...pickOne(fallbackPool), id: `recycled-c${grade}-${Date.now()}-${Math.random()}` };
   }
 
+  if (grade === 6) return generateClass6MathQuestion(difficulty);
   if (grade === 7) return generateClass7MathQuestion(difficulty);
   if (grade === 9) return generateClass9MathQuestion(difficulty);
   return generateClass10MathQuestion(difficulty);

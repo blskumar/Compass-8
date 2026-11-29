@@ -17,6 +17,7 @@ interface WeeklyGoalsWidgetProps {
   userId?: string | null;
   onStartDiagnostic: () => void;
   onStartSprint: () => void;
+  onOpenWeeklyRecap?: () => void;
 }
 
 const RING_SIZE = 156;
@@ -29,6 +30,7 @@ export function WeeklyGoalsWidget({
   userId,
   onStartDiagnostic,
   onStartSprint,
+  onOpenWeeklyRecap,
 }: WeeklyGoalsWidgetProps) {
   const prefersReduced = useReducedMotion();
   const [targetSessions, setTargetSessions] = useState<number>(() =>
@@ -279,6 +281,15 @@ export function WeeklyGoalsWidget({
               Every completed diagnostic, subject drill, or 90s sprint counts as 1 session.
             </p>
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              {onOpenWeeklyRecap && (
+                <button
+                  type="button"
+                  onClick={onOpenWeeklyRecap}
+                  className="px-3.5 py-2 text-xs font-semibold text-[#134E4A] dark:text-[#2DD4BF] bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-md hover:border-[#134E4A] dark:hover:border-[#2DD4BF] transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  Weekly Recap
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onStartSprint}

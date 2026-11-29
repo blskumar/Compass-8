@@ -86,7 +86,7 @@ export function generateMasteryPdfReport(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.setTextColor(204, 251, 241); // Soft teal tint
-  doc.text('Classes 7–10 Learning & Quantitative Mastery Report', margin + 6, y + 17.5);
+  doc.text('Classes 6–10 Learning & Quantitative Mastery Report', margin + 6, y + 17.5);
   doc.text(`Prepared for: ${cleanName}`, margin + 6, y + 23.2);
 
   doc.setFontSize(9);
@@ -578,7 +578,7 @@ export function generateMasteryPdfReport(
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(107, 106, 98);
-    doc.text('ScholarQuest - Classes 7–10 Quantitative & Aptitude Studio', margin, pageH - 8.5);
+    doc.text('ScholarQuest - Classes 6–10 Quantitative & Aptitude Studio', margin, pageH - 8.5);
     doc.text(`Page ${p} of ${totalPages}`, pageW - margin, pageH - 8.5, { align: 'right' });
   }
 

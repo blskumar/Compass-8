@@ -1156,6 +1156,174 @@ export const MULTI_CLASS_SKILL_LAB_LEARNINGS: SkillLabLearningItem[] = [
       'Only the final good sold to end consumers (₹600 bread) counts in GDP.',
     ],
   },
+  // ==================== CLASS 6 NCERT FOCUS STREAM ====================
+  {
+    id: 'learn-c6-math-hcflcm',
+    grade: 6,
+    domain: 'math',
+    topic: 'Whole Numbers, Primes & HCF-LCM',
+    title: 'Prime Factorisation for HCF & LCM',
+    difficulty: 'Core',
+    prompt:
+      'Two school bells ring every 12 minutes and 18 minutes respectively. If both ring together at 9:00 AM, after how many minutes will they next ring together?',
+    options: ['36 minutes', '6 minutes', '30 minutes', '72 minutes'],
+    correctIndex: 0,
+    keyLearning: 'Simultaneous repeat intervals always use the LCM: LCM(12, 18) = 36 minutes.',
+    hint: 'Find the smallest multiple shared by both 12 and 18.',
+    reasoningSteps: [
+      'Multiples of 12: 12, 24, 36...; Multiples of 18: 18, 36...',
+      'The first shared multiple is 36, so both bells ring together again at 9:36 AM.',
+    ],
+  },
+  {
+    id: 'learn-c6-math-peri',
+    grade: 6,
+    domain: 'math',
+    topic: 'Perimeter & Area',
+    title: 'Same Perimeter, Larger Area',
+    difficulty: 'Core',
+    prompt:
+      'A 24 cm wire is bent first into a square (side 6 cm) and then into a rectangle of length 8 cm and breadth 4 cm. Which shape encloses more area?',
+    options: [
+      'The square (36 sq cm vs 32 sq cm)',
+      'The rectangle (48 sq cm vs 36 sq cm)',
+      'Both enclose the exact same area (24 sq cm)',
+      'The rectangle (36 sq cm vs 24 sq cm)',
+    ],
+    correctIndex: 0,
+    keyLearning: 'Among rectangles with equal perimeter, a square always encloses the maximum possible area.',
+    hint: 'Multiply side × side for the square, and length × breadth for the rectangle.',
+    reasoningSteps: [
+      'Square area = 6 × 6 = 36 sq cm.',
+      'Rectangle area = 8 × 4 = 32 sq cm → square is larger by 4 sq cm.',
+    ],
+  },
+  {
+    id: 'learn-c6-mental-pattern',
+    grade: 6,
+    domain: 'mental',
+    topic: 'Number & Skip-Count Patterns',
+    title: 'Growing-Step Pattern Recognition',
+    difficulty: 'Core',
+    prompt: 'What comes next in the sequence: 2, 5, 9, 14, 20, ?',
+    options: ['27', '25', '26', '28'],
+    correctIndex: 0,
+    keyLearning: 'Write adjacent differences (+3, +4, +5, +6) to see the next jump (+7 → 27) instantly.',
+    hint: 'Find the gap between each neighbouring pair: 5−2, 9−5, 14−9, 20−14.',
+    reasoningSteps: [
+      'The gaps increase by 1 each step: +3, +4, +5, +6.',
+      'Add +7 to 20 to get 27.',
+    ],
+  },
+  {
+    id: 'learn-c6-mental-sym',
+    grade: 6,
+    domain: 'mental',
+    topic: 'Mirror Images & Symmetry',
+    title: 'Vertical Mirror Invariant Letters',
+    difficulty: 'Core',
+    prompt: 'Which capital word looks IDENTICAL when viewed in a vertical plane mirror?',
+    options: ['MOM', 'DOG', 'PEN', 'SUN'],
+    correctIndex: 0,
+    keyLearning: 'A word looks unchanged in a vertical mirror only if it reads the same backwards AND every letter is left–right symmetric (M, O, M).',
+    hint: 'Check which letters stay unchanged when flipped left to right and read backwards.',
+    reasoningSteps: [
+      'M and O are vertically symmetric letters.',
+      'Reversing MOM still spells MOM with identical letter orientation.',
+    ],
+  },
+  {
+    id: 'learn-c6-sci-mag',
+    grade: 6,
+    domain: 'science',
+    topic: 'Magnets & Simple Electric Circuits',
+    title: 'Testing a True Magnet vs. an Iron Bar',
+    difficulty: 'Core',
+    prompt:
+      'You have two identical grey metal bars — one is a bar magnet and the other is plain soft iron. What is the surest test to identify the magnet using another magnet?',
+    options: [
+      'Repulsion of one end proves it is a magnet',
+      'Attraction alone proves it is a magnet',
+      'Weighing both bars proves which is magnetic',
+      'Placing both bars in cold water',
+    ],
+    correctIndex: 0,
+    keyLearning: 'Repulsion is the sure test of magnetism because a magnet attracts plain iron from BOTH ends, but repels only a like magnetic pole.',
+    hint: 'Plain iron is attracted by both N and S poles, whereas another magnet will push back on one pole.',
+    reasoningSteps: [
+      'Both magnets and plain iron get attracted to a test magnet.',
+      'Only a true magnet can repel the like pole of the test magnet.',
+    ],
+  },
+  {
+    id: 'learn-c6-sci-sep',
+    grade: 6,
+    domain: 'science',
+    topic: 'Materials, Water States & Separation',
+    title: 'Condensation vs. Evaporation in Nature',
+    difficulty: 'Core',
+    prompt:
+      'In NCERT Class 6 Curiosity (States of Water), which change of state forms clouds high up in the cooler sky?',
+    options: [
+      'Condensation of water vapour into tiny liquid droplets',
+      'Melting of solid rocks into vapour',
+      'Filtration of rainwater through soil',
+      'Freezing of liquid oceans at the Equator',
+    ],
+    correctIndex: 0,
+    keyLearning: 'Rising water vapour cools at higher altitudes and condenses onto dust particles to form visible clouds.',
+    hint: 'Cloud formation turns invisible gas (vapour) back into tiny liquid droplets.',
+    reasoningSteps: [
+      'Air cools as it rises higher in the atmosphere.',
+      'Cooling turns gaseous water vapour into liquid droplets via condensation, creating clouds.',
+    ],
+  },
+  {
+    id: 'learn-c6-soc-globe',
+    grade: 6,
+    domain: 'social',
+    topic: 'Locating Places, Oceans & Landforms',
+    title: 'Equator vs. Prime Meridian Grid',
+    difficulty: 'Core',
+    prompt:
+      'If a ship sails from 10°S latitude to 10°N latitude while staying on 75°E longitude, which major imaginary line did it cross?',
+    options: [
+      'The Equator (0° latitude)',
+      'The Prime Meridian (0° longitude)',
+      'The Tropic of Capricorn (23.5°S)',
+      'The Arctic Circle (66.5°N)',
+    ],
+    correctIndex: 0,
+    keyLearning: 'Moving from South (°S) to North (°N) always crosses the 0° Equator.',
+    hint: 'Look at which coordinate changed sign from S to N.',
+    reasoningSteps: [
+      'Longitude remained constant at 75°E, so the ship moved straight north.',
+      'Passing from 10°S to 10°N crosses 0° latitude — the Equator.',
+    ],
+  },
+  {
+    id: 'learn-c6-soc-panchayat',
+    grade: 6,
+    domain: 'social',
+    topic: 'Grassroots Democracy & Work Value',
+    title: 'Three Tiers of Panchayati Raj',
+    difficulty: 'Core',
+    prompt:
+      'Arrange India’s rural local self-government tiers from the village level upward to the district level:',
+    options: [
+      'Gram Panchayat → Panchayat Samiti (Block) → Zila Parishad (District)',
+      'Zila Parishad → Gram Panchayat → Panchayat Samiti',
+      'Municipal Corporation → Gram Sabha → Parliament',
+      'Panchayat Samiti → Gram Sabha → Supreme Court',
+    ],
+    correctIndex: 0,
+    keyLearning: 'Panchayati Raj scales from village (Gram Panchayat) to block (Panchayat Samiti) to district (Zila Parishad).',
+    hint: 'Start with the smallest local unit (Gram = village) and end at the Zila (district).',
+    reasoningSteps: [
+      'Village level: Gram Panchayat.',
+      'Block level: Panchayat Samiti; District level: Zila Parishad.',
+    ],
+  },
 ];
 
 export const ALL_SKILL_LAB_LEARNINGS: SkillLabLearningItem[] = [
@@ -1492,6 +1660,7 @@ function resolveAllowedGrades(
   classTrack: ClassTrackId,
   combinedGrades: GradeLevel[]
 ): GradeLevel[] {
+  if (classTrack === 'class6') return [6];
   if (classTrack === 'class7') return [7];
   if (classTrack === 'class8') return [8];
   if (classTrack === 'class9') return [9];

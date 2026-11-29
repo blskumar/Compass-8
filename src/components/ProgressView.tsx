@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowRight,
   BookOpen,
+  CalendarRange,
   CheckCircle2,
   Clock,
   FileDown,
@@ -63,6 +64,7 @@ interface ProgressViewProps {
   onOpenLab?: (domain: DomainId) => void;
   onRefreshConcept?: (conceptId: string, domain: DomainId) => void;
   onResetProgress: () => void;
+  onOpenWeeklyRecap?: () => void;
 }
 
 const AXIS_LABELS: { key: SkillAxis; label: string }[] = [
@@ -198,6 +200,7 @@ export function ProgressView({
   onOpenLab,
   onRefreshConcept,
   onResetProgress,
+  onOpenWeeklyRecap,
 }: ProgressViewProps) {
   const { user, authLoading, authError, signInWithGoogle, signOutUser } = useAuth();
   const { activeClass, combinedGrades } = useClassTrack();
@@ -351,6 +354,17 @@ export function ProgressView({
                 Sign In to Save Progress
               </button>
             ))}
+
+          {onOpenWeeklyRecap && (
+            <button
+              type="button"
+              onClick={onOpenWeeklyRecap}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#134E4A] dark:text-[#2DD4BF] bg-white dark:bg-[#191B17] border border-[#D6D2C7] dark:border-[#32352E] rounded-md hover:border-[#134E4A] dark:hover:border-[#2DD4BF] hover:bg-[#FAF9F5] dark:hover:bg-[#1E211C] transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <CalendarRange className="w-3.5 h-3.5" aria-hidden="true" />
+              Weekly Recap
+            </button>
+          )}
 
           <button
             type="button"
@@ -1112,17 +1126,17 @@ export function ProgressView({
         )}
       </section>
 
-      {/* Multi-Class Syllabus Readiness (Classes 7-10) */}
-      <section aria-label="Classes 7 to 10 readiness overview" className="space-y-4">
+      {/* Multi-Class Syllabus Readiness (Classes 6-10) */}
+      <section aria-label="Classes 6 to 10 readiness overview" className="space-y-4">
         <div className="space-y-1">
           <h2 className="font-display text-2xl font-semibold text-[#18181B] dark:text-[#F3F1EA]">
-            Classes 7–10 Readiness Breakdown
+            Classes 6–10 Readiness Breakdown
           </h2>
           <p className="text-xs sm:text-sm text-[#57564F] dark:text-[#A3A095]">
-            Track how separate grade foundations add up inside ScholarQuest&apos;s Combined Prep track.
+            Track how separate NCERT grade foundations add up inside ScholarQuest&apos;s Combined Prep track.
           </p>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {gradeSummaries.map((gs) => (
             <div
               key={gs.grade}
@@ -1151,9 +1165,9 @@ export function ProgressView({
             {CLASS_TRACKS[matrixClassFilter].shortLabel} Syllabus Topic Matrix
           </h2>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto w-fit">
-              {(['combined', 'class7', 'class8', 'class9', 'class10'] as const).map((cid) => (
+          <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
+            <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto min-w-0 max-w-full">
+              {(['combined', 'class6', 'class7', 'class8', 'class9', 'class10'] as const).map((cid) => (
                 <button
                   key={cid}
                   type="button"
@@ -1164,12 +1178,12 @@ export function ProgressView({
                       : 'text-[#57564F] dark:text-[#9D9A8F] hover:text-[#18181B] dark:hover:text-[#F3F1EA]'
                   }`}
                 >
-                  {cid === 'combined' ? 'All 7–10' : CLASS_TRACKS[cid].shortLabel}
+                  {cid === 'combined' ? 'All 6–10' : CLASS_TRACKS[cid].shortLabel}
                 </button>
               ))}
             </div>
 
-            <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto w-fit">
+            <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto min-w-0 max-w-full">
               {(['all', 'math', 'mental', 'science', 'social'] as const).map((tab) => (
                 <button
                   key={tab}

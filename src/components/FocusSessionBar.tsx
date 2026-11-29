@@ -376,7 +376,7 @@ export function FocusSessionBar({
             ·
           </span>
           <span className="text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
-            {ambientEnabled ? activeSceneMeta.description : 'Warm lo-fi focus audio for study sessions'}
+            {activeSceneMeta.description}
           </span>
         </div>
 
@@ -391,6 +391,7 @@ export function FocusSessionBar({
               <button
                 key={scene.id}
                 type="button"
+                aria-pressed={ambientScene === scene.id}
                 onClick={() => setAmbientScene(scene.id)}
                 className={`px-2.5 py-1 text-[11px] font-medium rounded whitespace-nowrap transition-colors cursor-pointer ${
                   ambientScene === scene.id

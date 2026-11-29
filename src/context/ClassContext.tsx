@@ -20,6 +20,7 @@ function loadStoredClassTrack(): ClassTrackId {
   try {
     const raw = window.localStorage.getItem(CLASS_TRACK_STORAGE_KEY);
     if (
+      raw === 'class6' ||
       raw === 'class7' ||
       raw === 'class8' ||
       raw === 'class9' ||
@@ -42,7 +43,7 @@ function loadStoredCombinedGrades(): GradeLevel[] {
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) {
       const valid = parsed.filter(
-        (g): g is GradeLevel => g === 7 || g === 8 || g === 9 || g === 10
+        (g): g is GradeLevel => g === 6 || g === 7 || g === 8 || g === 9 || g === 10
       );
       if (valid.length > 0) return Array.from(new Set(valid)).sort((a, b) => a - b);
     }
@@ -69,7 +70,7 @@ export function ClassProvider({ children }: { children: ReactNode }) {
 
   const setCombinedGrades = useCallback((grades: GradeLevel[]) => {
     const normalized = Array.from(
-      new Set(grades.filter((g): g is GradeLevel => g === 7 || g === 8 || g === 9 || g === 10))
+      new Set(grades.filter((g): g is GradeLevel => g === 6 || g === 7 || g === 8 || g === 9 || g === 10))
     ).sort((a, b) => a - b);
     const finalList = normalized.length > 0 ? normalized : [...GRADE_LEVELS];
     setCombinedGradesState(finalList);

@@ -1519,6 +1519,7 @@ function resolveTargetGrade(
   difficulty: DifficultyLevel,
   combinedGrades: GradeLevel[]
 ): GradeLevel {
+  if (classTrack === 'class6') return 6;
   if (classTrack === 'class7') return 7;
   if (classTrack === 'class8') return 8;
   if (classTrack === 'class9') return 9;
@@ -1548,7 +1549,7 @@ export function generateFreshQuestion(
   combinedGrades: GradeLevel[] = [...GRADE_LEVELS]
 ): AptitudeQuestion {
   const targetGrade = resolveTargetGrade(classTrack, difficulty, combinedGrades);
-  if (targetGrade === 7 || targetGrade === 9 || targetGrade === 10) {
+  if (targetGrade === 6 || targetGrade === 7 || targetGrade === 9 || targetGrade === 10) {
     return generateGradeSpecificQuestion(targetGrade, domain, difficulty, excludeIds);
   }
 
@@ -1623,7 +1624,7 @@ export function generateSprintQuestion(
   const sprintDomain: 'math' | 'mental' =
     preferredDomain ?? (Math.random() < 0.5 ? 'math' : 'mental');
 
-  if (targetGrade === 7 || targetGrade === 9 || targetGrade === 10) {
+  if (targetGrade === 6 || targetGrade === 7 || targetGrade === 9 || targetGrade === 10) {
     return generateGradeSpecificQuestion(targetGrade, sprintDomain, difficulty, new Set());
   }
 
@@ -1657,6 +1658,14 @@ export function getAllTopicCatalog(
     return FULL_SYLLABUS_TOPICS.map((t) => ({ ...t }));
   }
   const targetGrade: GradeLevel =
-    classTrack === 'class7' ? 7 : classTrack === 'class9' ? 9 : classTrack === 'class10' ? 10 : 8;
+    classTrack === 'class6'
+      ? 6
+      : classTrack === 'class7'
+        ? 7
+        : classTrack === 'class9'
+          ? 9
+          : classTrack === 'class10'
+            ? 10
+            : 8;
   return FULL_SYLLABUS_TOPICS.filter((t) => t.grade === targetGrade).map((t) => ({ ...t }));
 }

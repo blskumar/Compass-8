@@ -193,7 +193,7 @@ export function LearningJournalModule({ progress, userId }: LearningJournalModul
         </div>
 
         {entries.length > 0 && (
-          <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md w-fit shrink-0">
+          <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md min-w-0 max-w-full overflow-x-auto">
             {(
               [
                 { id: 'all', label: `All (${entries.length})` },

@@ -72,7 +72,14 @@ export function getCommunityTipConcepts(
           if (classTrack === 'combined') {
             return combinedGrades.length > 0 ? combinedGrades.includes(g) : true;
           }
-          const target = classTrack === 'class7' ? 7 : classTrack === 'class9' ? 9 : 10;
+          const target =
+            classTrack === 'class6'
+              ? 6
+              : classTrack === 'class7'
+                ? 7
+                : classTrack === 'class9'
+                  ? 9
+                  : 10;
           return g === target;
         });
 
@@ -206,6 +213,28 @@ export const CURATED_COMMUNITY_TIPS: CuratedTipSeed[] = [
       'Remember "CAT-ions Coat the CAThode": positive metal ions swim to the negative cathode, so clip the object you want plated there.',
     authorName: 'Ananya R.',
     baseVotes: 12,
+  },
+  {
+    slug: 'curated-c6-math-hcflcm',
+    conceptId: 'c6-math-whole-numbers',
+    domain: 'math',
+    conceptTopic: 'Whole Numbers, Primes & HCF-LCM',
+    grade: 6,
+    tipText:
+      'Remember "HCF = Highest Common Factor (smallest power shared)" and always check HCF × LCM = Product of the two numbers!',
+    authorName: 'Aarav K.',
+    baseVotes: 15,
+  },
+  {
+    slug: 'curated-c6-science-magnets',
+    conceptId: 'c6-sci-circuits-magnets',
+    domain: 'science',
+    conceptTopic: 'Exploring Magnets & Measurement',
+    grade: 6,
+    tipText:
+      'Repulsion—never attraction—is the sure test of a magnet, because an ordinary iron nail is attracted to both poles.',
+    authorName: 'Meera V.',
+    baseVotes: 14,
   },
   {
     slug: 'curated-c7-math-integers',

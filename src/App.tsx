@@ -41,6 +41,7 @@ import {
 import { KnowledgeCheckpointPopup } from './components/KnowledgeCheckpointPopup';
 import { AchievementCelebrationPopup } from './components/AchievementCelebrationPopup';
 import { SoundToggle } from './components/SoundToggle';
+import { WeeklyActivityRecapModal } from './components/WeeklyActivityRecapModal';
 
 const STUDENT_NAME_KEY = 'compass8_student_name';
 
@@ -83,6 +84,7 @@ export default function App() {
     milestoneCount: number;
   } | null>(null);
   const [activeCelebrationBadges, setActiveCelebrationBadges] = useState<BadgeStatus[]>([]);
+  const [showWeeklyRecap, setShowWeeklyRecap] = useState<boolean>(false);
 
   const progressRef = useRef<StudentProgress>(progress);
   progressRef.current = progress;
@@ -377,6 +379,7 @@ export default function App() {
             onStartDomainTest={(domain) => triggerAssessment('domain', domain)}
             onStartSprint={() => triggerAssessment('sprint')}
             onOpenLab={handleOpenLab}
+            onOpenWeeklyRecap={() => setShowWeeklyRecap(true)}
           />
         )}
 
@@ -422,6 +425,7 @@ export default function App() {
             onOpenLab={handleOpenLab}
             onRefreshConcept={handleRefreshConcept}
             onResetProgress={handleResetProgress}
+            onOpenWeeklyRecap={() => setShowWeeklyRecap(true)}
           />
         )}
       </main>
@@ -430,10 +434,10 @@ export default function App() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[#6B6A62] dark:text-[#9D9A8F]">
           <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 text-center sm:text-left">
             <p className="font-display font-medium text-[#3F3E38] dark:text-[#E5E2D8]">
-              ScholarQuest · Classes 7–10 Quantitative &amp; Aptitude Studio
+              ScholarQuest · Classes 6–10 Quantitative &amp; Aptitude Studio
             </p>
             <span className="hidden sm:inline" aria-hidden="true">·</span>
-            <p>Class 7 · Class 8 · Class 9 · Class 10 · Combined Prep</p>
+            <p>Class 6 · Class 7 · Class 8 · Class 9 · Class 10 · Combined Prep</p>
           </div>
           <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2.5">
             <AmbientSoundscapeToggle />
@@ -471,6 +475,27 @@ export default function App() {
               onDismiss={() => setActiveCelebrationBadges([])}
             />
           )
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showWeeklyRecap && (
+          <WeeklyActivityRecapModal
+            key="weekly-activity-recap-modal"
+            progress={progress}
+            onClose={() => setShowWeeklyRecap(false)}
+            onStartDiagnostic={() => triggerAssessment('diagnostic')}
+            onStartDomainTest={(domain) => triggerAssessment('domain', domain)}
+            onStartSprint={() => triggerAssessment('sprint')}
+            onViewProgress={
+              activeView !== 'progress'
+                ? () => {
+                    setActiveView('progress');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }
+                : undefined
+            }
+          />
         )}
       </AnimatePresence>
     </div>

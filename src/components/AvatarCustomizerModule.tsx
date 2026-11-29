@@ -213,7 +213,7 @@ export function AvatarCustomizerModule({
         {/* Right: Category Tabs & Accessory Controls */}
         <div className="lg:col-span-7 space-y-5">
           {/* Category Segmented Tabs */}
-          <div className="flex flex-wrap items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md w-fit">
+          <div className="flex flex-wrap items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md max-w-full">
             {(
               [
                 { id: 'character', label: 'Character & Style' },

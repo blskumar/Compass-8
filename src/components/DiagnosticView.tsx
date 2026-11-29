@@ -440,7 +440,7 @@ export function DiagnosticView({
                 Aptitude Assessment &amp; Speed Drills
               </h1>
             </div>
-            <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto w-fit">
+            <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto min-w-0 max-w-full">
               {CLASS_TRACK_ORDER.map((trackId) => (
                 <button
                   key={trackId}
@@ -537,7 +537,7 @@ export function DiagnosticView({
               <label className="block text-sm font-semibold text-[#18181B] dark:text-[#F3F1EA]">
                 Select Subject Domain
               </label>
-              <div className="flex flex-wrap gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md w-fit">
+              <div className="flex flex-wrap gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md max-w-full">
                 {DOMAIN_CYCLE.map((dom) => (
                   <button
                     key={dom}
@@ -561,7 +561,7 @@ export function DiagnosticView({
               <label className="block text-sm font-semibold text-[#18181B] dark:text-[#F3F1EA]">
                 Dynamic Difficulty Calibration
               </label>
-              <div className="flex flex-wrap items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md w-fit">
+              <div className="flex flex-wrap items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md max-w-full">
                 {(['auto', 1, 2, 3] as const).map((lvl) => (
                   <button
                     key={String(lvl)}
@@ -608,7 +608,7 @@ export function DiagnosticView({
                 <label className="block text-sm font-semibold text-[#18181B] dark:text-[#F3F1EA]">
                   Feedback Style
                 </label>
-                <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md w-fit">
+                <div className="flex flex-wrap items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md max-w-full">
                   <button
                     type="button"
                     onClick={() => setGuidedMode(true)}

@@ -101,7 +101,7 @@ export function ThemeSwitcher({ variant = 'dropdown' }: ThemeSwitcherProps) {
         <div
           role="menu"
           aria-label="Theme options"
-          className="absolute right-0 mt-2 w-48 rounded-lg border border-[#DEDAD0] dark:border-[#32352E] bg-white dark:bg-[#191B17] shadow-lg py-1.5 z-50"
+          className="absolute right-0 mt-2 w-48 max-w-[calc(100vw-2rem)] rounded-lg border border-[#DEDAD0] dark:border-[#32352E] bg-white dark:bg-[#191B17] shadow-lg py-1.5 z-50"
         >
           <p className="px-3 py-1 text-[11px] font-medium text-[#6B6A62] dark:text-[#8D8A7F]">
             Appearance

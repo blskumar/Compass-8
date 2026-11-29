@@ -246,6 +246,42 @@ export const DID_YOU_KNOW_ENTRIES: DidYouKnowEntry[] = [
     body: 'In NCERT Class 10 Economics, intermediate goods like wheat and flour are already priced inside the final retail loaf. Counting only final goods and services prevents double-counting output.',
     takeaway: 'GDP = Market value of all FINAL goods + services in a year',
   },
+  {
+    id: 'c6-math-kaprekar',
+    grade: 6,
+    domain: 'math',
+    kind: 'Aptitude Tip',
+    title: 'Class 6 Number Play: 6174 is Kaprekar’s magic constant',
+    body: 'Featured in NCERT Class 6 Ganita Prakash, pick any 4-digit number with at least two different digits, subtract ascending digits from descending digits, and repeat — you always land on 6174 within 7 steps!',
+    takeaway: 'Largest − Smallest digit rearrangement → always locks onto 6174',
+  },
+  {
+    id: 'c6-mental-palindrome',
+    grade: 6,
+    domain: 'mental',
+    kind: 'Aptitude Tip',
+    title: 'Regular polygons always match their symmetry count to their sides',
+    body: 'An equilateral triangle has 3 lines of symmetry, a square has 4, and a regular hexagon has 6 — whenever all sides and angles are equal, symmetry count equals the number of sides.',
+    takeaway: 'Regular n-gon  ⇒  exactly n lines of reflection symmetry',
+  },
+  {
+    id: 'c6-sci-compass-north',
+    grade: 6,
+    domain: 'science',
+    kind: 'Science Fact',
+    title: 'A freely suspended magnet aligns with Earth’s magnetic field',
+    body: 'In NCERT Class 6 Curiosity (Exploring Magnets), ancient sailors navigated oceans using lodestone needles because Earth itself behaves like a giant bar magnet pointing compasses along North–South.',
+    takeaway: 'Like poles repel · Unlike poles attract · Earth guides every compass',
+  },
+  {
+    id: 'c6-soc-dholavira-water',
+    grade: 6,
+    domain: 'social',
+    kind: 'History & Atlas Note',
+    title: 'Dholavira built giant stone water reservoirs over 4,000 years ago',
+    body: 'In arid Kutch (Gujarat), Harappan engineers featured in NCERT Class 6 Exploring Society channelled seasonal streams into interconnected stone reservoirs — proving how ancient urban design solved drought.',
+    takeaway: 'Harappan cities combined grid streets, covered drains & rainwater storage',
+  },
 ];
 
 export function pickRandomDidYouKnow(
@@ -259,7 +295,17 @@ export function pickRandomDidYouKnow(
       ? combinedGrades.length > 0
         ? combinedGrades
         : [...GRADE_LEVELS]
-      : [classTrack === 'class7' ? 7 : classTrack === 'class9' ? 9 : classTrack === 'class10' ? 10 : 8];
+      : [
+          classTrack === 'class6'
+            ? 6
+            : classTrack === 'class7'
+              ? 7
+              : classTrack === 'class9'
+                ? 9
+                : classTrack === 'class10'
+                  ? 10
+                  : 8,
+        ];
 
   const domainPool =
     domainFilter === 'all'

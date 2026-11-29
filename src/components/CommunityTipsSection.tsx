@@ -135,13 +135,15 @@ export function CommunityTipsSection({ onOpenConcept }: CommunityTipsSectionProp
       return combinedGrades.length > 0 ? combinedGrades : [...GRADE_LEVELS];
     }
     return [
-      activeClass === 'class7'
-        ? 7
-        : activeClass === 'class9'
-          ? 9
-          : activeClass === 'class10'
-            ? 10
-            : 8,
+      activeClass === 'class6'
+        ? 6
+        : activeClass === 'class7'
+          ? 7
+          : activeClass === 'class9'
+            ? 9
+            : activeClass === 'class10'
+              ? 10
+              : 8,
     ];
   }, [classScope, activeClass, combinedGrades]);
 
@@ -445,7 +447,7 @@ export function CommunityTipsSection({ onOpenConcept }: CommunityTipsSectionProp
                   : 'text-[#57564F] dark:text-[#9D9A8F] hover:text-[#18181B] dark:hover:text-[#F3F1EA]'
               }`}
             >
-              All 7–10
+              All 6–10
             </button>
           </div>
 

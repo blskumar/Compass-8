@@ -1466,7 +1466,7 @@ export function SkillLabView({
       {/* Domain Pillar Switcher & Interactive Visualizer Sub-Modules */}
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto w-fit max-w-full">
+          <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto min-w-0 max-w-full">
             {LAB_TABS.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
@@ -1489,7 +1489,7 @@ export function SkillLabView({
           <div
             role="group"
             aria-label={`${DOMAIN_META[activeTab].shortName} interactive simulators`}
-            className="flex items-center gap-1 p-1 bg-[#FAF9F5] dark:bg-[#151714] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-md overflow-x-auto w-fit max-w-full"
+            className="flex items-center gap-1 p-1 bg-[#FAF9F5] dark:bg-[#151714] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-md overflow-x-auto min-w-0 max-w-full"
           >
             {domainModules.map((mod) => {
               const isSelected = currentModuleId === mod.id;

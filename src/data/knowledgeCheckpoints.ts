@@ -22,6 +22,23 @@ export interface CheckpointTrigger {
 
 const CHECKPOINT_BANK: Record<DomainId, KnowledgeCheckpointQuestion[]> = {
   math: [
+    // Class 6
+    {
+      id: 'kc-c6-math-1',
+      grade: 6,
+      domain: 'math',
+      conceptTitle: 'Prime Numbers & HCF-LCM',
+      prompt: 'In NCERT Class 6 Ganita Prakash, which statement about prime numbers is ALWAYS true?',
+      options: [
+        '1 is the smallest prime number',
+        '2 is the only even prime number',
+        'Every odd number is a prime number',
+        'Two prime numbers can never have LCM equal to their product',
+      ],
+      correctIndex: 1,
+      reinforcementNote:
+        '2 has exactly two factors (1 and 2); every larger even number is divisible by 2 and therefore composite.',
+    },
     // Class 7
     {
       id: 'kc-c7-math-1',
@@ -159,6 +176,18 @@ const CHECKPOINT_BANK: Record<DomainId, KnowledgeCheckpointQuestion[]> = {
     },
   ],
   mental: [
+    // Class 6
+    {
+      id: 'kc-c6-mental-1',
+      grade: 6,
+      domain: 'mental',
+      conceptTitle: 'Line Symmetry & Mirror Logic',
+      prompt: 'How many lines of symmetry does an equilateral triangle have?',
+      options: ['1', '2', '3', '6'],
+      correctIndex: 2,
+      reinforcementNote:
+        'Each of the 3 altitudes from a vertex to the midpoint of the opposite side forms a line of symmetry.',
+    },
     // Class 7
     {
       id: 'kc-c7-mental-1',
@@ -301,6 +330,18 @@ const CHECKPOINT_BANK: Record<DomainId, KnowledgeCheckpointQuestion[]> = {
     },
   ],
   science: [
+    // Class 6
+    {
+      id: 'kc-c6-science-1',
+      grade: 6,
+      domain: 'science',
+      conceptTitle: 'Separation of Mixtures',
+      prompt: 'Which NCERT Class 6 method separates heavier grains from lighter chaff using blowing air?',
+      options: ['Evaporation', 'Winnowing', 'Filtration', 'Condensation'],
+      correctIndex: 1,
+      reinforcementNote:
+        'Winnowing uses wind to carry lighter husk farther away while heavier grains fall straight down.',
+    },
     // Class 7
     {
       id: 'kc-c7-science-1',
@@ -438,6 +479,18 @@ const CHECKPOINT_BANK: Record<DomainId, KnowledgeCheckpointQuestion[]> = {
     },
   ],
   social: [
+    // Class 6
+    {
+      id: 'kc-c6-social-1',
+      grade: 6,
+      domain: 'social',
+      conceptTitle: 'Locating Places on Earth',
+      prompt: 'Which line of latitude lies at 0° and splits Earth into Northern and Southern Hemispheres?',
+      options: ['Prime Meridian', 'The Equator', 'Tropic of Cancer', 'International Date Line'],
+      correctIndex: 1,
+      reinforcementNote:
+        'The Equator is 0° latitude; the Prime Meridian is 0° longitude dividing East and West.',
+    },
     // Class 7
     {
       id: 'kc-c7-social-1',
@@ -626,7 +679,17 @@ export function pickCheckpointQuestion(
       ? combinedGrades.length > 0
         ? combinedGrades
         : [...GRADE_LEVELS]
-      : [classTrack === 'class7' ? 7 : classTrack === 'class9' ? 9 : classTrack === 'class10' ? 10 : 8];
+      : [
+          classTrack === 'class6'
+            ? 6
+            : classTrack === 'class7'
+              ? 7
+              : classTrack === 'class9'
+                ? 9
+                : classTrack === 'class10'
+                  ? 10
+                  : 8,
+        ];
 
   const scopedPool = fullPool.filter((q) => allowedGrades.includes(q.grade ?? 8));
   const pool = scopedPool.length > 0 ? scopedPool : fullPool;
@@ -649,7 +712,17 @@ export function getCheckpointBankForDomain(
       ? combinedGrades.length > 0
         ? combinedGrades
         : [...GRADE_LEVELS]
-      : [classTrack === 'class7' ? 7 : classTrack === 'class9' ? 9 : classTrack === 'class10' ? 10 : 8];
+      : [
+          classTrack === 'class6'
+            ? 6
+            : classTrack === 'class7'
+              ? 7
+              : classTrack === 'class9'
+                ? 9
+                : classTrack === 'class10'
+                  ? 10
+                  : 8,
+        ];
 
   const scopedPool = fullPool.filter((q) => allowedGrades.includes(q.grade ?? 8));
   return scopedPool.length > 0 ? scopedPool : fullPool;

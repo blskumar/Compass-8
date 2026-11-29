@@ -36,6 +36,7 @@ export interface GradeSyllabusSummary {
 }
 
 const STAGE_SUBTITLES: Record<GradeLevel, string> = {
+  6: 'Middle School NCERT Launch',
   7: 'Foundation & Number Sense',
   8: 'Core Quantitative Habits',
   9: 'High School Proofs & Laws',

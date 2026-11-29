@@ -17,19 +17,21 @@ interface QuickConceptSearchBarProps {
 }
 
 const PLACEHOLDER_BY_CLASS: Record<ClassTrackId, string> = {
+  class6: 'Find a Class 6 cheat sheet or formula (e.g. primes, HCF, fractions, magnets, globe)...',
   class7: 'Find a Class 7 cheat sheet or formula (e.g. integers, equations, heat, atmosphere)...',
   class8: 'Find a Class 8 cheat sheet or formula (e.g. ratio, pressure, IST, mirror)...',
   class9: 'Find a Class 9 cheat sheet or formula (e.g. polynomials, Heron, motion, mole)...',
   class10: 'Find a Class 10 cheat sheet or formula (e.g. quadratic, Ohm, trigonometry, pH)...',
-  combined: 'Find a Classes 7–10 cheat sheet or formula (e.g. equations, circuits, longitude, quadratic)...',
+  combined: 'Find a Classes 6–10 cheat sheet or formula (e.g. HCF, equations, circuits, quadratic)...',
 };
 
 const KEYWORD_HINTS_BY_CLASS: Record<ClassTrackId, string[]> = {
+  class6: ['primes', 'HCF', 'fractions', 'magnets', 'symmetry', 'globe'],
   class7: ['integers', 'equations', 'triangles', 'heat', 'acids', 'atmosphere'],
   class8: ['ratio', 'pressure', 'IST', 'mirror', 'series', 'linear'],
   class9: ['polynomials', 'Heron', 'motion', 'mole', 'monsoon', 'surds'],
   class10: ['quadratic', 'Ohm', 'trigonometry', 'pH', 'lenses', 'federalism'],
-  combined: ['ratio', 'quadratic', 'polynomial', 'Ohm', 'longitude', 'triangle'],
+  combined: ['HCF', 'ratio', 'quadratic', 'polynomial', 'Ohm', 'longitude'],
 };
 
 export function QuickConceptSearchBar({
@@ -131,29 +133,47 @@ export function QuickConceptSearchBar({
   };
 
   return (
-    <div ref={containerRef} className="relative z-20">
+    <div ref={containerRef} className="w-full min-w-0 flex flex-col gap-2">
       <div className="bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-lg px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 transition-colors focus-within:border-[#134E4A] dark:focus-within:border-[#2DD4BF]">
-        {/* Left Label */}
-        <div className="flex items-center gap-2 shrink-0">
-          <BookOpen
-            className="w-4 h-4 text-[#134E4A] dark:text-[#2DD4BF] shrink-0"
-            aria-hidden="true"
-          />
-          <label
-            htmlFor="global-quick-concept-search"
-            className="text-xs font-semibold text-[#18181B] dark:text-[#F3F1EA] whitespace-nowrap"
+        {/* Left Label & mobile Browse All */}
+        <div className="flex items-center justify-between sm:justify-start gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            <BookOpen
+              className="w-4 h-4 text-[#134E4A] dark:text-[#2DD4BF] shrink-0"
+              aria-hidden="true"
+            />
+            <label
+              htmlFor="global-quick-concept-search"
+              className="text-xs font-semibold text-[#18181B] dark:text-[#F3F1EA] whitespace-nowrap"
+            >
+              Quick Concept
+            </label>
+            <span className="hidden md:inline text-[#C4BFB2] dark:text-[#4A4E45]" aria-hidden="true">
+              |
+            </span>
+          </div>
+
+          <a
+            href="#concept-library"
+            onClick={(e) => {
+              e.preventDefault();
+              setIsOpen(false);
+              document.getElementById('concept-library')?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start',
+              });
+            }}
+            className="sm:hidden inline-flex items-center gap-1 text-xs font-semibold text-[#134E4A] dark:text-[#2DD4BF] hover:underline underline-offset-4 whitespace-nowrap shrink-0"
           >
-            Quick Concept
-          </label>
-          <span className="hidden md:inline text-[#C4BFB2] dark:text-[#4A4E45]" aria-hidden="true">
-            |
-          </span>
+            Browse All {classSheetsCount}
+            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+          </a>
         </div>
 
         {/* Search Field */}
-        <div className="relative flex-1 flex items-center">
+        <div className="flex-1 min-w-0 flex items-center gap-2">
           <Search
-            className="w-4 h-4 text-[#75736A] dark:text-[#8D8A7F] shrink-0 mr-2.5 pointer-events-none"
+            className="w-4 h-4 text-[#75736A] dark:text-[#8D8A7F] shrink-0 pointer-events-none"
             aria-hidden="true"
           />
           <input
@@ -172,10 +192,10 @@ export function QuickConceptSearchBar({
             }}
             onKeyDown={handleInputKeyDown}
             placeholder={PLACEHOLDER_BY_CLASS[activeClass]}
-            className="w-full bg-transparent text-xs sm:text-sm text-[#18181B] dark:text-[#F3F1EA] placeholder:text-[#8C8A80] dark:placeholder:text-[#6E6C64] focus:outline-none pr-16"
+            className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm text-[#18181B] dark:text-[#F3F1EA] placeholder:text-[#8C8A80] dark:placeholder:text-[#6E6C64] focus:outline-none"
           />
 
-          <div className="absolute right-0 flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             {query ? (
               <button
                 type="button"
@@ -200,7 +220,7 @@ export function QuickConceptSearchBar({
           </div>
         </div>
 
-        {/* Jump to full library button */}
+        {/* Jump to full library button (sm+) */}
         <a
           href="#concept-library"
           onClick={(e) => {
@@ -211,20 +231,20 @@ export function QuickConceptSearchBar({
               block: 'start',
             });
           }}
-          className="hidden lg:inline-flex items-center gap-1 text-xs font-semibold text-[#134E4A] dark:text-[#2DD4BF] hover:underline underline-offset-4 whitespace-nowrap shrink-0"
+          className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-[#134E4A] dark:text-[#2DD4BF] hover:underline underline-offset-4 whitespace-nowrap shrink-0"
         >
           Browse All {classSheetsCount}
           <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
         </a>
       </div>
 
-      {/* Results Dropdown */}
+      {/* Results Panel (in-flow so it never overlaps hero controls or nav drawers) */}
       {isOpen && (
         <div
           id="quick-concept-results-listbox"
           role="listbox"
           aria-label="Quick concept search results"
-          className="absolute left-0 right-0 mt-2 bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-lg shadow-xl shadow-black/10 dark:shadow-black/45 overflow-hidden"
+          className="w-full bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-lg shadow-lg shadow-black/5 dark:shadow-black/35 overflow-hidden"
         >
           <div className="px-4 py-2.5 bg-[#FAF9F5] dark:bg-[#151714] border-b border-[#EFECE5] dark:border-[#262924] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6B6A62] dark:text-[#8D8A7F]">
             <span>

@@ -91,7 +91,7 @@ export function CombinedClassStudio({
 
   return (
     <section
-      aria-label="Combined Interactive Class across Classes 7 to 10"
+      aria-label="Combined Interactive Class across Classes 6 to 10"
       className={`rounded-lg border transition-colors p-6 sm:p-8 space-y-6 ${
         activeClass === 'combined'
           ? 'bg-white dark:bg-[#191B17] border-[#134E4A] dark:border-[#2DD4BF]/70'
@@ -104,7 +104,7 @@ export function CombinedClassStudio({
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#57564F] dark:text-[#A3A095]">
             <span className="inline-flex items-center gap-1.5 font-semibold text-[#134E4A] dark:text-[#2DD4BF]">
               <Layers className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              Interactive Combined Class · Classes 7–10
+              Interactive Combined Class · Classes 6–10
             </span>
             <span aria-hidden="true">·</span>
             <span className="font-mono tabular-nums">
@@ -126,9 +126,9 @@ export function CombinedClassStudio({
           </h2>
 
           <p className="text-xs sm:text-sm text-[#57564F] dark:text-[#A3A095] max-w-2xl">
-            Combine Classes 7, 8, 9, and 10 in one interactive workspace—trace how foundation ideas
-            evolve into board-level problems and strengthen weak prerequisite links before taking
-            mixed-class diagnostics.
+            Combine Classes 6, 7, 8, 9, and 10 in one interactive workspace—trace how NCERT
+            foundation ideas evolve into board-level problems and strengthen weak prerequisite links
+            before taking mixed-class diagnostics.
           </p>
         </div>
 
@@ -147,7 +147,7 @@ export function CombinedClassStudio({
             onClick={launchCombinedClass}
             className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#FAF9F6] bg-[#134E4A] dark:bg-[#0F766E] rounded-md hover:bg-[#0F3F3C] dark:hover:bg-[#0D9488] transition-colors whitespace-nowrap cursor-pointer"
           >
-            Start Combined 7–10 Diagnostic
+            Start Combined 6–10 Diagnostic
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         </div>
@@ -165,7 +165,7 @@ export function CombinedClassStudio({
             </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
             {GRADE_LEVELS.map((grade) => {
               const included = combinedGrades.includes(grade);
               const stat = readinessSummaries.find((r) => r.grade === grade);
@@ -249,7 +249,7 @@ export function CombinedClassStudio({
           <p className="text-xs font-semibold text-[#18181B] dark:text-[#F3F1EA]">
             3. Interactive Cross-Class Progression Pathway
           </p>
-          <div className="flex flex-wrap items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md w-fit">
+          <div className="flex flex-wrap items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md max-w-full">
             {COMBINED_PATHWAYS.map((pathway) => {
               const isSel = pathway.id === activePathway.id;
               return (
@@ -270,9 +270,9 @@ export function CombinedClassStudio({
           </div>
         </div>
 
-        {/* 4 Connected Grade Stages */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {stageStats.map((stage) => {
+        {/* 5 Connected Grade Stages (Class 6 -> 10) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          {stageStats.map((stage, stageIdx) => {
             const isActiveStage = stage.grade === selectedStage.grade;
             return (
               <button
@@ -288,7 +288,7 @@ export function CombinedClassStudio({
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2 text-[11px]">
                     <span className="font-mono font-semibold text-[#134E4A] dark:text-[#2DD4BF] tabular-nums">
-                      Step {stage.grade - 6} · Class {stage.grade}
+                      Step {stageIdx + 1} · Class {stage.grade}
                     </span>
                     <span className="font-mono text-[#6B6A62] dark:text-[#8D8A7F] tabular-nums">
                       {stage.accuracy !== null ? `${stage.accuracy}%` : 'Ready'}

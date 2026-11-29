@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, Compass, Timer } from 'lucide-react';
+import { ArrowRight, CalendarRange, Compass, Timer } from 'lucide-react';
 import { DOMAIN_META, DomainId, StudentProgress } from '../types/aptitude';
 import { useClassTrack } from '../context/ClassContext';
 import { useMentor } from '../context/MentorContext';
@@ -12,6 +12,7 @@ import { ConceptFocusRequest, ConceptLibrary } from './ConceptLibrary';
 import { CommunityChallengeBoard } from './CommunityChallengeBoard';
 import { CommunityTipsSection } from './CommunityTipsSection';
 import { DailyGoalModule } from './DailyGoalModule';
+import { DailyStreakCounter } from './DailyStreakCounter';
 import { DailyWisdomWidget } from './DailyWisdomWidget';
 import { DidYouKnowCard } from './DidYouKnowCard';
 import { FocusStreaksCard } from './FocusStreaksCard';
@@ -32,6 +33,7 @@ interface OverviewViewProps {
   onStartDomainTest: (domain: DomainId) => void;
   onStartSprint: () => void;
   onOpenLab: (domain?: DomainId) => void;
+  onOpenWeeklyRecap?: () => void;
 }
 
 const DOMAIN_ORDER: DomainId[] = ['math', 'mental', 'science', 'social'];
@@ -45,6 +47,7 @@ export function OverviewView({
   onStartDomainTest,
   onStartSprint,
   onOpenLab,
+  onOpenWeeklyRecap,
 }: OverviewViewProps) {
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [localConceptFocus, setLocalConceptFocus] = useState<ConceptFocusRequest | null>(null);
@@ -185,66 +188,97 @@ export function OverviewView({
                     ScholarQuest Study Studio
                   </p>
                   <p className="text-xs text-[#57564F] dark:text-[#A3A095] mt-1">
-                    Classes 7–10 · Mathematics · Mental Ability · Science · Social Analysis
+                    Classes 6–10 · Mathematics · Mental Ability · Science · Social Analysis
                   </p>
                 </div>
               )}
             </div>
             <figcaption className="mt-2.5 flex items-center justify-between text-[11px] text-[#6B6A62] dark:text-[#8D8A7F]">
               <span>Plate 01 — Quantitative, optical &amp; geographic instruments</span>
-              <span className="font-mono tabular-nums">Classes 7–10 · 4 Pillars</span>
+              <span className="font-mono tabular-nums">Classes 6–10 · 4 Pillars</span>
             </figcaption>
           </figure>
         </Reveal>
         </section>
       </div>
 
-      {/* Full-Width 4-Column Ledger Strip with On-Scroll Reveal */}
-      <section aria-label="Student progress snapshot" className="space-y-7">
+      {/* Full-Width Progress Summary & Daily Streak Strip */}
+      <section aria-label="Student progress snapshot and daily streak" className="space-y-6">
         <DraftingRule />
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
-          <Reveal delay={0}>
-            <p className="text-xs font-medium text-[#6B6A62] dark:text-[#8D8A7F]">Questions Solved</p>
-            <p className="mt-1.5 font-mono text-2xl font-semibold text-[#18181B] dark:text-[#F3F1EA] tabular-nums">
-              {progress.totalSolved}
+        {onOpenWeeklyRecap && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs font-medium text-[#57564F] dark:text-[#A3A095]">
+              Progress Snapshot <span aria-hidden="true">·</span> Cumulative mastery &amp; 7-day
+              rhythm
             </p>
-            <p className="mt-1 text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
-              {progress.sessions.length} {progress.sessions.length === 1 ? 'session' : 'sessions'} logged
-            </p>
-          </Reveal>
+            <button
+              type="button"
+              onClick={onOpenWeeklyRecap}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#134E4A] dark:text-[#2DD4BF] bg-white dark:bg-[#191B17] border border-[#D6D2C7] dark:border-[#32352E] rounded-md hover:border-[#134E4A] dark:hover:border-[#2DD4BF] hover:bg-[#FAF9F5] dark:hover:bg-[#1E211C] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <CalendarRange className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              Weekly Activity Recap
+            </button>
+          </div>
+        )}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Progress Summary Metrics */}
+          <div className="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-8">
+            <Reveal delay={0}>
+              <p className="text-xs font-medium text-[#6B6A62] dark:text-[#8D8A7F]">Questions Solved</p>
+              <p className="mt-1.5 font-mono text-2xl font-semibold text-[#18181B] dark:text-[#F3F1EA] tabular-nums">
+                {progress.totalSolved}
+              </p>
+              <p className="mt-1 text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
+                {progress.sessions.length} {progress.sessions.length === 1 ? 'session' : 'sessions'} logged
+              </p>
+            </Reveal>
 
-          <Reveal delay={0.05}>
-            <p className="text-xs font-medium text-[#6B6A62] dark:text-[#8D8A7F]">Overall Accuracy</p>
-            <p className="mt-1.5 font-mono text-2xl font-semibold text-[#18181B] dark:text-[#F3F1EA] tabular-nums">
-              {overallAccuracy !== null ? `${overallAccuracy}%` : '—'}
-            </p>
-            <p className="mt-1 text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
-              {overallAccuracy !== null
-                ? 'Across tested syllabus topics'
-                : 'Take diagnostic to measure'}
-            </p>
-          </Reveal>
+            <Reveal delay={0.05}>
+              <p className="text-xs font-medium text-[#6B6A62] dark:text-[#8D8A7F]">Overall Accuracy</p>
+              <p className="mt-1.5 font-mono text-2xl font-semibold text-[#18181B] dark:text-[#F3F1EA] tabular-nums">
+                {overallAccuracy !== null ? `${overallAccuracy}%` : '—'}
+              </p>
+              <p className="mt-1 text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
+                {overallAccuracy !== null
+                  ? 'Across tested syllabus topics'
+                  : 'Take diagnostic to measure'}
+              </p>
+            </Reveal>
 
-          <Reveal delay={0.1}>
-            <p className="text-xs font-medium text-[#6B6A62] dark:text-[#8D8A7F]">Streak &amp; Badges</p>
-            <p className="mt-1.5 font-mono text-2xl font-semibold text-[#18181B] dark:text-[#F3F1EA] tabular-nums">
-              {progress.streakDays}d · {unlockedBadgesCount}/{allBadges.length}
-            </p>
-            <p className="mt-1 text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
-              {progress.bestSprintScore > 0
-                ? `Best 90s sprint: ${progress.bestSprintScore} solved`
-                : 'Earn badges by mastering domains'}
-            </p>
-          </Reveal>
+            <Reveal delay={0.1}>
+              <p className="text-xs font-medium text-[#6B6A62] dark:text-[#8D8A7F]">Badges Earned</p>
+              <p className="mt-1.5 font-mono text-2xl font-semibold text-[#18181B] dark:text-[#F3F1EA] tabular-nums">
+                {unlockedBadgesCount}/{allBadges.length}
+              </p>
+              <p className="mt-1 text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
+                {progress.bestSprintScore > 0
+                  ? `Best 90s sprint: ${progress.bestSprintScore} solved`
+                  : 'Earn badges by mastering domains'}
+              </p>
+            </Reveal>
 
-          <Reveal delay={0.15}>
-            <p className="text-xs font-medium text-[#6B6A62] dark:text-[#8D8A7F]">Recommended Focus</p>
-            <p className="mt-1.5 font-display text-xl font-semibold text-[#134E4A] dark:text-[#2DD4BF] truncate">
-              {weakestDomain ? DOMAIN_META[weakestDomain].shortName : 'Full Diagnostic'}
-            </p>
-            <p className="mt-1 text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
-              {weakestDomain ? 'Priority domain for revision' : 'Establish your baseline first'}
-            </p>
+            <Reveal delay={0.15}>
+              <p className="text-xs font-medium text-[#6B6A62] dark:text-[#8D8A7F]">Recommended Focus</p>
+              <p className="mt-1.5 font-display text-xl font-semibold text-[#134E4A] dark:text-[#2DD4BF] truncate">
+                {weakestDomain ? DOMAIN_META[weakestDomain].shortName : 'Full Diagnostic'}
+              </p>
+              <p className="mt-1 text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
+                {weakestDomain ? 'Priority domain for revision' : 'Establish your baseline first'}
+              </p>
+            </Reveal>
+          </div>
+
+          {/* Daily Streak Counter Alongside Progress Summary */}
+          <Reveal
+            delay={0.18}
+            className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-[#E5E2D9] dark:border-[#262924] pt-6 lg:pt-0 lg:pl-7"
+          >
+            <DailyStreakCounter
+              progress={progress}
+              onStartDiagnostic={onStartDiagnostic}
+              onStartSprint={onStartSprint}
+            />
           </Reveal>
         </div>
         <DraftingRule />
@@ -298,6 +332,7 @@ export function OverviewView({
           userId={userId}
           onStartDiagnostic={onStartDiagnostic}
           onStartSprint={onStartSprint}
+          onOpenWeeklyRecap={onOpenWeeklyRecap}
         />
       </Reveal>
 
@@ -509,7 +544,7 @@ export function OverviewView({
           </h2>
           <p className="text-sm text-[#57564F] dark:text-[#A3A095] max-w-2xl">
             Every diagnostic connects directly to interactive visual exploration and timed mental
-            speed drills across Classes 7, 8, 9, and 10.
+            speed drills across NCERT Classes 6, 7, 8, 9, and 10.
           </p>
         </Reveal>
 

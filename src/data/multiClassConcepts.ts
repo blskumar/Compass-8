@@ -583,6 +583,241 @@ export const MULTI_CLASS_CONCEPT_SHEETS: ConceptCheatSheet[] = [
       solution: 'Only final bread sold to the customer counts in GDP (flour value is already included).',
     },
   },
+  // ==================== CLASS 6 NCERT CONCEPTS ====================
+  {
+    id: 'c6-math-whole-numbers',
+    grade: 6,
+    domain: 'math',
+    topic: 'Whole Numbers, Primes & HCF-LCM',
+    summary:
+      'Prime factorisation breaks every composite number into unique prime building blocks, unlocking fast HCF, LCM, and number pattern reasoning (NCERT Ganita Prakash Ch 1, 3, 5).',
+    keyRule: 'a × b = HCF(a, b) × LCM(a, b)  ·  2 is the only even prime number',
+    takeaways: [
+      'A prime number has exactly 2 distinct factors (1 and itself); 1 is neither prime nor composite.',
+      'HCF picks the lowest powers of shared primes; LCM picks the highest powers of all primes present.',
+      'Divisibility shortcuts: sum of digits ÷ 3 or 9; last two digits ÷ 4; ends in 0 or 5 for ÷ 5.',
+    ],
+    workedExample: {
+      prompt: 'Find HCF and LCM of 18 and 24.',
+      solution: '18 = 2 × 3² and 24 = 2³ × 3 → HCF = 2 × 3 = 6; LCM = 2³ × 3² = 72.',
+    },
+  },
+  {
+    id: 'c6-math-fractions',
+    grade: 6,
+    domain: 'math',
+    topic: 'Fractions & Number Play',
+    summary:
+      'Fractions compare equal parts of a whole. Equivalent fractions scale numerator and denominator by the same nonzero factor without changing value (NCERT Ganita Prakash Ch 7).',
+    keyRule: 'a/b = (a × k)/(b × k)  ·  Fraction of N = (N ÷ b) × a',
+    takeaways: [
+      'Convert unlike fractions to a common denominator (LCM) before adding or comparing.',
+      'Proper fractions are < 1; improper fractions are ≥ 1 and rewrite cleanly as mixed numbers.',
+      'To find a fraction of a quantity, divide by the denominator first to keep mental numbers tiny.',
+    ],
+    workedExample: {
+      prompt: 'Find 3/5 of 45 marbles.',
+      solution: '1/5 of 45 = 9 marbles → 3/5 = 3 × 9 = 27 marbles.',
+    },
+  },
+  {
+    id: 'c6-math-geometry',
+    grade: 6,
+    domain: 'math',
+    topic: 'Lines, Angles & Symmetry',
+    summary:
+      'Rays meeting at a vertex form acute (<90°), right (90°), obtuse (90°–180°), and straight (180°) angles; mirror fold lines define reflection symmetry (NCERT Ganita Prakash Ch 2, 8, 9).',
+    keyRule: 'Right angle = 90°  ·  Straight angle = 180°  ·  Full turn = 360°',
+    takeaways: [
+      'A regular n-gon (equilateral triangle, square, regular hexagon) has exactly n lines of symmetry.',
+      'Two rays forming a straight line always add up to 180°.',
+      'Perpendicular lines intersect at exactly 90°.',
+    ],
+    workedExample: {
+      prompt: 'One angle on a straight line is 62°. What is the adjacent angle?',
+      solution: '180° − 62° = 118° (obtuse angle).',
+    },
+  },
+  {
+    id: 'c6-math-mensuration',
+    grade: 6,
+    domain: 'math',
+    topic: 'Perimeter & Area',
+    summary:
+      'Perimeter measures the outer fence length in linear units (cm, m); area measures the enclosed flat surface in square units (sq cm, sq m) (NCERT Ganita Prakash Ch 6).',
+    keyRule: 'Rectangle: P = 2(l + b), A = l × b  ·  Square: P = 4s, A = s²',
+    takeaways: [
+      'Always convert length and breadth to the SAME unit before computing perimeter or area.',
+      'Two shapes can share the same perimeter yet have completely different areas.',
+      'For any closed polygon, perimeter equals the sum of all outer boundary sides.',
+    ],
+    workedExample: {
+      prompt: 'A square park has side 12 m. Find its perimeter and area.',
+      solution: 'Perimeter = 4 × 12 = 48 m; Area = 12 × 12 = 144 sq m.',
+    },
+  },
+  {
+    id: 'c6-math-algebra-ratios',
+    grade: 6,
+    domain: 'math',
+    topic: 'Data Handling & Integers',
+    summary:
+      'Negative integers extend the number line below zero for temperature, elevation, and lift floors; pictographs and bar graphs summarise frequency data clearly (NCERT Ganita Prakash Ch 4, 10).',
+    keyRule: 'Moving right on the number line increases value: −5 < −2 < 0 < +3',
+    takeaways: [
+      'Every positive integer is greater than zero, and zero is greater than every negative integer.',
+      'Adding a negative number moves left; subtracting a negative number moves right.',
+      'Always check the scale key of a pictograph or bar graph before counting totals.',
+    ],
+    workedExample: {
+      prompt: 'Temperature drops 7°C from +3°C. What is the new reading?',
+      solution: '+3 − 7 = −4°C (4 degrees below zero).',
+    },
+  },
+  {
+    id: 'c6-mental-patterns',
+    grade: 6,
+    domain: 'mental',
+    topic: 'Number & Skip-Count Patterns',
+    summary:
+      'Spotting constant differences, doubling rules, and A–Z letter shifts lets Class 6 students decode sequences and simple letter ciphers rapidly.',
+    keyRule: 'Step 1: Check adjacent differences (d = t₂ − t₁) or letter positions (A=1..Z=26)',
+    takeaways: [
+      'Write differences directly between consecutive terms to see if the jump is constant or growing.',
+      'For alphabet coding, compare the first and last letters of the sample word to spot the shift immediately.',
+      'Check odd-one-out groups by testing parity, prime/composite, or multiples.',
+    ],
+    workedExample: {
+      prompt: 'Find the next term in 6, 13, 20, 27, ?',
+      solution: 'Each jump is +7 → 27 + 7 = 34.',
+    },
+  },
+  {
+    id: 'c6-mental-symmetry',
+    grade: 6,
+    domain: 'mental',
+    topic: 'Mirror Images & Symmetry',
+    summary:
+      'Vertical mirrors swap left and right while keeping top and bottom unchanged; systematic counting formulas prevent missed shapes in grids.',
+    keyRule: 'Vertical mirror: Left ↔ Right flips, Top/Bottom stays fixed  ·  Row count = n(n+1)/2',
+    takeaways: [
+      'Letters like A, H, I, M, O, T, U, V, W, X, Y look identical in a vertical mirror.',
+      'In a horizontal water reflection, Top ↔ Bottom flips while Left/Right stays fixed.',
+      'Count composite shapes systematically by size (1-unit, 2-unit, 3-unit...) to avoid double-counting.',
+    ],
+    workedExample: {
+      prompt: 'How many rectangles exist in a 1 × 4 strip of 4 boxes?',
+      solution: '4 × 5 ÷ 2 = 10 rectangles (4 single + 3 pairs + 2 triples + 1 full).',
+    },
+  },
+  {
+    id: 'c6-sci-food-habitats',
+    grade: 6,
+    domain: 'science',
+    topic: 'Food, Diversity & Living Habitats',
+    summary:
+      'Balanced diets combine carbohydrates, proteins, fats, vitamins, and minerals; plants and animals show specialized adaptations to desert, mountain, and aquatic habitats (NCERT Curiosity Ch 2, 3, 10, 11).',
+    keyRule: 'Iodine → Starch (blue-black)  ·  Parallel veins → Fibrous roots  ·  Reticulate → Taproot',
+    takeaways: [
+      'Carbohydrates and fats give energy; proteins build body tissue; vitamins/minerals prevent deficiency diseases.',
+      'Camels store fat in humps and excrete concentrated urine to conserve desert water.',
+      'Aquatic plants have hollow stems and waxy leaves; mountain trees have sloping conical branches.',
+    ],
+    workedExample: {
+      prompt: 'Why does a cactus have spines instead of broad flat leaves?',
+      solution: 'Spines drastically reduce water loss through transpiration in hot desert air.',
+    },
+  },
+  {
+    id: 'c6-sci-separation',
+    grade: 6,
+    domain: 'science',
+    topic: 'Materials, Water States & Separation',
+    summary:
+      'Materials are sorted by solubility, lustre, and transparency; mixtures are separated by matching physical differences such as particle size, density, or evaporation (NCERT Curiosity Ch 6, 8, 9).',
+    keyRule: 'Insoluble solid → Filtration/Decantation  ·  Dissolved solid → Evaporation',
+    takeaways: [
+      'Winnowing uses wind to separate lighter husk from heavier grain; sieving separates different grain sizes.',
+      'Evaporation converts liquid water to vapour; condensation cools vapour back into liquid droplets.',
+      'Transparent glass lets light pass clearly; translucent paper scatters light; opaque wood blocks it.',
+    ],
+    workedExample: {
+      prompt: 'How do you separate a mixture of sand and salt dissolved in water?',
+      solution: 'First filter out insoluble sand, then evaporate the remaining saltwater to recover solid salt.',
+    },
+  },
+  {
+    id: 'c6-sci-motion-light',
+    grade: 6,
+    domain: 'science',
+    topic: 'Length, Motion & Temperature',
+    summary:
+      'Accurate measurement uses standard SI units (metre, second, °C) with eye positioned directly over the scale mark to prevent parallax error (NCERT Curiosity Ch 5, 7).',
+    keyRule: 'True Length = End Reading − Start Reading  ·  Normal human body temp = 37°C (98.6°F)',
+    takeaways: [
+      'Rectilinear motion moves in a straight line; circular motion keeps fixed radius; periodic motion repeats in equal intervals.',
+      'Clinical thermometers measure ~35°C–42°C; laboratory thermometers span wider ranges like −10°C–110°C.',
+      'Always read the scale vertically from above to avoid parallax measurement errors.',
+    ],
+    workedExample: {
+      prompt: 'A ribbon spans from 3.5 cm to 19.0 cm on a metre scale. Find its length.',
+      solution: '19.0 − 3.5 = 15.5 cm.',
+    },
+  },
+  {
+    id: 'c6-sci-circuits-magnets',
+    grade: 6,
+    domain: 'science',
+    topic: 'Magnets & Simple Electric Circuits',
+    summary:
+      'Magnets always have paired North and South poles that align North–South when suspended freely; electric current flows only through closed conducting loops (NCERT Curiosity Ch 4, 12).',
+    keyRule: 'Like magnetic poles repel, unlike attract  ·  Bulb glows ONLY in a closed conducting path',
+    takeaways: [
+      'Iron, nickel, and cobalt are magnetic materials; copper, wood, and plastic are non-magnetic.',
+      'Metals like copper and aluminium conduct electricity; rubber and dry plastic act as safety insulators.',
+      'An open switch creates an air gap that halts current immediately.',
+    ],
+    workedExample: {
+      prompt: 'Why does a torch bulb stay off when one wire disconnects from the cell terminal?',
+      solution: 'The circuit becomes open, breaking the continuous closed loop needed for electric current.',
+    },
+  },
+  {
+    id: 'c6-soc-earth-globe',
+    grade: 6,
+    domain: 'social',
+    topic: 'Locating Places, Oceans & Landforms',
+    summary:
+      'Latitudes (parallels from 0° Equator to 90° poles) and Longitudes (meridians from 0° Prime Meridian) form Earth’s coordinate grid across continents, oceans, mountains, plateaus, and plains (NCERT Exploring Society Ch 1–3).',
+    keyRule: '0° Latitude = Equator (N/S)  ·  0° Longitude = Prime Meridian (E/W)  ·  15° = 1 hour',
+    takeaways: [
+      'Five oceans (Pacific, Atlantic, Indian, Southern, Arctic) cover ~71% of Earth’s surface.',
+      'Plains are fertile and densely populated; plateaus are rich in minerals; mountains feed major rivers.',
+      'India lies entirely in the Northern and Eastern Hemispheres.',
+    ],
+    workedExample: {
+      prompt: 'Which two coordinates pinpoint any city uniquely on a globe?',
+      solution: 'Its Latitude (°N/°S of the Equator) paired with its Longitude (°E/°W of the Prime Meridian).',
+    },
+  },
+  {
+    id: 'c6-soc-history-civics',
+    grade: 6,
+    domain: 'social',
+    topic: 'Grassroots Democracy & Work Value',
+    summary:
+      'From Harappan planned towns and India’s cultural unity to three-tier Panchayati Raj and economic activities, Class 6 Social Science links heritage with everyday citizenship (NCERT Exploring Society Ch 4–14).',
+    keyRule: 'Rural Local Govt: Gram Sabha → Gram Panchayat → Panchayat Samiti → Zila Parishad',
+    takeaways: [
+      'BCE counts backwards before Year 1 CE; archaeological artefacts and inscriptions reconstruct ancient timelines.',
+      'Gram Sabha includes all registered adult village voters who review local development work.',
+      'Economic activities earn income (farming, manufacturing, services); non-economic work strengthens family and community.',
+    ],
+    workedExample: {
+      prompt: 'How do urban local bodies differ from Panchayati Raj?',
+      solution: 'Villages are governed by Gram Panchayats, whereas towns and cities are managed by Municipal Councils and Corporations.',
+    },
+  },
 ];
 
 export const ALL_CONCEPT_SHEETS: ConceptCheatSheet[] = [
@@ -595,6 +830,14 @@ export function getConceptSheetsForClass(classTrack: ClassTrackId): ConceptCheat
     return ALL_CONCEPT_SHEETS;
   }
   const targetGrade: GradeLevel =
-    classTrack === 'class7' ? 7 : classTrack === 'class9' ? 9 : classTrack === 'class10' ? 10 : 8;
+    classTrack === 'class6'
+      ? 6
+      : classTrack === 'class7'
+        ? 7
+        : classTrack === 'class9'
+          ? 9
+          : classTrack === 'class10'
+            ? 10
+            : 8;
   return ALL_CONCEPT_SHEETS.filter((sheet) => (sheet.grade ?? 8) === targetGrade);
 }

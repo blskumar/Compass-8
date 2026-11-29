@@ -67,7 +67,15 @@ export function ConceptLibrary({
   const classScopedSheets = useMemo(() => {
     if (classFilter === 'combined') return ALL_CONCEPT_SHEETS;
     const g: GradeLevel =
-      classFilter === 'class7' ? 7 : classFilter === 'class9' ? 9 : classFilter === 'class10' ? 10 : 8;
+      classFilter === 'class6'
+        ? 6
+        : classFilter === 'class7'
+          ? 7
+          : classFilter === 'class9'
+            ? 9
+            : classFilter === 'class10'
+              ? 10
+              : 8;
     return ALL_CONCEPT_SHEETS.filter((item) => (item.grade ?? 8) === g);
   }, [classFilter]);
 
@@ -130,7 +138,7 @@ export function ConceptLibrary({
             <span>Quick-Reference Cheat Sheets</span>
             <span aria-hidden="true">·</span>
             <span className="font-mono tabular-nums">
-              {ALL_CONCEPT_SHEETS.length} Topics (Classes 7–10)
+              {ALL_CONCEPT_SHEETS.length} Topics (Classes 6–10)
             </span>
           </div>
           <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#18181B] dark:text-[#F3F1EA]">
@@ -198,7 +206,8 @@ export function ConceptLibrary({
           <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto max-w-full">
             {(
               [
-                { id: 'combined', label: 'All 7–10' },
+                { id: 'combined', label: 'All 6–10' },
+                { id: 'class6', label: 'Class 6' },
                 { id: 'class7', label: 'Class 7' },
                 { id: 'class8', label: 'Class 8' },
                 { id: 'class9', label: 'Class 9' },

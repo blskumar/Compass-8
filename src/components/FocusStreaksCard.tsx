@@ -31,8 +31,9 @@ export function FocusStreaksCard({
 
   return (
     <section
+      id="focus-streaks"
       aria-label="Focus Streaks consecutive daily session tracker"
-      className="bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-lg p-6 sm:p-7"
+      className="bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-lg p-6 sm:p-7 scroll-mt-24"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
         {/* Left: Consecutive Days Readout */}

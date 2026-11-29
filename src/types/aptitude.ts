@@ -1,8 +1,8 @@
 export type DomainId = 'math' | 'mental' | 'science' | 'social';
 
-export type GradeLevel = 7 | 8 | 9 | 10;
+export type GradeLevel = 6 | 7 | 8 | 9 | 10;
 
-export type ClassTrackId = 'class7' | 'class8' | 'class9' | 'class10' | 'combined';
+export type ClassTrackId = 'class6' | 'class7' | 'class8' | 'class9' | 'class10' | 'combined';
 
 export type DifficultyLevel = 1 | 2 | 3;
 

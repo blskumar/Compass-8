@@ -41,7 +41,7 @@ export function ClassTrackBar({ onSelectTrack }: ClassTrackBarProps) {
         <div
           role="tablist"
           aria-label="Select syllabus class"
-          className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto w-fit max-w-full"
+          className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto min-w-0 max-w-full"
         >
           {CLASS_TRACK_ORDER.map((trackId) => {
             const meta = CLASS_TRACKS[trackId];

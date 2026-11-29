@@ -233,7 +233,7 @@ export function SessionLearningStream({
           <div
             role="group"
             aria-label="Learning stream domain scope"
-            className="inline-flex items-center gap-0.5 p-1 rounded-md bg-[#EDEAE2] dark:bg-[#1E201C]"
+            className="flex flex-wrap items-center gap-0.5 p-1 rounded-md bg-[#EDEAE2] dark:bg-[#1E201C] max-w-full"
           >
             <button
               type="button"

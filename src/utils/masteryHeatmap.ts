@@ -123,15 +123,17 @@ export function buildSubjectMasteryHeatmap(
     addTopicEntry(entry.domain, entry.topic, entry.grade);
   }
   const targetGrade: GradeLevel | null =
-    classTrack === 'class7'
-      ? 7
-      : classTrack === 'class8'
-        ? 8
-        : classTrack === 'class9'
-          ? 9
-          : classTrack === 'class10'
-            ? 10
-            : null;
+    classTrack === 'class6'
+      ? 6
+      : classTrack === 'class7'
+        ? 7
+        : classTrack === 'class8'
+          ? 8
+          : classTrack === 'class9'
+            ? 9
+            : classTrack === 'class10'
+              ? 10
+              : null;
   for (const stat of Object.values(progress.topicStats)) {
     const g = stat.grade ?? 8;
     if (targetGrade !== null && g !== targetGrade) continue;

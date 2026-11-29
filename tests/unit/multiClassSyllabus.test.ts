@@ -25,11 +25,11 @@ import { buildSubjectMasteryHeatmap } from '../../src/utils/masteryHeatmap';
 import { computeUpdatedProgress, getInitialProgress } from '../../src/utils/storage';
 import type { AnswerAttempt, ClassTrackId, GradeLevel } from '../../src/types/aptitude';
 
-describe('ScholarQuest Multi-Class Syllabus (Classes 7, 8, 9, 10 & Combined)', () => {
-  it('defines distinct separate syllabi for Classes 7, 8, 9, 10 and one combined track', () => {
-    expect(CLASS_TRACK_ORDER).toEqual(['class7', 'class8', 'class9', 'class10', 'combined']);
+describe('ScholarQuest Multi-Class Syllabus (Classes 6, 7, 8, 9, 10 & Combined)', () => {
+  it('defines distinct separate syllabi for Classes 6, 7, 8, 9, 10 and one combined track', () => {
+    expect(CLASS_TRACK_ORDER).toEqual(['class6', 'class7', 'class8', 'class9', 'class10', 'combined']);
 
-    for (const grade of [7, 8, 9, 10] as const) {
+    for (const grade of [6, 7, 8, 9, 10] as const) {
       const topics = getAllTopicCatalog(`class${grade}`);
       expect(topics.length).toBeGreaterThanOrEqual(18);
       expect(topics.every((t) => t.grade === grade)).toBe(true);
@@ -38,14 +38,14 @@ describe('ScholarQuest Multi-Class Syllabus (Classes 7, 8, 9, 10 & Combined)', (
 
     const combinedCatalog = getAllTopicCatalog('combined');
     expect(combinedCatalog.length).toBe(FULL_SYLLABUS_TOPICS.length);
-    expect(new Set(combinedCatalog.map((t) => t.grade))).toEqual(new Set([7, 8, 9, 10]));
-    expect(CLASS_TRACKS.combined.label).toContain('7–10');
+    expect(new Set(combinedCatalog.map((t) => t.grade))).toEqual(new Set([6, 7, 8, 9, 10]));
+    expect(CLASS_TRACKS.combined.label).toContain('6–10');
   });
 
-  it('connects all 4 grades inside interactive Combined Pathways', () => {
+  it('connects all 5 grades inside interactive Combined Pathways', () => {
     expect(COMBINED_PATHWAYS).toHaveLength(4);
     for (const pathway of COMBINED_PATHWAYS) {
-      expect(pathway.stages.map((s) => s.grade)).toEqual([7, 8, 9, 10]);
+      expect(pathway.stages.map((s) => s.grade)).toEqual([6, 7, 8, 9, 10]);
       for (const stage of pathway.stages) {
         const sheetExists = ALL_CONCEPT_SHEETS.some((sheet) => sheet.id === stage.conceptId);
         expect(sheetExists).toBe(true);
@@ -53,8 +53,8 @@ describe('ScholarQuest Multi-Class Syllabus (Classes 7, 8, 9, 10 & Combined)', (
     }
   });
 
-  it('generates valid grade-specific questions for Class 7, Class 8, Class 9, Class 10, and Combined blends', () => {
-    const grades: GradeLevel[] = [7, 8, 9, 10];
+  it('generates valid grade-specific questions for Class 6, Class 7, Class 8, Class 9, Class 10, and Combined blends', () => {
+    const grades: GradeLevel[] = [6, 7, 8, 9, 10];
     for (const grade of grades) {
       for (const domain of ['math', 'mental', 'science', 'social'] as const) {
         const q = generateFreshQuestion(domain, 2, new Set(), 2.0, `class${grade}`);
@@ -74,7 +74,8 @@ describe('ScholarQuest Multi-Class Syllabus (Classes 7, 8, 9, 10 & Combined)', (
     expect(sprintQ.grade).toBe(10);
   });
 
-  it('provides concept library cheat sheets and keyword search across Classes 7 through 10', () => {
+  it('provides concept library cheat sheets and keyword search across Classes 6 through 10', () => {
+    expect(getConceptSheetsForClass('class6').length).toBeGreaterThanOrEqual(8);
     expect(getConceptSheetsForClass('class7').length).toBeGreaterThanOrEqual(5);
     expect(getConceptSheetsForClass('class8')).toHaveLength(22);
     expect(getConceptSheetsForClass('class9').length).toBeGreaterThanOrEqual(4);
@@ -143,8 +144,8 @@ describe('ScholarQuest Multi-Class Syllabus (Classes 7, 8, 9, 10 & Combined)', (
     expect(c10?.accuracy).toBe(100);
   });
 
-  it('serves multiple distinct NCERT questions across all subjects for Classes 7, 9, and 10 without Class 8 leakage', () => {
-    for (const grade of [7, 9, 10] as const) {
+  it('serves multiple distinct NCERT questions across all subjects for Classes 6, 7, 9, and 10 without Class 8 leakage', () => {
+    for (const grade of [6, 7, 9, 10] as const) {
       const classTrack: ClassTrackId = `class${grade}`;
       for (const domain of ['math', 'mental', 'science', 'social'] as const) {
         const seen = new Set<string>();
@@ -160,8 +161,8 @@ describe('ScholarQuest Multi-Class Syllabus (Classes 7, 8, 9, 10 & Combined)', (
     }
   });
 
-  it('extends Skill Lab learnings, checkpoints, DidYouKnow, roadmap, milestones, tips, velocity, and heatmap to Classes 7, 9, 10, and Combined', () => {
-    for (const grade of [7, 9, 10] as const) {
+  it('extends Skill Lab learnings, checkpoints, DidYouKnow, roadmap, milestones, tips, velocity, and heatmap to Classes 6, 7, 9, 10, and Combined', () => {
+    for (const grade of [6, 7, 9, 10] as const) {
       const track: ClassTrackId = `class${grade}`;
 
       const learning = pickNextSkillLearning('all', new Set(), 0, track);
@@ -191,6 +192,7 @@ describe('ScholarQuest Multi-Class Syllabus (Classes 7, 8, 9, 10 & Combined)', (
       expect(heatmap.totalTopics).toBe(getAllTopicCatalog(track).length);
     }
 
+    expect(CURATED_COMMUNITY_TIPS.some((t) => t.grade === 6)).toBe(true);
     expect(CURATED_COMMUNITY_TIPS.some((t) => t.grade === 7)).toBe(true);
     expect(CURATED_COMMUNITY_TIPS.some((t) => t.grade === 9)).toBe(true);
     expect(CURATED_COMMUNITY_TIPS.some((t) => t.grade === 10)).toBe(true);

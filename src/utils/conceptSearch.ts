@@ -27,6 +27,10 @@ const CONCEPT_TO_LAB_MAP: Record<string, SkillSubModuleId> = {
   'social-longitude-time': 'social-longitude',
   'social-map-scale': 'social-scale',
   'social-resource-data': 'social-density',
+  'c6-math-whole-numbers': 'math-ratio',
+  'c6-mental-patterns': 'mental-seq',
+  'c6-sci-circuits-magnets': 'science-pressure',
+  'c6-soc-earth-globe': 'social-longitude',
   'c7-mental-coding': 'mental-seq',
   'c7-sci-circuits': 'science-pressure',
   'c9-math-polynomials': 'mental-seq',
@@ -36,6 +40,12 @@ const CONCEPT_TO_LAB_MAP: Record<string, SkillSubModuleId> = {
 };
 
 const QUICK_SUGGESTION_IDS_BY_CLASS: Record<ClassTrackId, string[]> = {
+  class6: [
+    'c6-math-whole-numbers',
+    'c6-mental-patterns',
+    'c6-sci-circuits-magnets',
+    'c6-soc-earth-globe',
+  ],
   class7: [
     'c7-math-comparing',
     'c7-mental-series',
@@ -61,9 +71,9 @@ const QUICK_SUGGESTION_IDS_BY_CLASS: Record<ClassTrackId, string[]> = {
     'c10-soc-fed',
   ],
   combined: [
+    'c6-math-whole-numbers',
     'c7-math-simple-equations',
     'science-force-pressure',
-    'c9-math-polynomials',
     'c10-sci-electricity',
   ],
 };
@@ -86,15 +96,17 @@ export function searchConceptLibrary(
   if (tokens.length === 0) return [];
 
   const targetGrade: GradeLevel | null =
-    classTrack === 'class7'
-      ? 7
-      : classTrack === 'class8'
-        ? 8
-        : classTrack === 'class9'
-          ? 9
-          : classTrack === 'class10'
-            ? 10
-            : null;
+    classTrack === 'class6'
+      ? 6
+      : classTrack === 'class7'
+        ? 7
+        : classTrack === 'class8'
+          ? 8
+          : classTrack === 'class9'
+            ? 9
+            : classTrack === 'class10'
+              ? 10
+              : null;
 
   const results: ConceptSearchResult[] = [];
 

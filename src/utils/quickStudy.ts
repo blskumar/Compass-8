@@ -46,6 +46,7 @@ export function getAllowedGradesForTrack(
   if (classTrack === 'combined') {
     return combinedGrades.length > 0 ? combinedGrades : [...GRADE_LEVELS];
   }
+  if (classTrack === 'class6') return [6];
   if (classTrack === 'class7') return [7];
   if (classTrack === 'class9') return [9];
   if (classTrack === 'class10') return [10];

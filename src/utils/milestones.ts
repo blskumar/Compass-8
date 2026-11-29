@@ -10,6 +10,8 @@ export function getClassProficiencyGoal(
   combinedGrades: GradeLevel[] = [...GRADE_LEVELS]
 ): number {
   switch (classTrack) {
+    case 'class6':
+      return 180;
     case 'class7':
       return 200;
     case 'class8':
@@ -19,7 +21,7 @@ export function getClassProficiencyGoal(
     case 'class10':
       return 350;
     case 'combined':
-      return Math.max(250, Math.min(4, combinedGrades.length || GRADE_LEVELS.length) * 100);
+      return Math.max(250, Math.min(5, combinedGrades.length || GRADE_LEVELS.length) * 100);
   }
 }
 
@@ -120,7 +122,7 @@ export function computeInspirationalMilestones(
   const defaultGoal = getClassProficiencyGoal(classTrack, combinedGrades);
   const safeGoal = Math.max(1, Math.round(goal ?? defaultGoal));
   const classLabel =
-    classTrack === 'combined' ? 'Classes 7–10 Combined' : CLASS_TRACKS[classTrack].shortLabel;
+    classTrack === 'combined' ? 'Classes 6–10 Combined' : CLASS_TRACKS[classTrack].shortLabel;
   const goalTitle = `${classLabel} Proficiency Goal`;
 
   const totalSolved = Math.max(0, Math.round(progress.totalSolved || 0));

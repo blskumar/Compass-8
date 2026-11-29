@@ -126,7 +126,7 @@ export function StudyHistoryTimeline({
         </div>
 
         {/* Mode Filter Tabs */}
-        <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md w-fit overflow-x-auto">
+        <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md min-w-0 max-w-full overflow-x-auto">
           {(
             [
               { id: 'all', label: `All (${sessions.length})` },

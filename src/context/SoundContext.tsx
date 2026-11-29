@@ -63,7 +63,25 @@ export function SoundProvider({ children }: { children: ReactNode }) {
     } else {
       engine.stop();
     }
-  }, [ambientEnabled, ambientScene, ambientVolume]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ambientEnabled, ambientScene]);
+
+  useEffect(() => {
+    engineRef.current?.setVolume(ambientVolume);
+  }, [ambientVolume]);
+
+  useEffect(() => {
+    if (!ambientEnabled || typeof window === 'undefined') return;
+    const handleGestureResume = () => {
+      engineRef.current?.resumeIfSuspended();
+    };
+    window.addEventListener('pointerdown', handleGestureResume, { passive: true });
+    window.addEventListener('keydown', handleGestureResume, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', handleGestureResume);
+      window.removeEventListener('keydown', handleGestureResume);
+    };
+  }, [ambientEnabled]);
 
   useEffect(() => {
     return () => {

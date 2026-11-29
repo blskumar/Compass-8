@@ -12,9 +12,48 @@ export interface ClassTrackMeta {
   domainSyllabus: Record<DomainId, string[]>;
 }
 
-export const GRADE_LEVELS: GradeLevel[] = [7, 8, 9, 10];
+export const GRADE_LEVELS: GradeLevel[] = [6, 7, 8, 9, 10];
 
 export const CLASS_TRACKS: Record<ClassTrackId, ClassTrackMeta> = {
+  class6: {
+    id: 'class6',
+    grade: 6,
+    label: 'Class 6',
+    shortLabel: 'Class 6',
+    badgeText: 'Class 6 NCERT Launchpad',
+    heroTitle: 'Build joyful Class 6 foundations in numbers, curiosity science, and maps.',
+    heroSubtitle:
+      'Practice NCERT Ganita Prakash patterns, primes, fractions, perimeter, Curiosity science magnets, circuits, living habitats, Exploring Society latitudes, and mental ability.',
+    targetOutcome: 'Confident middle-school arithmetic, scientific observation, and logical habits.',
+    domainSyllabus: {
+      math: [
+        'Whole Numbers, Primes & HCF-LCM',
+        'Fractions & Number Play',
+        'Lines, Angles & Symmetry',
+        'Perimeter & Area',
+        'Data Handling & Integers',
+      ],
+      mental: [
+        'Number & Skip-Count Patterns',
+        'Mirror Images & Symmetry',
+        'Alphabet Order & Simple Coding',
+        'Visual Shapes & Counting',
+      ],
+      science: [
+        'Food, Diversity & Living Habitats',
+        'Materials, Water States & Separation',
+        'Length, Motion & Temperature',
+        'Magnets & Simple Electric Circuits',
+        'Air, Water & Nature Treasures',
+      ],
+      social: [
+        'Locating Places, Oceans & Landforms',
+        'Timeline, Bharat & Harappan Civilisation',
+        'Unity in Diversity & Community',
+        'Grassroots Democracy & Work Value',
+      ],
+    },
+  },
   class7: {
     id: 'class7',
     grade: 7,
@@ -178,18 +217,18 @@ export const CLASS_TRACKS: Record<ClassTrackId, ClassTrackMeta> = {
   combined: {
     id: 'combined',
     grade: null,
-    label: 'Combined Prep (7–10)',
-    shortLabel: 'Combined 7–10',
-    badgeText: 'Combined Interactive Studio · Classes 7–10',
-    heroTitle: 'Connect Classes 7, 8, 9, and 10 into one continuous mastery ladder.',
+    label: 'Combined Prep (6–10)',
+    shortLabel: 'Combined 6–10',
+    badgeText: 'Combined Interactive Studio · Classes 6–10',
+    heroTitle: 'Connect Classes 6, 7, 8, 9, and 10 into one continuous mastery ladder.',
     heroSubtitle:
-      'Bridge prerequisite habits from Class 7 and 8 directly into Class 9 derivations and Class 10 board/Olympiad problems—diagnosing weak links across grades for higher outcomes.',
-    targetOutcome: 'Seamless vertical fluency from foundational arithmetic to Class 10 board mastery.',
+      'Bridge NCERT foundations from Class 6 and 7 through Class 8 quantitative reasoning into Class 9 derivations and Class 10 board/Olympiad mastery across Math, Science, Social, and Mental Ability.',
+    targetOutcome: 'Seamless vertical fluency from Class 6 NCERT launchpad to Class 10 board mastery.',
     domainSyllabus: {
       math: [
-        'Simple → Linear → Polynomial → Quadratic',
-        'Proportions → Mensuration → Heron → Trigonometry',
-        'Data Handling → Probability & Statistics',
+        'Patterns & Fractions → Simple → Linear → Polynomial → Quadratic',
+        'Lines & Area → Triangles → Mensuration → Heron → Trigonometry',
+        'Data Handling → Statistics & Probability',
         'Coordinate Geometry & Progressions',
       ],
       mental: [
@@ -214,6 +253,7 @@ export const CLASS_TRACKS: Record<ClassTrackId, ClassTrackMeta> = {
 };
 
 export const CLASS_TRACK_ORDER: ClassTrackId[] = [
+  'class6',
   'class7',
   'class8',
   'class9',
@@ -234,12 +274,7 @@ export interface CombinedPathway {
   domain: DomainId;
   outcomeSummary: string;
   bridgeInsight: string;
-  stages: [
-    CombinedPathwayStage,
-    CombinedPathwayStage,
-    CombinedPathwayStage,
-    CombinedPathwayStage,
-  ];
+  stages: CombinedPathwayStage[];
 }
 
 export const COMBINED_PATHWAYS: CombinedPathway[] = [
@@ -247,10 +282,16 @@ export const COMBINED_PATHWAYS: CombinedPathway[] = [
     id: 'pathway-algebra',
     title: 'Equations & Algebraic Fluency',
     domain: 'math',
-    outcomeSummary: 'Turns step-by-step balancing into instant quadratic & progression solving.',
+    outcomeSummary: 'Turns number patterns and balancing into instant quadratic & progression solving.',
     bridgeInsight:
-      'Students who master sign flips in Class 7–8 linear equations solve Class 9 factorisation and Class 10 quadratics twice as cleanly.',
+      'Students who master Class 6 number patterns & integers and Class 7–8 linear balancing solve Class 9 factorisation and Class 10 quadratics twice as cleanly.',
     stages: [
+      {
+        grade: 6,
+        topic: 'Whole Numbers, Primes & HCF-LCM',
+        coreIdea: 'Factor trees, number patterns, and zero-crossing integers.',
+        conceptId: 'c6-math-whole-numbers',
+      },
       {
         grade: 7,
         topic: 'Simple Equations',
@@ -286,6 +327,12 @@ export const COMBINED_PATHWAYS: CombinedPathway[] = [
       'Recognizing Class 7–8 Pythagorean triples and scale factors unlocks Heron’s formula (Class 9) and tan/sin ratios (Class 10) without memorization.',
     stages: [
       {
+        grade: 6,
+        topic: 'Perimeter & Area',
+        coreIdea: 'Boundary length vs. interior square-unit area for rectangles & polygons.',
+        conceptId: 'c6-math-mensuration',
+      },
+      {
         grade: 7,
         topic: 'Triangles & Angle Properties',
         coreIdea: 'Interior sum 180° and exterior angle equality.',
@@ -319,6 +366,12 @@ export const COMBINED_PATHWAYS: CombinedPathway[] = [
     bridgeInsight:
       'Understanding Class 7–8 ray symmetry and circuit loops makes Class 9 acceleration graphs and Class 10 resistance networks intuitive.',
     stages: [
+      {
+        grade: 6,
+        topic: 'Magnets & Simple Electric Circuits',
+        coreIdea: 'Magnetic poles, conductors vs. insulators, and complete bulb loops.',
+        conceptId: 'c6-sci-circuits-magnets',
+      },
       {
         grade: 7,
         topic: 'Electric Circuits & Heating',
@@ -354,6 +407,12 @@ export const COMBINED_PATHWAYS: CombinedPathway[] = [
       'Unit-rate proportional thinking from Class 7–8 maps carries straight into Class 9 monsoon gradients and Class 10 GDP/sector comparisons.',
     stages: [
       {
+        grade: 6,
+        topic: 'Locating Places, Oceans & Landforms',
+        coreIdea: 'Grid coordinates using parallels of latitude and meridians of longitude.',
+        conceptId: 'c6-soc-earth-globe',
+      },
+      {
         grade: 7,
         topic: 'Earth Interior & Atmosphere',
         coreIdea: 'Atmospheric layers, pressure belts, and state governance.',
@@ -388,6 +447,26 @@ export interface TopicCatalogEntry {
 }
 
 export const FULL_SYLLABUS_TOPICS: TopicCatalogEntry[] = [
+  // Class 6 (NCERT Ganita Prakash, Curiosity, Exploring Society + Mental Ability)
+  { grade: 6, domain: 'math', topic: 'Whole Numbers, Primes & HCF-LCM' },
+  { grade: 6, domain: 'math', topic: 'Fractions & Number Play' },
+  { grade: 6, domain: 'math', topic: 'Lines, Angles & Symmetry' },
+  { grade: 6, domain: 'math', topic: 'Perimeter & Area' },
+  { grade: 6, domain: 'math', topic: 'Data Handling & Integers' },
+  { grade: 6, domain: 'mental', topic: 'Number & Skip-Count Patterns' },
+  { grade: 6, domain: 'mental', topic: 'Mirror Images & Symmetry' },
+  { grade: 6, domain: 'mental', topic: 'Alphabet Order & Simple Coding' },
+  { grade: 6, domain: 'mental', topic: 'Visual Shapes & Counting' },
+  { grade: 6, domain: 'science', topic: 'Food, Diversity & Living Habitats' },
+  { grade: 6, domain: 'science', topic: 'Materials, Water States & Separation' },
+  { grade: 6, domain: 'science', topic: 'Length, Motion & Temperature' },
+  { grade: 6, domain: 'science', topic: 'Magnets & Simple Electric Circuits' },
+  { grade: 6, domain: 'science', topic: 'Air, Water & Nature Treasures' },
+  { grade: 6, domain: 'social', topic: 'Locating Places, Oceans & Landforms' },
+  { grade: 6, domain: 'social', topic: 'Timeline, Bharat & Harappan Civilisation' },
+  { grade: 6, domain: 'social', topic: 'Unity in Diversity & Community' },
+  { grade: 6, domain: 'social', topic: 'Grassroots Democracy & Work Value' },
+
   // Class 7
   { grade: 7, domain: 'math', topic: 'Integers & Rational Fractions' },
   { grade: 7, domain: 'math', topic: 'Simple Equations' },
