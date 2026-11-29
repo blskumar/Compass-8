@@ -496,13 +496,12 @@ export function SessionLearningStream({
             questionLabel={`Item #${sequenceIndex + 1} · ${currentItem.topic}`}
           />
 
-          {mentorMode && (
-            <MentorGuidePanel
-              hint={currentItem.hint}
-              steps={currentItem.reasoningSteps}
-              contextKey={`stream-${currentItem.id}`}
-            />
-          )}
+          <MentorGuidePanel
+            hint={currentItem.hint}
+            steps={currentItem.reasoningSteps}
+            contextKey={`stream-${currentItem.id}`}
+            defaultHintOpen={mentorMode}
+          />
         </div>
       )}
     </section>

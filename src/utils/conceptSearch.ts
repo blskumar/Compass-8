@@ -35,12 +35,38 @@ const CONCEPT_TO_LAB_MAP: Record<string, SkillSubModuleId> = {
   'c10-sci-electricity': 'science-pressure',
 };
 
-const QUICK_SUGGESTION_IDS = [
-  'math-ratio-proportion',
-  'mental-number-series',
-  'science-force-pressure',
-  'social-longitude-time',
-];
+const QUICK_SUGGESTION_IDS_BY_CLASS: Record<ClassTrackId, string[]> = {
+  class7: [
+    'c7-math-comparing',
+    'c7-mental-series',
+    'c7-sci-heat',
+    'c7-soc-atmosphere',
+  ],
+  class8: [
+    'math-ratio-proportion',
+    'mental-number-series',
+    'science-force-pressure',
+    'social-longitude-time',
+  ],
+  class9: [
+    'c9-math-polynomials',
+    'c9-mental-series',
+    'c9-sci-motion',
+    'c9-soc-geo',
+  ],
+  class10: [
+    'c10-math-quadratics',
+    'c10-mental-cond',
+    'c10-sci-electricity',
+    'c10-soc-fed',
+  ],
+  combined: [
+    'c7-math-simple-equations',
+    'science-force-pressure',
+    'c9-math-polynomials',
+    'c10-sci-electricity',
+  ],
+};
 
 export function getRelatedLabForConcept(conceptId: string): SkillModuleMeta | null {
   const labId = CONCEPT_TO_LAB_MAP[conceptId];
@@ -89,7 +115,7 @@ export function searchConceptLibrary(
       continue;
     }
 
-    let score = targetGrade && gradeNum === targetGrade ? 25 : 0;
+    let score = targetGrade && gradeNum === targetGrade ? 60 : 0;
     let matchedIn: ConceptMatchSource = 'Notes';
     let snippet = sheet.keyRule;
 
@@ -162,8 +188,13 @@ export function searchConceptLibrary(
     .slice(0, limit);
 }
 
-export function getQuickConceptSuggestions(): ConceptSearchResult[] {
-  return QUICK_SUGGESTION_IDS.map((id) => CONCEPT_LIBRARY.find((c) => c.id === id))
+export function getQuickConceptSuggestions(
+  classTrack: ClassTrackId = 'class8'
+): ConceptSearchResult[] {
+  const suggestionIds =
+    QUICK_SUGGESTION_IDS_BY_CLASS[classTrack] ?? QUICK_SUGGESTION_IDS_BY_CLASS.class8;
+  return suggestionIds
+    .map((id) => ALL_CONCEPT_SHEETS.find((c) => c.id === id) ?? CONCEPT_LIBRARY.find((c) => c.id === id))
     .filter((sheet): sheet is ConceptCheatSheet => Boolean(sheet))
     .map((sheet) => ({
       sheet,

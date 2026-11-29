@@ -224,7 +224,10 @@ export function ProgressView({
   const axisScores = getAxisScores(progress);
   const catalog = getAllTopicCatalog(matrixClassFilter);
   const gradeSummaries = getGradeReadinessSummaries(progress);
-  const knowledgeGaps = analyzeKnowledgeGaps(progress);
+  const knowledgeGaps = analyzeKnowledgeGaps(progress, 6, {
+    classTrack: matrixClassFilter,
+    combinedGrades,
+  });
   const badges = evaluateBadges(progress);
   const coreBadges = evaluateCoreBadges(progress);
   const domainExpertBadges = evaluateDomainExpertBadges(progress);

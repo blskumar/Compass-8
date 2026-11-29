@@ -30,8 +30,6 @@ import {
   StudyBuddySessionPair,
 } from '../../src/utils/studyBuddies.ts';
 import { getInitialProgress } from '../../src/utils/storage.ts';
-import { StudyPartnerHttpError } from '../../src/server/studyPartnerAi.ts';
-import type { StudyPartnerRequestPayload } from '../../src/utils/studyPartner.ts';
 
 function createInMemoryRepo(): ProgressRepository {
   const store = new Map<string, ProgressSnapshot>();
@@ -425,17 +423,6 @@ describe('Integration & System Tests: Express REST API & Auth Boundaries', () =>
     communityRepo: createInMemoryCommunityRepo(),
     studyBuddyRepo: createInMemoryStudyBuddyRepo(),
     communityTipsRepo: createInMemoryCommunityTipsRepo(),
-    studyPartnerResponder: async (payload: StudyPartnerRequestPayload) => {
-      if (payload.message === '__TRIGGER_MISSING_KEY__') {
-        throw new StudyPartnerHttpError(503, 'Missing API key');
-      }
-      const modeTag = payload.mentorMode ? 'mentor-on' : 'mentor-off';
-      const topic = payload.questionContext?.title ?? 'general';
-      return {
-        reply: `[${modeTag}:${topic}] Try an alternative example with 100 instead.`,
-        model: 'gemini-4-hydrogen',
-      };
-    },
   });
 
   it('serves GET /api/health and GET /api/catalog publicly', async () => {
@@ -613,55 +600,6 @@ describe('Integration & System Tests: Express REST API & Auth Boundaries', () =>
       .post('/api/community/challenges/9999/join')
       .set('Authorization', `Bearer ${validToken}`);
     expect(notFoundJoin.status).toBe(404);
-  });
-
-  it('validates payloads, forwards Mentor context, and propagates errors on POST /api/study-partner', async () => {
-    const emptyMsg = await request(app).post('/api/study-partner').send({
-      message: '   ',
-      mentorMode: true,
-    });
-    expect(emptyMsg.status).toBe(400);
-
-    const badHistory = await request(app)
-      .post('/api/study-partner')
-      .send({
-        message: 'Help me with ratios',
-        mentorMode: true,
-        history: [{ role: 'system', text: 'bad' }],
-      });
-    expect(badHistory.status).toBe(400);
-
-    const okRes = await request(app)
-      .post('/api/study-partner')
-      .send({
-        message: 'Can you show me a different example?',
-        mentorMode: true,
-        history: [{ role: 'user', text: 'Stuck on step 1' }],
-        questionContext: {
-          domain: 'math',
-          moduleId: 'math-ratio',
-          moduleLabel: 'Ratio & % Mixer',
-          contextKey: 'ratio-core-3-5',
-          title: 'Quick Quantitative Check',
-          prompt: 'Keeping ratio 3 : 5, how many grams of Copper?',
-          unitLabel: 'g',
-          tier: 'core',
-          attemptStatus: 'wrong',
-          studentGuess: '90',
-          hint: 'Divide by 8 parts first.',
-          reasoningSteps: ['Sum 3 + 5 = 8 parts.'],
-        },
-      });
-    expect(okRes.status).toBe(200);
-    expect(okRes.body.model).toBe('gemini-4-hydrogen');
-    expect(okRes.body.reply).toContain('mentor-on:Quick Quantitative Check');
-
-    const errRes = await request(app).post('/api/study-partner').send({
-      message: '__TRIGGER_MISSING_KEY__',
-      mentorMode: false,
-    });
-    expect(errRes.status).toBe(503);
-    expect(errRes.body.error).toBe('Missing API key');
   });
 
   it('supports goal saving, compatible matching, pairing, check-ins, and ending on /api/community/buddies', async () => {

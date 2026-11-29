@@ -40,16 +40,6 @@ import type {
   StudyGoalFocus,
   StudyWindow,
 } from '../utils/studyBuddies.ts';
-import type {
-  ActiveLabQuestionContext,
-  StudyPartnerChatTurn,
-  StudyPartnerRequestPayload,
-} from '../utils/studyPartner.ts';
-import {
-  generateStudyPartnerReply,
-  StudyPartnerHttpError,
-  StudyPartnerResponder,
-} from './studyPartnerAi.ts';
 
 const VALID_DOMAINS = new Set<DomainId>(['math', 'mental', 'science', 'social']);
 const VALID_CHALLENGE_KINDS = new Set<ChallengeKind>(['collaborative', 'leaderboard']);
@@ -211,88 +201,6 @@ function validateCreateChallengeBody(body: unknown): {
   };
 }
 
-function validateStudyPartnerBody(body: unknown): {
-  data?: StudyPartnerRequestPayload;
-  error?: string;
-} {
-  if (!body || typeof body !== 'object') {
-    return { error: 'Request body must be a JSON object.' };
-  }
-  const raw = body as Record<string, unknown>;
-  const message = typeof raw.message === 'string' ? raw.message.trim() : '';
-  if (!message || message.length > 600) {
-    return { error: 'Question message must be between 1 and 600 characters.' };
-  }
-
-  const mentorMode = Boolean(raw.mentorMode);
-
-  const history: StudyPartnerChatTurn[] = [];
-  if (raw.history !== undefined) {
-    if (!Array.isArray(raw.history) || raw.history.length > 16) {
-      return { error: 'Conversation history must be an array of at most 16 messages.' };
-    }
-    for (const item of raw.history) {
-      if (!item || typeof item !== 'object') {
-        return { error: 'Invalid history entry.' };
-      }
-      const turn = item as Record<string, unknown>;
-      if (turn.role !== 'user' && turn.role !== 'assistant') {
-        return { error: 'History role must be user or assistant.' };
-      }
-      if (typeof turn.text !== 'string' || !turn.text.trim()) {
-        return { error: 'History entry text must be a non-empty string.' };
-      }
-      history.push({
-        role: turn.role,
-        text: turn.text.trim().slice(0, 1200),
-      });
-    }
-  }
-
-  let questionContext: ActiveLabQuestionContext | null = null;
-  if (raw.questionContext && typeof raw.questionContext === 'object') {
-    const qc = raw.questionContext as Record<string, unknown>;
-    const domain =
-      typeof qc.domain === 'string' && VALID_DOMAINS.has(qc.domain as DomainId)
-        ? (qc.domain as DomainId)
-        : 'math';
-    const tier = qc.tier === 'challenge' ? 'challenge' : 'core';
-    const attemptStatus =
-      qc.attemptStatus === 'correct' || qc.attemptStatus === 'wrong'
-        ? qc.attemptStatus
-        : 'idle';
-
-    questionContext = {
-      domain,
-      moduleId: typeof qc.moduleId === 'string' ? qc.moduleId.slice(0, 60) : 'skill-lab',
-      moduleLabel: typeof qc.moduleLabel === 'string' ? qc.moduleLabel.slice(0, 80) : 'Skill Lab',
-      contextKey: typeof qc.contextKey === 'string' ? qc.contextKey.slice(0, 100) : '',
-      title: typeof qc.title === 'string' ? qc.title.slice(0, 120) : 'Skill Lab Check',
-      prompt: typeof qc.prompt === 'string' ? qc.prompt.slice(0, 500) : '',
-      unitLabel: typeof qc.unitLabel === 'string' ? qc.unitLabel.slice(0, 24) : '',
-      tier,
-      attemptStatus,
-      studentGuess: typeof qc.studentGuess === 'string' ? qc.studentGuess.slice(0, 40) : '',
-      hint: typeof qc.hint === 'string' ? qc.hint.slice(0, 300) : '',
-      reasoningSteps: Array.isArray(qc.reasoningSteps)
-        ? qc.reasoningSteps
-            .filter((s): s is string => typeof s === 'string')
-            .slice(0, 5)
-            .map((s) => s.slice(0, 300))
-        : [],
-    };
-  }
-
-  return {
-    data: {
-      message,
-      history,
-      mentorMode,
-      questionContext,
-    },
-  };
-}
-
 function validateBuddyGoalBody(body: unknown): {
   data?: StudyBuddyGoalProfile;
   error?: string;
@@ -339,7 +247,6 @@ export interface ApiAppDependencies {
   communityRepo?: CommunityRepository;
   studyBuddyRepo?: StudyBuddyRepository;
   communityTipsRepo?: CommunityTipsRepository;
-  studyPartnerResponder?: StudyPartnerResponder;
 }
 
 function validateCreateCommunityTipBody(body: unknown): {
@@ -375,7 +282,6 @@ export function createApiRouter(deps: ApiAppDependencies = {}) {
   const communityRepo = deps.communityRepo ?? postgresCommunityRepository;
   const studyBuddyRepo = deps.studyBuddyRepo ?? postgresStudyBuddyRepository;
   const communityTipsRepo = deps.communityTipsRepo ?? postgresCommunityTipsRepository;
-  const studyPartnerResponder = deps.studyPartnerResponder ?? generateStudyPartnerReply;
 
   // Public health endpoint (no DB probe on startup/healthcheck)
   router.get('/health', (_req, res) => {
@@ -807,27 +713,6 @@ export function createApiRouter(deps: ApiAppDependencies = {}) {
       }
       console.error('Failed to delete community tip:', error);
       return res.status(500).json({ error: 'Failed to delete community tip.' });
-    }
-  });
-
-  // Skill Lab Study Partner AI assistant (server-side Gemini proxy)
-  router.post('/study-partner', async (req, res) => {
-    const validation = validateStudyPartnerBody(req.body);
-    if (validation.error || !validation.data) {
-      return res.status(400).json({ error: validation.error ?? 'Invalid Study Partner payload.' });
-    }
-
-    try {
-      const result = await studyPartnerResponder(validation.data);
-      return res.json(result);
-    } catch (error) {
-      if (error instanceof StudyPartnerHttpError) {
-        return res.status(error.status).json({ error: error.message });
-      }
-      console.error('Study Partner AI error:', error);
-      return res
-        .status(500)
-        .json({ error: 'Study Partner encountered an unexpected error. Please try again.' });
     }
   });
 

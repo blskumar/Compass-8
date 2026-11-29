@@ -219,4 +219,48 @@ describe('Unit Tests: Weekly Study Roadmap', () => {
     const cleared = saveRoadmapCompletion(key, false, 'student-1');
     expect(cleared[key]).toBeUndefined();
   });
+
+  it('isolates Weekly Study Roadmap gaps by active class so Class 8 gaps never leak into Class 7', () => {
+    const progressWithClass8Gaps: StudentProgress = {
+      ...getInitialProgress(),
+      totalSolved: 12,
+      totalCorrect: 4,
+      topicStats: {
+        'math::Ratio & Proportion': {
+          topic: 'Ratio & Proportion',
+          domain: 'math',
+          grade: 8,
+          axis: 'quantitative',
+          attempts: 6,
+          correct: 2,
+          totalSeconds: 180,
+          targetSecondsTotal: 144,
+          lastPracticed: refDate.getTime(),
+        },
+        'science::Force & Pressure': {
+          topic: 'Force & Pressure',
+          domain: 'science',
+          grade: 8,
+          axis: 'scientificInquiry',
+          attempts: 6,
+          correct: 2,
+          totalSeconds: 180,
+          targetSecondsTotal: 144,
+          lastPracticed: refDate.getTime(),
+        },
+      },
+    };
+
+    const class7Roadmap = generateWeeklyStudyRoadmap(progressWithClass8Gaps, {
+      referenceDate: refDate,
+      classTrack: 'class7',
+    });
+
+    expect(class7Roadmap.mode).toBe('onboarding');
+    expect(class7Roadmap.gapCountTargeted).toBe(0);
+    expect(class7Roadmap.days.some((d) => d.topic === 'Ratio & Proportion')).toBe(false);
+    expect(class7Roadmap.days.some((d) => d.topic === 'Force & Pressure')).toBe(false);
+    expect(class7Roadmap.days.some((d) => d.topic === 'Integers & Rational Fractions')).toBe(true);
+    expect(class7Roadmap.days.every((d) => (d.conceptSheet.grade ?? 8) === 7)).toBe(true);
+  });
 });

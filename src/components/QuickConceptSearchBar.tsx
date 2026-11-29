@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, BookOpen, Clock, FlaskConical, Search, X } from 'lucide-react';
 import { estimateConceptReadingTime } from '../data/conceptLibrary';
+import { getConceptSheetsForClass } from '../data/multiClassConcepts';
+import { CLASS_TRACKS } from '../data/syllabusCatalog';
 import { useClassTrack } from '../context/ClassContext';
-import { DomainId } from '../types/aptitude';
+import { ClassTrackId, DomainId } from '../types/aptitude';
 import {
   ConceptSearchResult,
   getQuickConceptSuggestions,
@@ -14,7 +16,21 @@ interface QuickConceptSearchBarProps {
   onOpenLab?: (domain: DomainId) => void;
 }
 
-const KEYWORD_HINTS = ['ratio', 'quadratic', 'polynomial', 'Ohm', 'longitude', 'triangle'];
+const PLACEHOLDER_BY_CLASS: Record<ClassTrackId, string> = {
+  class7: 'Find a Class 7 cheat sheet or formula (e.g. integers, equations, heat, atmosphere)...',
+  class8: 'Find a Class 8 cheat sheet or formula (e.g. ratio, pressure, IST, mirror)...',
+  class9: 'Find a Class 9 cheat sheet or formula (e.g. polynomials, Heron, motion, mole)...',
+  class10: 'Find a Class 10 cheat sheet or formula (e.g. quadratic, Ohm, trigonometry, pH)...',
+  combined: 'Find a Classes 7–10 cheat sheet or formula (e.g. equations, circuits, longitude, quadratic)...',
+};
+
+const KEYWORD_HINTS_BY_CLASS: Record<ClassTrackId, string[]> = {
+  class7: ['integers', 'equations', 'triangles', 'heat', 'acids', 'atmosphere'],
+  class8: ['ratio', 'pressure', 'IST', 'mirror', 'series', 'linear'],
+  class9: ['polynomials', 'Heron', 'motion', 'mole', 'monsoon', 'surds'],
+  class10: ['quadratic', 'Ohm', 'trigonometry', 'pH', 'lenses', 'federalism'],
+  combined: ['ratio', 'quadratic', 'polynomial', 'Ohm', 'longitude', 'triangle'],
+};
 
 export function QuickConceptSearchBar({
   onSelectConcept,
@@ -28,17 +44,24 @@ export function QuickConceptSearchBar({
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
 
+  const classLabel = CLASS_TRACKS[activeClass].shortLabel;
+  const classSheetsCount = useMemo(
+    () => getConceptSheetsForClass(activeClass).length,
+    [activeClass]
+  );
+  const keywordHints = KEYWORD_HINTS_BY_CLASS[activeClass] ?? KEYWORD_HINTS_BY_CLASS.combined;
+
   const trimmed = query.trim();
   const results: ConceptSearchResult[] = useMemo(() => {
     if (trimmed.length === 0) {
-      return getQuickConceptSuggestions();
+      return getQuickConceptSuggestions(activeClass);
     }
     return searchConceptLibrary(trimmed, 8, activeClass);
   }, [trimmed, activeClass]);
 
   useEffect(() => {
     setHighlightedIndex(0);
-  }, [trimmed]);
+  }, [trimmed, activeClass]);
 
   // Global "/" keyboard shortcut to jump into Quick Concept search
   useEffect(() => {
@@ -108,7 +131,7 @@ export function QuickConceptSearchBar({
   };
 
   return (
-    <div ref={containerRef} className="relative z-30">
+    <div ref={containerRef} className="relative z-20">
       <div className="bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-lg px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 transition-colors focus-within:border-[#134E4A] dark:focus-within:border-[#2DD4BF]">
         {/* Left Label */}
         <div className="flex items-center gap-2 shrink-0">
@@ -148,7 +171,7 @@ export function QuickConceptSearchBar({
               setIsOpen(true);
             }}
             onKeyDown={handleInputKeyDown}
-            placeholder="Find a cheat sheet or formula (e.g. ratio, pressure, IST, mirror)..."
+            placeholder={PLACEHOLDER_BY_CLASS[activeClass]}
             className="w-full bg-transparent text-xs sm:text-sm text-[#18181B] dark:text-[#F3F1EA] placeholder:text-[#8C8A80] dark:placeholder:text-[#6E6C64] focus:outline-none pr-16"
           />
 
@@ -190,7 +213,7 @@ export function QuickConceptSearchBar({
           }}
           className="hidden lg:inline-flex items-center gap-1 text-xs font-semibold text-[#134E4A] dark:text-[#2DD4BF] hover:underline underline-offset-4 whitespace-nowrap shrink-0"
         >
-          Browse All 22
+          Browse All {classSheetsCount}
           <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
         </a>
       </div>
@@ -207,7 +230,7 @@ export function QuickConceptSearchBar({
             <span>
               {trimmed
                 ? `${results.length} matching ${results.length === 1 ? 'concept' : 'concepts'} in Concept Library`
-                : 'Quick Starter Cheat Sheets · Type a keyword to search all 22 topics'}
+                : `${classLabel} Starter Cheat Sheets · Type a keyword to search all ${classSheetsCount} topics`}
             </span>
             <span className="hidden sm:inline font-mono">↑↓ navigate · Enter open · Esc close</span>
           </div>
@@ -219,7 +242,7 @@ export function QuickConceptSearchBar({
               </p>
               <div className="flex flex-wrap items-center justify-center gap-1.5">
                 <span className="text-xs text-[#6B6A62] dark:text-[#8D8A7F] mr-1">Try:</span>
-                {KEYWORD_HINTS.map((kw) => (
+                {keywordHints.map((kw) => (
                   <button
                     key={kw}
                     type="button"
@@ -257,6 +280,10 @@ export function QuickConceptSearchBar({
                       className="flex-1 text-left min-w-0 space-y-1 cursor-pointer"
                     >
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#6B6A62] dark:text-[#8D8A7F]">
+                        <span className="font-mono font-semibold text-[#134E4A] dark:text-[#2DD4BF]">
+                          Class {result.sheet.grade ?? 8}
+                        </span>
+                        <span aria-hidden="true">·</span>
                         <span className="font-semibold text-[#B45309] dark:text-[#FBBF24]">
                           {result.domainShortName}
                         </span>

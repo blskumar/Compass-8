@@ -46,7 +46,7 @@ export function LabChallengeBox({
   mentorContextKey,
   headerAction,
 }: LabChallengeBoxProps) {
-  const { quickTips, setActiveLabChallenge, recordFocusTrendEvent } = useMentor();
+  const { quickTips, recordFocusTrendEvent } = useMentor();
   const promptStartedAtRef = useRef<number>(Date.now());
   const pendingVerifyRef = useRef<boolean>(false);
   const [verifyAttemptNonce, setVerifyAttemptNonce] = useState(0);
@@ -85,37 +85,6 @@ export function LabChallengeBox({
       responseSeconds: elapsedSeconds,
     });
   }, [result, verifyAttemptNonce, spec.title, recordFocusTrendEvent]);
-
-  useEffect(() => {
-    setActiveLabChallenge({
-      contextKey: mentorContextKey,
-      title: spec.title,
-      prompt: spec.prompt,
-      unitLabel: spec.unitLabel,
-      tier,
-      attemptStatus: result,
-      studentGuess: inputValue,
-      hint: spec.hint,
-      reasoningSteps: spec.reasoningSteps,
-    });
-  }, [
-    setActiveLabChallenge,
-    mentorContextKey,
-    spec.title,
-    spec.prompt,
-    spec.unitLabel,
-    spec.hint,
-    spec.reasoningSteps,
-    tier,
-    result,
-    inputValue,
-  ]);
-
-  useEffect(() => {
-    return () => {
-      setActiveLabChallenge(null);
-    };
-  }, [setActiveLabChallenge]);
 
   return (
     <div className="p-4 rounded-lg bg-[#FAF9F5] dark:bg-[#151714] border border-[#E5E2D9] dark:border-[#2C2F29] space-y-3">
@@ -197,13 +166,12 @@ export function LabChallengeBox({
 
       <LabScratchpad contextKey={mentorContextKey} questionLabel={spec.title} />
 
-      {mentorMode && (
-        <MentorGuidePanel
-          hint={spec.hint}
-          steps={spec.reasoningSteps}
-          contextKey={mentorContextKey}
-        />
-      )}
+      <MentorGuidePanel
+        hint={spec.hint}
+        steps={spec.reasoningSteps}
+        contextKey={mentorContextKey}
+        defaultHintOpen={mentorMode}
+      />
     </div>
   );
 }

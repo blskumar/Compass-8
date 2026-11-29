@@ -14,6 +14,7 @@ import { CommunityTipsSection } from './CommunityTipsSection';
 import { DailyGoalModule } from './DailyGoalModule';
 import { DailyWisdomWidget } from './DailyWisdomWidget';
 import { DidYouKnowCard } from './DidYouKnowCard';
+import { FocusStreaksCard } from './FocusStreaksCard';
 import { InspirationalMilestonesCard } from './InspirationalMilestonesCard';
 import { DraftingRule, Reveal } from './Reveal';
 import { QuickConceptSearchBar } from './QuickConceptSearchBar';
@@ -300,7 +301,16 @@ export function OverviewView({
         />
       </Reveal>
 
-      {/* Inspirational Milestones — Class 8 Proficiency Goal Circular Tracker */}
+      {/* Focus Streaks — Consecutive Daily Session Tracker */}
+      <Reveal yOffset={14}>
+        <FocusStreaksCard
+          progress={progress}
+          onStartDiagnostic={onStartDiagnostic}
+          onStartSprint={onStartSprint}
+        />
+      </Reveal>
+
+      {/* Inspirational Milestones — Proficiency Goal Circular Tracker */}
       <Reveal yOffset={14}>
         <InspirationalMilestonesCard
           progress={progress}
@@ -430,7 +440,7 @@ export function OverviewView({
                     </p>
                   </div>
 
-                  <div className="pt-4 border-t border-[#EFECE5] dark:border-[#262924] flex items-center justify-between gap-3">
+                  <div className="pt-4 border-t border-[#EFECE5] dark:border-[#262924] flex flex-wrap items-center justify-between gap-3">
                     <button
                       type="button"
                       onClick={() => onStartDomainTest(domainId)}

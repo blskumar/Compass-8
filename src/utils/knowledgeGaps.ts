@@ -1,6 +1,7 @@
 import { CONCEPT_LIBRARY, ConceptCheatSheet } from '../data/conceptLibrary';
 import { ALL_CONCEPT_SHEETS } from '../data/multiClassConcepts';
-import { DomainId, GradeLevel, StudentProgress, TopicStat } from '../types/aptitude';
+import { CLASS_TRACKS, GRADE_LEVELS, inferTopicGrade } from '../data/syllabusCatalog';
+import { ClassTrackId, DomainId, GradeLevel, StudentProgress, TopicStat } from '../types/aptitude';
 import { classifyQuadrant, SpeedAccuracyQuadrant } from './storage';
 
 export type GapSeverity = 'high' | 'medium' | 'pace';
@@ -20,6 +21,11 @@ export interface KnowledgeGap {
   severity: GapSeverity;
   reasonLabel: string;
   conceptSheet: ConceptCheatSheet;
+}
+
+export interface KnowledgeGapFilter {
+  classTrack?: ClassTrackId;
+  combinedGrades?: GradeLevel[];
 }
 
 const CURATED_TOPIC_TO_CONCEPT_ID: Record<string, string> = {
@@ -63,6 +69,20 @@ export function resolveConceptForTopic(
   return ALL_CONCEPT_SHEETS.find((entry) => entry.domain === domain) ?? CONCEPT_LIBRARY[0];
 }
 
+function matchesClassFilter(stat: TopicStat, filter?: KnowledgeGapFilter): boolean {
+  if (!filter?.classTrack) return true;
+  const statGrade = inferTopicGrade(stat.domain, stat.topic, stat.grade);
+  if (filter.classTrack === 'combined') {
+    const allowed =
+      filter.combinedGrades && filter.combinedGrades.length > 0
+        ? filter.combinedGrades
+        : GRADE_LEVELS;
+    return allowed.includes(statGrade);
+  }
+  const targetGrade = CLASS_TRACKS[filter.classTrack].grade;
+  return targetGrade ? statGrade === targetGrade : true;
+}
+
 function evaluateStatGap(stat: TopicStat): KnowledgeGap | null {
   if (stat.attempts <= 0) return null;
 
@@ -93,11 +113,13 @@ function evaluateStatGap(stat: TopicStat): KnowledgeGap | null {
 
   if (!severity) return null;
 
+  const inferredGrade = inferTopicGrade(stat.domain, stat.topic, stat.grade);
+
   return {
     key: `${stat.domain}::${stat.topic}`,
     domain: stat.domain,
     topic: stat.topic,
-    grade: stat.grade,
+    grade: inferredGrade,
     attempts: stat.attempts,
     correct: stat.correct,
     accuracy,
@@ -107,7 +129,7 @@ function evaluateStatGap(stat: TopicStat): KnowledgeGap | null {
     quadrant,
     severity,
     reasonLabel,
-    conceptSheet: resolveConceptForTopic(stat.domain, stat.topic, stat.grade),
+    conceptSheet: resolveConceptForTopic(stat.domain, stat.topic, inferredGrade),
   };
 }
 
@@ -119,11 +141,13 @@ const SEVERITY_RANK: Record<GapSeverity, number> = {
 
 export function analyzeKnowledgeGaps(
   progress: StudentProgress,
-  limit: number = 6
+  limit: number = 6,
+  filter?: KnowledgeGapFilter
 ): KnowledgeGap[] {
   const gaps: KnowledgeGap[] = [];
 
   for (const stat of Object.values(progress.topicStats)) {
+    if (!matchesClassFilter(stat, filter)) continue;
     const gap = evaluateStatGap(stat);
     if (gap) {
       gaps.push(gap);

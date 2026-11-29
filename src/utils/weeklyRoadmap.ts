@@ -1,6 +1,6 @@
 import { ConceptCheatSheet } from '../data/conceptLibrary';
 import { getAllTopicCatalog } from '../data/questionEngine';
-import { CLASS_TRACKS, GRADE_LEVELS } from '../data/syllabusCatalog';
+import { CLASS_TRACKS, GRADE_LEVELS, inferTopicGrade } from '../data/syllabusCatalog';
 import { ClassTrackId, DOMAIN_META, DomainId, GradeLevel, StudentProgress } from '../types/aptitude';
 import { analyzeKnowledgeGaps, KnowledgeGap, resolveConceptForTopic } from './knowledgeGaps';
 import { addDays, formatDateKey } from './streakHeatmap';
@@ -168,13 +168,26 @@ export function generateWeeklyStudyRoadmap(
   const classLabel = classMeta.shortLabel;
   const activeGrade: GradeLevel | undefined = classMeta.grade ?? combinedGrades[0] ?? 8;
 
-  const allGaps = analyzeKnowledgeGaps(progress, 0);
+  const allGaps = analyzeKnowledgeGaps(progress, 0, { classTrack, combinedGrades });
   const prioritizedGaps = distributeGapsByDomainBalance(allGaps).slice(0, 5);
   const rawCatalog = getAllTopicCatalog(classTrack);
   const catalog =
     classTrack === 'combined'
       ? rawCatalog.filter((entry) => combinedGrades.includes(entry.grade))
       : rawCatalog;
+
+  const allowedGrades: GradeLevel[] =
+    classTrack === 'combined'
+      ? combinedGrades
+      : classMeta.grade
+        ? [classMeta.grade]
+        : [...GRADE_LEVELS];
+
+  const classPracticedCount = Object.values(progress.topicStats).reduce((sum, stat) => {
+    if (stat.attempts <= 0) return sum;
+    const statGrade = inferTopicGrade(stat.domain, stat.topic, stat.grade);
+    return allowedGrades.includes(statGrade) ? sum + stat.attempts : sum;
+  }, 0);
 
   const untestedTopics = catalog.filter((entry) => {
     const stat = progress.topicStats[`${entry.domain}::${entry.topic}`];
@@ -230,7 +243,7 @@ export function generateWeeklyStudyRoadmap(
   let mode: WeeklyStudyRoadmap['mode'] = 'gap-driven';
   let headlineNote = '';
 
-  if (progress.totalSolved === 0) {
+  if (progress.totalSolved === 0 || classPracticedCount === 0) {
     mode = 'onboarding';
     headlineNote =
       `Starter ${classLabel} 7-day plan ready — complete Day 1’s baseline diagnostic to auto-tailor the rest of your week around real knowledge gaps.`;

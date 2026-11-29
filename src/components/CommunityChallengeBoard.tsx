@@ -209,7 +209,7 @@ export function CommunityChallengeBoard({
             Monthly Goals &amp; Subject Leaderboards
           </h2>
           <p className="text-xs sm:text-sm text-[#57564F] dark:text-[#A3A095] max-w-2xl">
-            Join a collaborative Class 8 question target or compete on a monthly subject leaderboard.
+            Join a collaborative ScholarQuest question target or compete on a monthly subject leaderboard.
             Every completed drill automatically adds to your joined challenges.
           </p>
         </div>
@@ -266,7 +266,7 @@ export function CommunityChallengeBoard({
         <div className="p-3.5 rounded-md bg-[#FAF9F5] dark:bg-[#151714] border border-[#E5E2D9] dark:border-[#2C2F29] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
           <p className="text-[#57564F] dark:text-[#A3A095]">
             Browsing community challenges in local mode — join goals now and sign in with Google
-            anytime to publish your score onto the shared Class 8 leaderboard.
+            anytime to publish your score onto the shared ScholarQuest leaderboard.
           </p>
           <button
             type="button"

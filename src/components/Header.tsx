@@ -31,7 +31,7 @@ export function Header({
   onJumpToLabModule,
 }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-30 bg-[#F7F6F2]/95 dark:bg-[#111210]/95 backdrop-blur-sm border-b border-[#E5E2D9] dark:border-[#262924] transition-colors">
+    <header className="sticky top-0 z-40 bg-[#F7F6F2]/95 dark:bg-[#111210]/95 backdrop-blur-sm border-b border-[#E5E2D9] dark:border-[#262924] transition-colors">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-6">
         {/* Zone 1: Single-element editorial serif wordmark */}
         <button

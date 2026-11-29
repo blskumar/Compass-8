@@ -74,6 +74,10 @@ export function WeeklyRoadmapModule({
     setSelectedDayIndex(0);
   }, [userId]);
 
+  useEffect(() => {
+    setSelectedDayIndex(0);
+  }, [activeClass]);
+
   const roadmap = useMemo(
     () =>
       generateWeeklyStudyRoadmap(progress, {

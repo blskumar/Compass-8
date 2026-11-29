@@ -871,8 +871,8 @@ export function DiagnosticView({
                 })}
               </div>
 
-              {/* Pre-answer Hint Control (Guided mode only) */}
-              {!isAnswered && guidedMode && mode !== 'sprint' && (
+              {/* Pre-answer Hint Control */}
+              {!isAnswered && mode !== 'sprint' && (
                 <div className="pt-2">
                   {!showHint ? (
                     <button
@@ -881,12 +881,12 @@ export function DiagnosticView({
                       className="inline-flex items-center gap-1.5 text-xs font-medium text-[#134E4A] dark:text-[#2DD4BF] hover:underline underline-offset-4 cursor-pointer"
                     >
                       <Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />
-                      Need a nudge? Reveal concept hint
+                      Show Hint
                     </button>
                   ) : (
                     <div className="p-4 rounded-md bg-[#FAF9F5] dark:bg-[#151714] border border-[#DEDAD0] dark:border-[#2C2F29] text-sm text-[#3F3E38] dark:text-[#D6D3C8]">
                       <span className="font-semibold text-[#18181B] dark:text-[#F3F1EA]">
-                        Concept Hint:{' '}
+                        Hint:{' '}
                       </span>
                       {currentQuestion.hint}
                     </div>

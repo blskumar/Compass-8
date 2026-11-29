@@ -135,4 +135,44 @@ describe('Unit Tests: Spaced Repetition Planner', () => {
     expect(after.upcoming[0].status).toBe('reviewed-today');
     expect(after.upcoming[0].daysUntilDue).toBe(7);
   });
+
+  it('filters spaced repetition items by classTrack so Class 8 topics do not appear under Class 7', () => {
+    const now = Date.UTC(2026, 10, 28, 15, 0, 0);
+    const progress: StudentProgress = {
+      ...getInitialProgress(),
+      totalSolved: 8,
+      totalCorrect: 6,
+      topicStats: {
+        'math::Linear Equations': {
+          topic: 'Linear Equations',
+          domain: 'math',
+          grade: 8,
+          axis: 'geometryAlgebra',
+          attempts: 4,
+          correct: 3,
+          totalSeconds: 80,
+          targetSecondsTotal: 100,
+          lastPracticed: now - 8 * DAY_MS,
+        },
+        'math::Simple Equations': {
+          topic: 'Simple Equations',
+          domain: 'math',
+          grade: 7,
+          axis: 'geometryAlgebra',
+          attempts: 4,
+          correct: 3,
+          totalSeconds: 80,
+          targetSecondsTotal: 100,
+          lastPracticed: now - 8 * DAY_MS,
+        },
+      },
+    };
+
+    const class7Plan = buildSpacedRepetitionPlan(progress, { now, classTrack: 'class7' });
+    expect(class7Plan.totalTrackedTopics).toBe(1);
+    expect(class7Plan.dueToday[0].topic).toBe('Simple Equations');
+
+    const class9Plan = buildSpacedRepetitionPlan(progress, { now, classTrack: 'class9' });
+    expect(class9Plan.totalTrackedTopics).toBe(0);
+  });
 });

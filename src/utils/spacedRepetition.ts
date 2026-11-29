@@ -1,5 +1,6 @@
 import { ConceptCheatSheet } from '../data/conceptLibrary';
-import { DomainId, GradeLevel, StudentProgress, TopicStat } from '../types/aptitude';
+import { CLASS_TRACKS, GRADE_LEVELS, inferTopicGrade } from '../data/syllabusCatalog';
+import { ClassTrackId, DomainId, GradeLevel, StudentProgress, TopicStat } from '../types/aptitude';
 import { resolveConceptForTopic } from './knowledgeGaps';
 import { classifyQuadrant, SpeedAccuracyQuadrant } from './storage';
 
@@ -204,14 +205,30 @@ export function buildSpacedRepetitionPlan(
     now?: number;
     manualReviews?: Record<string, number>;
     limit?: number;
+    classTrack?: ClassTrackId;
+    combinedGrades?: GradeLevel[];
   }
 ): SpacedRepetitionPlan {
   const now = options?.now ?? Date.now();
   const manualReviews = options?.manualReviews ?? {};
   const limit = options?.limit ?? 6;
+  const classTrack = options?.classTrack;
+  const allowedGrades: GradeLevel[] | null = classTrack
+    ? classTrack === 'combined'
+      ? options?.combinedGrades && options.combinedGrades.length > 0
+        ? options.combinedGrades
+        : [...GRADE_LEVELS]
+      : CLASS_TRACKS[classTrack].grade
+        ? [CLASS_TRACKS[classTrack].grade!]
+        : null
+    : null;
 
   const allItems: SpacedRepetitionItem[] = [];
   for (const stat of Object.values(progress.topicStats)) {
+    if (allowedGrades) {
+      const statGrade = inferTopicGrade(stat.domain, stat.topic, stat.grade);
+      if (!allowedGrades.includes(statGrade)) continue;
+    }
     const item = buildItem(stat, now, manualReviews);
     if (item) {
       allItems.push(item);

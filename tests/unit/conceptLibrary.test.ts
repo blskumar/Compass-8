@@ -79,4 +79,23 @@ describe('Unit Tests: Class 8 Concept Library', () => {
     expect(getRelatedLabForConcept('science-force-pressure')?.id).toBe('science-pressure');
     expect(getRelatedLabForConcept('math-linear-equations')).toBeNull();
   });
+
+  it('scopes quick concept starter suggestions to the selected class without Class 8 leakage', () => {
+    const c7 = getQuickConceptSuggestions('class7');
+    expect(c7).toHaveLength(4);
+    expect(c7.every((s) => s.sheet.grade === 7)).toBe(true);
+    expect(new Set(c7.map((s) => s.sheet.domain)).size).toBe(4);
+
+    const c9 = getQuickConceptSuggestions('class9');
+    expect(c9).toHaveLength(4);
+    expect(c9.every((s) => s.sheet.grade === 9)).toBe(true);
+
+    const c10 = getQuickConceptSuggestions('class10');
+    expect(c10).toHaveLength(4);
+    expect(c10.every((s) => s.sheet.grade === 10)).toBe(true);
+
+    const combined = getQuickConceptSuggestions('combined');
+    expect(combined).toHaveLength(4);
+    expect(new Set(combined.map((s) => s.sheet.grade)).size).toBe(4);
+  });
 });

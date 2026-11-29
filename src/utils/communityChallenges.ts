@@ -110,7 +110,7 @@ export function buildCuratedMonthlyChallengeTemplates(
       slug: 'monthly-math-collaborative-200',
       title: `${monthOnly} Quantitative Commons`,
       description:
-        'Work together as a Class 8 cohort to solve 200 Mathematics questions across ratios, percentages, and algebra.',
+        'Work together as a ScholarQuest cohort to solve 200 Mathematics questions across ratios, percentages, and algebra.',
       kind: 'collaborative',
       domain: 'math',
       targetQuestions: 200,

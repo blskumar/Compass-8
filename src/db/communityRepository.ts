@@ -44,7 +44,7 @@ export interface CommunityRepository {
 function formatSafeDisplayName(displayName: string, userId: number): string {
   const cleaned = displayName.trim();
   if (cleaned.length > 0) return cleaned.slice(0, 40);
-  return `Class 8 Scholar #${userId}`;
+  return `Scholar #${userId}`;
 }
 
 async function ensureMonthlyCuratedChallenges(monthKey: string): Promise<void> {

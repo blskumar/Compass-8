@@ -149,7 +149,7 @@ export function ConceptLibrary({
             aria-hidden="true"
           />
           <label htmlFor="concept-library-search" className="sr-only">
-            Search Class 8 concepts and formulas
+            Search ScholarQuest concepts and formulas
           </label>
           <input
             id="concept-library-search"
@@ -174,8 +174,8 @@ export function ConceptLibrary({
 
       {/* Domain & Class Filter Controls */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto w-fit max-w-full">
+        <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
+          <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto max-w-full">
             {DOMAIN_TABS.map((dom) => {
               const isActive = !normalizedQuery && selectedDomain === dom;
               return (
@@ -195,7 +195,7 @@ export function ConceptLibrary({
             })}
           </div>
 
-          <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto w-fit max-w-full">
+          <div className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto max-w-full">
             {(
               [
                 { id: 'combined', label: 'All 7–10' },
@@ -256,7 +256,7 @@ export function ConceptLibrary({
         <div className="bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-lg overflow-hidden grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#E8E5DC] dark:divide-[#282B25]">
           {/* Left Topic Index */}
           <nav
-            aria-label="Class 8 concept topics"
+            aria-label="ScholarQuest concept topics"
             className="lg:col-span-4 divide-y divide-[#EFECE5] dark:divide-[#242721]"
           >
             {visibleSheets.map((item) => {

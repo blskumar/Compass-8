@@ -42,7 +42,6 @@ import {
   SoundWaveLab,
   TrainCrossingLab,
 } from './SkillLabExplorers';
-import { StudyPartnerChatBubble } from './StudyPartnerChatBubble';
 
 interface SkillLabViewProps {
   initialDomain?: DomainId;
@@ -1564,8 +1563,6 @@ export function SkillLabView({
         Active pillar ({activeClassMeta.shortLabel}): {DOMAIN_META[activeTab].name} ·{' '}
         {activeClassMeta.domainSyllabus[activeTab].join(' · ')}
       </p>
-
-      <StudyPartnerChatBubble />
     </div>
   );
 }

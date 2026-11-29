@@ -9,10 +9,6 @@ import type {
   StudyBuddyGoalProfile,
 } from '../utils/studyBuddies';
 import type {
-  StudyPartnerRequestPayload,
-  StudyPartnerResponsePayload,
-} from '../utils/studyPartner';
-import type {
   CommunityTipsResponse,
   CreateCommunityTipInput,
 } from '../utils/communityTips';
@@ -150,31 +146,6 @@ export async function createCommunityChallenge(
     method: 'POST',
     body: JSON.stringify(input),
   });
-}
-
-export async function askStudyPartner(
-  payload: StudyPartnerRequestPayload
-): Promise<StudyPartnerResponsePayload> {
-  const response = await fetch('/api/study-partner', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(payload),
-  });
-
-  if (!response.ok) {
-    let message = 'Study Partner could not answer right now.';
-    try {
-      const errBody = (await response.json()) as { error?: string };
-      if (errBody.error) message = errBody.error;
-    } catch {
-      // Ignore parse error
-    }
-    throw new Error(message);
-  }
-
-  return (await response.json()) as StudyPartnerResponsePayload;
 }
 
 export async function fetchStudyBuddyBoard(

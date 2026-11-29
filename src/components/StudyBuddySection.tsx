@@ -231,7 +231,7 @@ export function StudyBuddySection({
           </div>
 
           <h3 className="font-display text-xl font-semibold text-[#18181B] dark:text-[#F3F1EA]">
-            Match with a Class 8 Study Buddy
+            Match with a ScholarQuest Study Buddy
           </h3>
           <p className="text-xs text-[#57564F] dark:text-[#A3A095] max-w-2xl">
             Set your target subject, study pace, and preferred study window to pair with students

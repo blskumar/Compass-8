@@ -17,12 +17,12 @@ import {
 } from '../utils/focusTrends';
 import { loadMentorMode, saveMentorMode } from '../utils/mentorMode';
 import { loadQuickTipsEnabled, saveQuickTipsEnabled } from '../utils/quickTips';
-import {
-  ActiveLabChallenge,
-  ActiveLabMeta,
-  ActiveLabQuestionContext,
-  mergeLabContext,
-} from '../utils/studyPartner';
+
+export interface ActiveLabMeta {
+  domain: DomainId;
+  moduleId: string;
+  moduleLabel: string;
+}
 
 export interface RecordFocusTrendInput {
   domain?: DomainId;
@@ -39,9 +39,7 @@ interface MentorContextValue {
   quickTips: boolean;
   setQuickTips: (enabled: boolean) => void;
   toggleQuickTips: () => void;
-  activeLabQuestion: ActiveLabQuestionContext | null;
   setActiveLabMeta: (meta: ActiveLabMeta | null) => void;
-  setActiveLabChallenge: (challenge: ActiveLabChallenge | null) => void;
   focusTrendEvents: FocusTrendEvent[];
   recordFocusTrendEvent: (input: RecordFocusTrendInput) => void;
   clearFocusTrendEvents: () => void;
@@ -53,8 +51,6 @@ const MentorContext = createContext<MentorContextValue | undefined>(undefined);
 export function MentorProvider({ children }: { children: ReactNode }) {
   const [mentorMode, setMentorModeState] = useState<boolean>(() => loadMentorMode());
   const [quickTips, setQuickTipsState] = useState<boolean>(() => loadQuickTipsEnabled());
-  const [activeLabMeta, setActiveLabMetaState] = useState<ActiveLabMeta | null>(null);
-  const [activeLabChallenge, setActiveLabChallenge] = useState<ActiveLabChallenge | null>(null);
   const [focusTrendEvents, setFocusTrendEvents] = useState<FocusTrendEvent[]>(() =>
     loadFocusTrendEvents(null)
   );
@@ -64,7 +60,6 @@ export function MentorProvider({ children }: { children: ReactNode }) {
 
   const setActiveLabMeta = useCallback((meta: ActiveLabMeta | null) => {
     activeLabMetaRef.current = meta;
-    setActiveLabMetaState(meta);
   }, []);
 
   const setMentorMode = useCallback((enabled: boolean) => {
@@ -121,11 +116,6 @@ export function MentorProvider({ children }: { children: ReactNode }) {
     setFocusTrendEvents([]);
   }, []);
 
-  const activeLabQuestion = useMemo(
-    () => mergeLabContext(activeLabMeta, activeLabChallenge),
-    [activeLabMeta, activeLabChallenge]
-  );
-
   const value = useMemo<MentorContextValue>(
     () => ({
       mentorMode,
@@ -134,9 +124,7 @@ export function MentorProvider({ children }: { children: ReactNode }) {
       quickTips,
       setQuickTips,
       toggleQuickTips,
-      activeLabQuestion,
       setActiveLabMeta,
-      setActiveLabChallenge,
       focusTrendEvents,
       recordFocusTrendEvent,
       clearFocusTrendEvents,
@@ -149,7 +137,6 @@ export function MentorProvider({ children }: { children: ReactNode }) {
       quickTips,
       setQuickTips,
       toggleQuickTips,
-      activeLabQuestion,
       setActiveLabMeta,
       focusTrendEvents,
       recordFocusTrendEvent,
@@ -171,9 +158,7 @@ export function useMentor(): MentorContextValue {
       quickTips: false,
       setQuickTips: () => {},
       toggleQuickTips: () => {},
-      activeLabQuestion: null,
       setActiveLabMeta: () => {},
-      setActiveLabChallenge: () => {},
       focusTrendEvents: [],
       recordFocusTrendEvent: () => {},
       clearFocusTrendEvents: () => {},
