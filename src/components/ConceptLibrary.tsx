@@ -16,6 +16,7 @@ export interface ConceptFocusRequest {
 
 interface ConceptLibraryProps {
   progress: StudentProgress;
+  selectedSubject?: DomainId | 'all';
   focusRequest?: ConceptFocusRequest | null;
   onStartDomainTest: (domain: DomainId) => void;
   onOpenLab: (domain: DomainId) => void;
@@ -25,6 +26,7 @@ const DOMAIN_TABS: DomainId[] = ['math', 'mental', 'science', 'social'];
 
 export function ConceptLibrary({
   progress,
+  selectedSubject = 'all',
   focusRequest,
   onStartDomainTest,
   onOpenLab,
@@ -33,7 +35,7 @@ export function ConceptLibrary({
   const { activeClass } = useClassTrack();
   const [classFilter, setClassFilter] = useState<ClassTrackId>(() => activeClass);
   const [selectedDomain, setSelectedDomain] = useState<DomainId>(
-    () => focusRequest?.domain ?? 'math'
+    () => focusRequest?.domain ?? (selectedSubject !== 'all' ? selectedSubject : 'math')
   );
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedId, setSelectedId] = useState<string>(
@@ -44,6 +46,17 @@ export function ConceptLibrary({
   useEffect(() => {
     setClassFilter(activeClass);
   }, [activeClass]);
+
+  // Sync domain tab when Quick Subjects selects a specific subject
+  useEffect(() => {
+    if (selectedSubject === 'all') return;
+    setSearchQuery('');
+    setSelectedDomain(selectedSubject);
+    const firstMatch = ALL_CONCEPT_SHEETS.find((item) => item.domain === selectedSubject);
+    if (firstMatch) {
+      setSelectedId(firstMatch.id);
+    }
+  }, [selectedSubject]);
 
   useEffect(() => {
     if (!focusRequest) return;

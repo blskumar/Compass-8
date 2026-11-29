@@ -44,15 +44,18 @@ import { AvatarCustomizerModule } from './AvatarCustomizerModule';
 import { AvatarPortrait } from './AvatarPortrait';
 import { BadgeSeal } from './BadgeSeal';
 import { DailyStreakTracker } from './DailyStreakTracker';
+import { KnowledgeCheckpointHistory } from './KnowledgeCheckpointHistory';
 import { LearningJournalModule } from './LearningJournalModule';
 import { LearningVelocityModule } from './LearningVelocityModule';
 import { Reveal } from './Reveal';
 import { StudyConsistencyHeatmap } from './StudyConsistencyHeatmap';
 import { StudyHistoryTimeline } from './StudyHistoryTimeline';
 import { SubjectMasteryHeatmap } from './SubjectMasteryHeatmap';
+import { KnowledgeCheckpointRecord } from '../utils/checkpointHistory';
 
 interface ProgressViewProps {
   progress: StudentProgress;
+  checkpointHistory?: KnowledgeCheckpointRecord[];
   userId?: string | null;
   studentName: string;
   syncNotice: string | null;
@@ -63,6 +66,7 @@ interface ProgressViewProps {
   onStartSprint?: () => void;
   onOpenLab?: (domain: DomainId) => void;
   onRefreshConcept?: (conceptId: string, domain: DomainId) => void;
+  onTakeCheckpoint?: (domain?: DomainId) => void;
   onResetProgress: () => void;
   onOpenWeeklyRecap?: () => void;
 }
@@ -189,6 +193,7 @@ function AptitudeRadarChart({
 
 export function ProgressView({
   progress,
+  checkpointHistory = [],
   userId,
   studentName,
   syncNotice,
@@ -199,6 +204,7 @@ export function ProgressView({
   onStartSprint,
   onOpenLab,
   onRefreshConcept,
+  onTakeCheckpoint,
   onResetProgress,
   onOpenWeeklyRecap,
 }: ProgressViewProps) {
@@ -771,6 +777,18 @@ export function ProgressView({
             </div>
           )}
         </section>
+      </Reveal>
+
+      {/* Knowledge Checkpoint History Log */}
+      <Reveal yOffset={12}>
+        <KnowledgeCheckpointHistory
+          records={checkpointHistory}
+          progress={progress}
+          onStartDomainTest={onStartDomainTest}
+          onStartDiagnostic={onStartDiagnostic}
+          onRefreshConcept={onRefreshConcept}
+          onTakeCheckpoint={onTakeCheckpoint}
+        />
       </Reveal>
 
       {/* Daily Learning Streak & Activity Calendar Heatmap */}

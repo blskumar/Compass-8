@@ -29,14 +29,17 @@ import {
   saveGuestJoinedSlugs,
 } from '../utils/communityChallenges';
 import { StudyBuddySection } from './StudyBuddySection';
+import { filterChallengesBySubject, OverviewSubjectFilter } from '../utils/quickSubjects';
 
 interface CommunityChallengeBoardProps {
   progress: StudentProgress;
+  selectedSubject?: OverviewSubjectFilter;
   onStartDomainTest: (domain: DomainId) => void;
 }
 
 export function CommunityChallengeBoard({
   progress,
+  selectedSubject = 'all',
   onStartDomainTest,
 }: CommunityChallengeBoardProps) {
   const { user, getIdToken, signInWithGoogle } = useAuth();
@@ -88,10 +91,22 @@ export function CommunityChallengeBoard({
     return applyGuestProgressToBoard(rawBoard, progress, guestJoinedSlugs);
   }, [user, rawBoard, progress, guestJoinedSlugs]);
 
+  // Sync new challenge default domain when Quick Subjects filter changes
+  useEffect(() => {
+    if (selectedSubject !== 'all') {
+      setNewDomain(selectedSubject);
+    }
+  }, [selectedSubject]);
+
+  const subjectChallenges = useMemo(
+    () => filterChallengesBySubject(displayBoard.challenges, selectedSubject),
+    [displayBoard.challenges, selectedSubject]
+  );
+
   const filteredChallenges = useMemo(() => {
-    if (kindFilter === 'all') return displayBoard.challenges;
-    return displayBoard.challenges.filter((c) => c.kind === kindFilter);
-  }, [displayBoard.challenges, kindFilter]);
+    if (kindFilter === 'all') return subjectChallenges;
+    return subjectChallenges.filter((c) => c.kind === kindFilter);
+  }, [subjectChallenges, kindFilter]);
 
   const activeChallenge: CommunityChallenge | null = useMemo(() => {
     if (filteredChallenges.length === 0) return null;
@@ -102,11 +117,11 @@ export function CommunityChallengeBoard({
   }, [filteredChallenges, selectedSlug]);
 
   const boardTotals = useMemo(() => {
-    const participants = displayBoard.challenges.reduce((sum, c) => sum + c.memberCount, 0);
-    const totalSolved = displayBoard.challenges.reduce((sum, c) => sum + c.communitySolved, 0);
-    const joinedCount = displayBoard.challenges.filter((c) => c.joinedByMe).length;
+    const participants = subjectChallenges.reduce((sum, c) => sum + c.memberCount, 0);
+    const totalSolved = subjectChallenges.reduce((sum, c) => sum + c.communitySolved, 0);
+    const joinedCount = subjectChallenges.filter((c) => c.joinedByMe).length;
     return { participants, totalSolved, joinedCount };
-  }, [displayBoard.challenges]);
+  }, [subjectChallenges]);
 
   const handleToggleJoin = async (challenge: CommunityChallenge) => {
     setBoardError(null);
@@ -194,19 +209,23 @@ export function CommunityChallengeBoard({
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#57564F] dark:text-[#A3A095]">
             <span className="inline-flex items-center gap-1.5 font-semibold text-[#134E4A] dark:text-[#2DD4BF]">
               <Trophy className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              Community Challenge
+              {selectedSubject !== 'all'
+                ? `${DOMAIN_META[selectedSubject].shortName} Community Challenges`
+                : 'Community Challenge'}
             </span>
             <span aria-hidden="true">·</span>
             <span>{displayBoard.monthLabel}</span>
             <span aria-hidden="true">·</span>
             <span className="font-mono tabular-nums">
-              {displayBoard.challenges.length} active · {boardTotals.joinedCount} joined ·{' '}
+              {subjectChallenges.length} active · {boardTotals.joinedCount} joined ·{' '}
               {boardTotals.totalSolved} Qs solved together
             </span>
           </div>
 
           <h2 className="font-display text-2xl font-semibold text-[#18181B] dark:text-[#F3F1EA]">
-            Monthly Goals &amp; Subject Leaderboards
+            {selectedSubject !== 'all'
+              ? `${DOMAIN_META[selectedSubject].shortName} Goals & Leaderboards`
+              : 'Monthly Goals & Subject Leaderboards'}
           </h2>
           <p className="text-xs sm:text-sm text-[#57564F] dark:text-[#A3A095] max-w-2xl">
             Join a collaborative ScholarQuest question target or compete on a monthly subject leaderboard.
@@ -430,6 +449,44 @@ export function CommunityChallengeBoard({
       {loading ? (
         <div className="py-10 text-center text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
           Loading monthly community challenges...
+        </div>
+      ) : filteredChallenges.length === 0 ? (
+        <div className="p-6 rounded-md border border-[#E5E2D9] dark:border-[#2C2F29] bg-[#FAF9F5] dark:bg-[#151714] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-sm font-medium text-[#18181B] dark:text-[#F3F1EA]">
+              No{' '}
+              {kindFilter !== 'all' ? `${kindFilter} ` : ''}
+              challenges match{' '}
+              {selectedSubject !== 'all'
+                ? DOMAIN_META[selectedSubject].shortName
+                : 'this filter'}{' '}
+              right now.
+            </p>
+            <p className="text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
+              Switch back to All formats or start a new monthly challenge for this subject.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {kindFilter !== 'all' && (
+              <button
+                type="button"
+                onClick={() => setKindFilter('all')}
+                className="px-3.5 py-2 text-xs font-semibold text-[#18181B] dark:text-[#F3F1EA] bg-white dark:bg-[#191B17] border border-[#D6D2C7] dark:border-[#32352E] rounded-md hover:bg-[#EFECE5] dark:hover:bg-[#232620] transition-colors whitespace-nowrap cursor-pointer"
+              >
+                Show All Formats
+              </button>
+            )}
+            {selectedSubject !== 'all' && (
+              <button
+                type="button"
+                onClick={() => onStartDomainTest(selectedSubject)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#FAF9F6] bg-[#134E4A] dark:bg-[#0F766E] rounded-md hover:bg-[#0F3F3C] dark:hover:bg-[#0D9488] transition-colors whitespace-nowrap cursor-pointer"
+              >
+                Practice {DOMAIN_META[selectedSubject].shortName}
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

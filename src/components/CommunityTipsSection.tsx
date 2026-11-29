@@ -35,10 +35,14 @@ import {
 } from '../utils/communityTips';
 
 interface CommunityTipsSectionProps {
+  selectedSubject?: DomainId | 'all';
   onOpenConcept?: (conceptId: string, domain: DomainId) => void;
 }
 
-export function CommunityTipsSection({ onOpenConcept }: CommunityTipsSectionProps) {
+export function CommunityTipsSection({
+  selectedSubject = 'all',
+  onOpenConcept,
+}: CommunityTipsSectionProps) {
   const { user, getIdToken, signInWithGoogle } = useAuth();
   const { activeClass, combinedGrades } = useClassTrack();
 
@@ -51,9 +55,19 @@ export function CommunityTipsSection({ onOpenConcept }: CommunityTipsSectionProp
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [classScope, setClassScope] = useState<'active' | 'all'>('active');
-  const [domainFilter, setDomainFilter] = useState<'all' | CommunityTipDomain>('all');
+  const [domainFilter, setDomainFilter] = useState<'all' | CommunityTipDomain>(() =>
+    selectedSubject === 'math' || selectedSubject === 'science' ? selectedSubject : 'all'
+  );
   const [conceptFilter, setConceptFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<CommunityTipSort>('helpful');
+
+  useEffect(() => {
+    if (selectedSubject === 'math' || selectedSubject === 'science') {
+      setDomainFilter(selectedSubject);
+    } else if (selectedSubject === 'all') {
+      setDomainFilter('all');
+    }
+  }, [selectedSubject]);
 
   const classTrackForScope = classScope === 'all' ? 'combined' : activeClass;
   const activeClassConcepts = useMemo(

@@ -33,6 +33,7 @@ import { ClassTrackId, DOMAIN_META, DomainId, GradeLevel, StudentProgress } from
 
 interface SyllabusExplorerProps {
   progress: StudentProgress;
+  selectedSubject?: DomainId | 'all';
   onInspectConcept: (conceptId: string, domain: DomainId) => void;
   onStartDomainTest: (domain: DomainId) => void;
   onOpenLab: (domain: DomainId) => void;
@@ -66,6 +67,7 @@ function gradeFromTrack(track: ClassTrackId): ExplorerGradeScope {
 
 export function SyllabusExplorer({
   progress,
+  selectedSubject = 'all',
   onInspectConcept,
   onStartDomainTest,
   onOpenLab,
@@ -75,14 +77,20 @@ export function SyllabusExplorer({
   const [gradeScope, setGradeScope] = useState<ExplorerGradeScope>(() =>
     gradeFromTrack(activeClass)
   );
-  const [domainScope, setDomainScope] = useState<ExplorerDomainScope>('all');
-  const [ncertSubject, setNcertSubject] = useState<NcertSubjectFilter>('all');
+  const [domainScope, setDomainScope] = useState<ExplorerDomainScope>(() => selectedSubject);
+  const [ncertSubject, setNcertSubject] = useState<NcertSubjectFilter>(() => selectedSubject);
   const [chapterQuery, setChapterQuery] = useState('');
 
   // Keep grade selector aligned when user switches top ClassTrackBar
   useEffect(() => {
     setGradeScope(gradeFromTrack(activeClass));
   }, [activeClass]);
+
+  // Keep subject filters aligned when user switches Quick Subjects bar
+  useEffect(() => {
+    setDomainScope(selectedSubject);
+    setNcertSubject(selectedSubject);
+  }, [selectedSubject]);
 
   const gradeModels = useMemo(
     () => buildSyllabusExplorerModel(progress, domainScope),

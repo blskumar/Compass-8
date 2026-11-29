@@ -114,23 +114,28 @@ export function selectQuickStudyTopics(
     count?: number;
     excludeKeys?: string[];
     rng?: () => number;
+    domainFilter?: DomainId | 'all';
   }
 ): QuickStudySelection {
   const count = options?.count ?? 3;
   const rng = options?.rng ?? Math.random;
   const excludeSet = new Set(options?.excludeKeys ?? []);
+  const domainFilter = options?.domainFilter ?? 'all';
   const allowedGrades = getAllowedGradesForTrack(classTrack, combinedGrades);
   const classLabel = CLASS_TRACKS[classTrack].shortLabel;
 
-  const classSyllabus = FULL_SYLLABUS_TOPICS.filter((entry) =>
-    allowedGrades.includes(entry.grade)
+  const classSyllabus = FULL_SYLLABUS_TOPICS.filter(
+    (entry) =>
+      allowedGrades.includes(entry.grade) &&
+      (domainFilter === 'all' || entry.domain === domainFilter)
   );
 
-  // 1. Collect all flagged weak areas strictly belonging to the active class track
+  // 1. Collect all flagged weak areas strictly belonging to the active class track (and subject filter)
   const allGaps = analyzeKnowledgeGaps(progress, 0);
   const classGaps: Array<{ gap: KnowledgeGap; grade: GradeLevel }> = [];
 
   for (const gap of allGaps) {
+    if (domainFilter !== 'all' && gap.domain !== domainFilter) continue;
     const grade = inferTopicGrade(gap.domain, gap.topic, gap.grade);
     if (allowedGrades.includes(grade)) {
       classGaps.push({ gap, grade });

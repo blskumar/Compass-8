@@ -8,12 +8,14 @@ import { useSound } from '../context/SoundContext';
 interface KnowledgeCheckpointPopupProps {
   question: KnowledgeCheckpointQuestion;
   milestoneCount: number;
+  onAnswer?: (selectedIndex: number, isCorrect: boolean) => void;
   onDismiss: () => void;
 }
 
 export function KnowledgeCheckpointPopup({
   question,
   milestoneCount,
+  onAnswer,
   onDismiss,
 }: KnowledgeCheckpointPopupProps) {
   const { playCorrectAnswerSound } = useSound();
@@ -59,7 +61,9 @@ export function KnowledgeCheckpointPopup({
             <span aria-hidden="true">·</span>
             <span>{domainName}</span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums">{milestoneCount} solved</span>
+            <span className="font-mono tabular-nums">
+              {milestoneCount > 0 ? `${milestoneCount} solved` : 'Quick check'}
+            </span>
           </div>
           <h2
             id="knowledge-checkpoint-title"
@@ -113,9 +117,11 @@ export function KnowledgeCheckpointPopup({
               disabled={isAnswered}
               onClick={() => {
                 setSelectedIndex(idx);
-                if (idx === question.correctIndex) {
+                const answeredCorrectly = idx === question.correctIndex;
+                if (answeredCorrectly) {
                   playCorrectAnswerSound();
                 }
+                onAnswer?.(idx, answeredCorrectly);
               }}
               className={`w-full px-3.5 py-2.5 rounded-md border text-left text-xs sm:text-[13px] transition-colors flex items-start gap-2.5 cursor-pointer disabled:cursor-default ${optionStyle}`}
             >

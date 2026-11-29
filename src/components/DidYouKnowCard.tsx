@@ -11,6 +11,7 @@ import {
 } from '../data/didYouKnow';
 
 interface DidYouKnowCardProps {
+  selectedSubject?: DomainId | 'all';
   onStartDomainTest: (domain: DomainId) => void;
   onOpenLab: (domain: DomainId) => void;
 }
@@ -23,14 +24,27 @@ const FILTER_OPTIONS: { id: DomainId | 'all'; label: string }[] = [
   { id: 'social', label: 'Social' },
 ];
 
-export function DidYouKnowCard({ onStartDomainTest, onOpenLab }: DidYouKnowCardProps) {
+export function DidYouKnowCard({
+  selectedSubject = 'all',
+  onStartDomainTest,
+  onOpenLab,
+}: DidYouKnowCardProps) {
   const prefersReduced = useReducedMotion();
   const { activeClass, combinedGrades } = useClassTrack();
-  const [domainFilter, setDomainFilter] = useState<DomainId | 'all'>('all');
+  const [domainFilter, setDomainFilter] = useState<DomainId | 'all'>(() => selectedSubject);
   const [entry, setEntry] = useState<DidYouKnowEntry>(() =>
-    pickRandomDidYouKnow(undefined, 'all', activeClass, combinedGrades)
+    pickRandomDidYouKnow(undefined, selectedSubject, activeClass, combinedGrades)
   );
   const [spinCount, setSpinCount] = useState(0);
+
+  useEffect(() => {
+    setDomainFilter(selectedSubject);
+    setEntry((current) =>
+      selectedSubject !== 'all' && current.domain === selectedSubject
+        ? current
+        : pickRandomDidYouKnow(current.id, selectedSubject, activeClass, combinedGrades)
+    );
+  }, [selectedSubject, activeClass, combinedGrades]);
 
   const allowedGrades: GradeLevel[] =
     activeClass === 'combined'
@@ -38,13 +52,15 @@ export function DidYouKnowCard({ onStartDomainTest, onOpenLab }: DidYouKnowCardP
         ? combinedGrades
         : [...GRADE_LEVELS]
       : [
-          activeClass === 'class7'
-            ? 7
-            : activeClass === 'class9'
-              ? 9
-              : activeClass === 'class10'
-                ? 10
-                : 8,
+          activeClass === 'class6'
+            ? 6
+            : activeClass === 'class7'
+              ? 7
+              : activeClass === 'class9'
+                ? 9
+                : activeClass === 'class10'
+                  ? 10
+                  : 8,
         ];
 
   useEffect(() => {

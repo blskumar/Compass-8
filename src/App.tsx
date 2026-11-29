@@ -16,6 +16,12 @@ import {
   KnowledgeCheckpointQuestion,
   pickCheckpointQuestion,
 } from './data/knowledgeCheckpoints';
+import {
+  clearCheckpointHistory,
+  KnowledgeCheckpointRecord,
+  loadCheckpointHistory,
+  recordCheckpointAttempt,
+} from './utils/checkpointHistory';
 import { useAuth } from './context/AuthContext';
 import { useClassTrack } from './context/ClassContext';
 import {
@@ -83,6 +89,9 @@ export default function App() {
     question: KnowledgeCheckpointQuestion;
     milestoneCount: number;
   } | null>(null);
+  const [checkpointHistory, setCheckpointHistory] = useState<KnowledgeCheckpointRecord[]>(() =>
+    loadCheckpointHistory(null)
+  );
   const [activeCelebrationBadges, setActiveCelebrationBadges] = useState<BadgeStatus[]>([]);
   const [showWeeklyRecap, setShowWeeklyRecap] = useState<boolean>(false);
 
@@ -117,6 +126,28 @@ export default function App() {
     },
     [activeClass, combinedGrades]
   );
+
+  const handleLaunchPracticeCheckpoint = useCallback(
+    (domain?: DomainId) => {
+      const domainOrder: DomainId[] = ['math', 'science', 'social', 'mental'];
+      const chosenDomain =
+        domain ?? domainOrder[seenCheckpointIdsRef.current.size % domainOrder.length];
+      const question = pickCheckpointQuestion(
+        chosenDomain,
+        seenCheckpointIdsRef.current,
+        activeClass,
+        combinedGrades
+      );
+      seenCheckpointIdsRef.current.add(question.id);
+      setActiveCheckpoint({ question, milestoneCount: 0 });
+    },
+    [activeClass, combinedGrades]
+  );
+
+  // Sync saved Knowledge Checkpoint History when user account changes
+  useEffect(() => {
+    setCheckpointHistory(loadCheckpointHistory(user?.uid ?? null));
+  }, [user?.uid]);
 
   // Hydrate student profile & progress when signed in with Google
   useEffect(() => {
@@ -328,6 +359,8 @@ export default function App() {
     seenCheckpointIdsRef.current.clear();
     notifiedBadgeIdsRef.current.clear();
     queuedCelebrationRef.current = [];
+    clearCheckpointHistory(user?.uid ?? null);
+    setCheckpointHistory([]);
     setActiveCheckpoint(null);
     setActiveCelebrationBadges([]);
 
@@ -414,6 +447,7 @@ export default function App() {
         {activeView === 'progress' && (
           <ProgressView
             progress={progress}
+            checkpointHistory={checkpointHistory}
             userId={user?.uid ?? null}
             studentName={studentName}
             syncNotice={syncNotice}
@@ -424,6 +458,7 @@ export default function App() {
             onStartSprint={() => triggerAssessment('sprint')}
             onOpenLab={handleOpenLab}
             onRefreshConcept={handleRefreshConcept}
+            onTakeCheckpoint={handleLaunchPracticeCheckpoint}
             onResetProgress={handleResetProgress}
             onOpenWeeklyRecap={() => setShowWeeklyRecap(true)}
           />
@@ -453,6 +488,17 @@ export default function App() {
             key={activeCheckpoint.question.id}
             question={activeCheckpoint.question}
             milestoneCount={activeCheckpoint.milestoneCount}
+            onAnswer={(selectedIndex) => {
+              const updated = recordCheckpointAttempt(
+                {
+                  question: activeCheckpoint.question,
+                  selectedIndex,
+                  milestoneCount: activeCheckpoint.milestoneCount,
+                },
+                user?.uid ?? null
+              );
+              setCheckpointHistory(updated);
+            }}
             onDismiss={() => {
               setActiveCheckpoint(null);
               if (queuedCelebrationRef.current.length > 0) {

@@ -9,9 +9,11 @@ import {
   saveSpacedRepetitionReview,
   SpacedRepetitionItem,
 } from '../utils/spacedRepetition';
+import { filterSpacedPlanBySubject, OverviewSubjectFilter } from '../utils/quickSubjects';
 
 interface SpacedRepetitionModuleProps {
   progress: StudentProgress;
+  selectedSubject?: OverviewSubjectFilter;
   onReviewConcept: (conceptId: string, domain: DomainId) => void;
   onStartDomainTest: (domain: DomainId) => void;
   onStartDiagnostic: () => void;
@@ -19,27 +21,29 @@ interface SpacedRepetitionModuleProps {
 
 export function SpacedRepetitionModule({
   progress,
+  selectedSubject = 'all',
   onReviewConcept,
   onStartDomainTest,
   onStartDiagnostic,
 }: SpacedRepetitionModuleProps) {
   const { activeClass, combinedGrades } = useClassTrack();
   const classLabel = CLASS_TRACKS[activeClass].shortLabel;
+  const subjectLabel =
+    selectedSubject !== 'all' ? DOMAIN_META[selectedSubject].shortName : null;
   const [manualReviews, setManualReviews] = useState<Record<string, number>>(() =>
     loadSpacedRepetitionReviews()
   );
   const [showUpcoming, setShowUpcoming] = useState(false);
 
-  const plan = useMemo(
-    () =>
-      buildSpacedRepetitionPlan(progress, {
-        manualReviews,
-        limit: 5,
-        classTrack: activeClass,
-        combinedGrades,
-      }),
-    [progress, manualReviews, activeClass, combinedGrades]
-  );
+  const plan = useMemo(() => {
+    const rawPlan = buildSpacedRepetitionPlan(progress, {
+      manualReviews,
+      limit: selectedSubject === 'all' ? 5 : 20,
+      classTrack: activeClass,
+      combinedGrades,
+    });
+    return filterSpacedPlanBySubject(rawPlan, selectedSubject);
+  }, [progress, manualReviews, activeClass, combinedGrades, selectedSubject]);
 
   const handleMarkReviewed = (item: SpacedRepetitionItem) => {
     const updated = saveSpacedRepetitionReview(item.key, Date.now());
@@ -141,7 +145,9 @@ export function SpacedRepetitionModule({
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
             <span className="inline-flex items-center gap-1.5 font-semibold text-[#134E4A] dark:text-[#2DD4BF]">
               <CalendarClock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              {classLabel} Spaced Repetition
+              {subjectLabel
+                ? `${classLabel} · ${subjectLabel} Spaced Repetition`
+                : `${classLabel} Spaced Repetition`}
             </span>
             <span aria-hidden="true">·</span>
             <span className="font-mono tabular-nums">
@@ -166,7 +172,9 @@ export function SpacedRepetitionModule({
           </div>
 
           <h2 className="font-display text-2xl font-semibold text-[#18181B] dark:text-[#F3F1EA]">
-            7-Day Retention &amp; Reinforcement Queue
+            {subjectLabel
+              ? `${subjectLabel} Retention & Reinforcement Queue`
+              : '7-Day Retention & Reinforcement Queue'}
           </h2>
           <p className="text-sm text-[#57564F] dark:text-[#A3A095] max-w-2xl">
             Topics practiced a week ago—and earlier weak spots from your Progress Tracker—surface
@@ -211,19 +219,27 @@ export function SpacedRepetitionModule({
         <div className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <p className="text-sm font-medium text-[#18181B] dark:text-[#F3F1EA]">
-              No {classLabel} topic history recorded yet.
+              No {classLabel}
+              {subjectLabel ? ` ${subjectLabel}` : ''} topic history recorded yet.
             </p>
             <p className="text-xs text-[#6B6A62] dark:text-[#8D8A7F]">
-              Complete a {classLabel} adaptive diagnostic or domain quiz to start your personalized
-              7-day spaced repetition schedule.
+              {selectedSubject !== 'all'
+                ? `Complete a ${subjectLabel} practice drill to start your personalized 7-day retention schedule.`
+                : `Complete a ${classLabel} adaptive diagnostic or domain quiz to start your personalized 7-day spaced repetition schedule.`}
             </p>
           </div>
           <button
             type="button"
-            onClick={onStartDiagnostic}
+            onClick={() =>
+              selectedSubject !== 'all'
+                ? onStartDomainTest(selectedSubject)
+                : onStartDiagnostic()
+            }
             className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#FAF9F6] bg-[#134E4A] dark:bg-[#0F766E] rounded-md hover:bg-[#0F3F3C] dark:hover:bg-[#0D9488] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            Start Baseline Diagnostic
+            {selectedSubject !== 'all'
+              ? `Practice ${subjectLabel}`
+              : 'Start Baseline Diagnostic'}
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         </div>

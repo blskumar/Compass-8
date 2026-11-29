@@ -20,10 +20,12 @@ import { InspirationalMilestonesCard } from './InspirationalMilestonesCard';
 import { DraftingRule, Reveal } from './Reveal';
 import { QuickConceptSearchBar } from './QuickConceptSearchBar';
 import { QuickStudySection } from './QuickStudySection';
+import { QuickSubjectsNav } from './QuickSubjectsNav';
 import { SpacedRepetitionModule } from './SpacedRepetitionModule';
 import { SyllabusExplorer } from './SyllabusExplorer';
 import { WeeklyGoalsWidget } from './WeeklyGoalsWidget';
 import { WeeklyRoadmapModule } from './WeeklyRoadmapModule';
+import { OverviewSubjectFilter } from '../utils/quickSubjects';
 
 interface OverviewViewProps {
   progress: StudentProgress;
@@ -51,9 +53,20 @@ export function OverviewView({
 }: OverviewViewProps) {
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [localConceptFocus, setLocalConceptFocus] = useState<ConceptFocusRequest | null>(null);
+  const [selectedSubject, setSelectedSubject] = useState<OverviewSubjectFilter>('all');
   const { activeClass } = useClassTrack();
   const classMeta = CLASS_TRACKS[activeClass];
   const { mentorMode, toggleMentorMode } = useMentor();
+
+  const isSubjectFiltered = selectedSubject !== 'all';
+  const visibleDomains: DomainId[] = isSubjectFiltered ? [selectedSubject] : DOMAIN_ORDER;
+
+  const handleInspectConcept = (conceptId: string, domain: DomainId) => {
+    if (selectedSubject !== 'all' && selectedSubject !== domain) {
+      setSelectedSubject(domain);
+    }
+    setLocalConceptFocus({ conceptId, domain, nonce: Date.now() });
+  };
 
   const activeConceptFocus =
     localConceptFocus &&
@@ -70,19 +83,139 @@ export function OverviewView({
   const allBadges = evaluateBadges(progress);
   const unlockedBadgesCount = allBadges.filter((b) => b.unlocked).length;
 
+  const renderAptitudePillarsSection = () => (
+    <section className="space-y-6">
+      <Reveal immediate={isSubjectFiltered} className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#18181B] dark:text-[#F3F1EA]">
+            {isSubjectFiltered
+              ? `${classMeta.shortLabel} · ${DOMAIN_META[selectedSubject].name}`
+              : `Four ${classMeta.shortLabel} Aptitude Pillars`}
+          </h2>
+          <p className="text-sm text-[#57564F] dark:text-[#A3A095] max-w-2xl">
+            {isSubjectFiltered
+              ? DOMAIN_META[selectedSubject].tagline
+              : classMeta.targetOutcome}
+          </p>
+        </div>
+        {(!isSubjectFiltered || selectedSubject === 'mental') && (
+          <button
+            type="button"
+            onClick={onStartSprint}
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[#18181B] dark:text-[#F3F1EA] bg-white dark:bg-[#191B17] border border-[#D6D2C7] dark:border-[#32352E] rounded-md hover:bg-[#F0EEE8] dark:hover:bg-[#232620] transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto cursor-pointer"
+          >
+            <Timer className="w-4 h-4 text-[#B45309] dark:text-[#F59E0B]" aria-hidden="true" />
+            Try 90s Mental Sprint
+          </button>
+        )}
+      </Reveal>
+
+      <Reveal immediate={isSubjectFiltered} delay={0.04}>
+        <div
+          className={`bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-lg grid grid-cols-1 ${
+            isSubjectFiltered
+              ? ''
+              : 'md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#E8E5DC] dark:divide-[#282B25]'
+          } overflow-hidden`}
+        >
+          {visibleDomains.map((domainId, index) => {
+            const meta = DOMAIN_META[domainId];
+            const stats = getDomainMetrics(progress, domainId);
+            const classTopics = classMeta.domainSyllabus[domainId];
+            const pillarIndex = DOMAIN_ORDER.indexOf(domainId);
+            const hasBorderTop =
+              !isSubjectFiltered && index >= 2
+                ? 'md:border-t md:border-[#E8E5DC] dark:md:border-[#282B25]'
+                : '';
+
+            return (
+              <div
+                key={domainId}
+                className={`p-7 flex flex-col justify-between gap-6 transition-colors hover:bg-[#FCFBF8] dark:hover:bg-[#1E211C] ${hasBorderTop}`}
+              >
+                <div className="space-y-3.5">
+                  <div className="flex items-baseline justify-between gap-4">
+                    <span className="font-display text-2xl font-medium text-[#134E4A]/45 dark:text-[#2DD4BF]/45 tabular-nums">
+                      0{pillarIndex + 1}
+                    </span>
+                    <span className="font-mono text-xs text-[#57564F] dark:text-[#A3A095] tabular-nums">
+                      {stats.accuracy !== null
+                        ? `${stats.accuracy}% accuracy · ${stats.avgSeconds}s avg`
+                        : 'Ready for baseline'}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 className="font-display text-xl font-semibold text-[#18181B] dark:text-[#F3F1EA]">
+                      {meta.name}
+                    </h3>
+                    <p className="mt-1.5 text-sm text-[#52524E] dark:text-[#B8B5AA] leading-relaxed">
+                      {meta.tagline}
+                    </p>
+                  </div>
+
+                  {stats.accuracy !== null && (
+                    <div className="w-full h-1 bg-[#EFECE5] dark:bg-[#2A2D27] rounded-full overflow-hidden">
+                      <motion.div
+                        initial={{ width: 0 }}
+                        whileInView={{ width: `${Math.max(6, stats.accuracy)}%` }}
+                        viewport={{ once: true }}
+                        transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                        className="h-full bg-[#134E4A] dark:bg-[#2DD4BF] rounded-full"
+                      />
+                    </div>
+                  )}
+
+                  <p className="text-xs text-[#6B6A62] dark:text-[#8D8A7F] leading-relaxed">
+                    {classTopics.join(' · ')}
+                  </p>
+                </div>
+
+                <div className="pt-4 border-t border-[#EFECE5] dark:border-[#262924] flex flex-wrap items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => onStartDomainTest(domainId)}
+                    className="px-4 py-2 text-xs font-semibold text-[#FAF9F6] dark:text-[#111210] bg-[#18181B] dark:bg-[#EDEAE2] rounded-md hover:bg-[#2E2E33] dark:hover:bg-[#FFFFFF] transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    Practice {meta.shortName}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenLab(domainId)}
+                    className="text-xs font-semibold text-[#134E4A] dark:text-[#2DD4BF] hover:underline underline-offset-4 whitespace-nowrap transition-colors cursor-pointer"
+                  >
+                    Open {meta.labTitle} →
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </Reveal>
+    </section>
+  );
+
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-14 space-y-20">
-      <div className="space-y-10">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-14 space-y-16 sm:space-y-20">
+      <div className="space-y-6">
         {/* Global Quick Concept Search Bar */}
         <QuickConceptSearchBar
-          onSelectConcept={(conceptId, domain) =>
-            setLocalConceptFocus({ conceptId, domain, nonce: Date.now() })
-          }
+          onSelectConcept={handleInspectConcept}
           onOpenLab={onOpenLab}
         />
 
-        {/* Hero Section: Editorial Monograph 2-Column Split */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
+        {/* Quick Subjects Instant Dashboard Filter Bar */}
+        <QuickSubjectsNav
+          progress={progress}
+          selectedSubject={selectedSubject}
+          onSelectSubject={setSelectedSubject}
+          onStartDomainTest={onStartDomainTest}
+          onOpenLab={(domain) => onOpenLab(domain)}
+        />
+
+        {/* Hero Section: Editorial Monograph 2-Column Split (shown in All Subjects overview) */}
+        {!isSubjectFiltered && (
+          <section className="pt-4 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
         <Reveal immediate yOffset={12} className="lg:col-span-6 flex flex-col justify-between py-1">
           <div className="space-y-6">
             <div className="flex items-center gap-3 text-xs font-medium text-[#57564F] dark:text-[#A3A095]">
@@ -199,11 +332,16 @@ export function OverviewView({
             </figcaption>
           </figure>
         </Reveal>
-        </section>
+          </section>
+        )}
       </div>
 
-      {/* Full-Width Progress Summary & Daily Streak Strip */}
-      <section aria-label="Student progress snapshot and daily streak" className="space-y-6">
+      {/* Focused Subject Pillar surfaced immediately when filtering by a specific subject */}
+      {isSubjectFiltered && renderAptitudePillarsSection()}
+
+      {/* Full-Width Progress Summary & Daily Streak Strip (All Subjects view) */}
+      {!isSubjectFiltered && (
+        <section aria-label="Student progress snapshot and daily streak" className="space-y-6">
         <DraftingRule />
         {onOpenWeeklyRecap && (
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -283,315 +421,231 @@ export function OverviewView({
         </div>
         <DraftingRule />
       </section>
+      )}
 
       {/* Interactive Combined Class Studio (featured at top when Combined Prep is selected) */}
-      {activeClass === 'combined' && (
+      {!isSubjectFiltered && activeClass === 'combined' && (
         <Reveal yOffset={14}>
           <CombinedClassStudio
             progress={progress}
             onStartCombinedDiagnostic={onStartDiagnostic}
             onStartDomainTest={onStartDomainTest}
             onOpenLab={onOpenLab}
-            onInspectConcept={(conceptId, domain) =>
-              setLocalConceptFocus({ conceptId, domain, nonce: Date.now() })
-            }
+            onInspectConcept={handleInspectConcept}
           />
         </Reveal>
       )}
 
-      {/* Quick Study — 3 Randomly Selected Urgent Weak-Area Topics */}
-      <Reveal yOffset={14}>
+      {/* Quick Study — Urgent Weak-Area Topics (filtered by active subject) */}
+      <Reveal immediate={isSubjectFiltered} yOffset={14}>
         <QuickStudySection
           progress={progress}
+          selectedSubject={selectedSubject}
           onStartDomainTest={onStartDomainTest}
-          onInspectConcept={(conceptId, domain) =>
-            setLocalConceptFocus({ conceptId, domain, nonce: Date.now() })
-          }
+          onInspectConcept={handleInspectConcept}
         />
       </Reveal>
 
-      {/* Daily Wisdom — 24-Hour Rotating Learning & Growth Quote */}
-      <Reveal yOffset={14}>
-        <DailyWisdomWidget />
-      </Reveal>
+      {/* General Cross-Subject Rhythm & Habit Widgets (shown in All Subjects overview) */}
+      {!isSubjectFiltered && (
+        <>
+          {/* Daily Wisdom — 24-Hour Rotating Learning & Growth Quote */}
+          <Reveal yOffset={14}>
+            <DailyWisdomWidget />
+          </Reveal>
 
-      {/* Daily Question Target & Progress Tracker */}
-      <Reveal yOffset={14}>
-        <DailyGoalModule
-          progress={progress}
-          userId={userId}
-          onStartDiagnostic={onStartDiagnostic}
-          onStartSprint={onStartSprint}
-        />
-      </Reveal>
+          {/* Daily Question Target & Progress Tracker */}
+          <Reveal yOffset={14}>
+            <DailyGoalModule
+              progress={progress}
+              userId={userId}
+              onStartDiagnostic={onStartDiagnostic}
+              onStartSprint={onStartSprint}
+            />
+          </Reveal>
 
-      {/* Weekly Goals — Session Target Progress Circle */}
-      <Reveal yOffset={14}>
-        <WeeklyGoalsWidget
-          progress={progress}
-          userId={userId}
-          onStartDiagnostic={onStartDiagnostic}
-          onStartSprint={onStartSprint}
-          onOpenWeeklyRecap={onOpenWeeklyRecap}
-        />
-      </Reveal>
+          {/* Weekly Goals — Session Target Progress Circle */}
+          <Reveal yOffset={14}>
+            <WeeklyGoalsWidget
+              progress={progress}
+              userId={userId}
+              onStartDiagnostic={onStartDiagnostic}
+              onStartSprint={onStartSprint}
+              onOpenWeeklyRecap={onOpenWeeklyRecap}
+            />
+          </Reveal>
 
-      {/* Focus Streaks — Consecutive Daily Session Tracker */}
-      <Reveal yOffset={14}>
-        <FocusStreaksCard
-          progress={progress}
-          onStartDiagnostic={onStartDiagnostic}
-          onStartSprint={onStartSprint}
-        />
-      </Reveal>
+          {/* Focus Streaks — Consecutive Daily Session Tracker */}
+          <Reveal yOffset={14}>
+            <FocusStreaksCard
+              progress={progress}
+              onStartDiagnostic={onStartDiagnostic}
+              onStartSprint={onStartSprint}
+            />
+          </Reveal>
 
-      {/* Inspirational Milestones — Proficiency Goal Circular Tracker */}
-      <Reveal yOffset={14}>
-        <InspirationalMilestonesCard
-          progress={progress}
-          onStartDiagnostic={onStartDiagnostic}
-          onOpenLab={() => onOpenLab()}
-        />
-      </Reveal>
+          {/* Inspirational Milestones — Proficiency Goal Circular Tracker */}
+          <Reveal yOffset={14}>
+            <InspirationalMilestonesCard
+              progress={progress}
+              onStartDiagnostic={onStartDiagnostic}
+              onOpenLab={() => onOpenLab()}
+            />
+          </Reveal>
 
-      {/* Personalized Weekly Study Roadmap */}
-      <Reveal yOffset={14}>
-        <WeeklyRoadmapModule
-          progress={progress}
-          userId={userId}
-          onReviewConcept={(conceptId, domain) =>
-            setLocalConceptFocus({ conceptId, domain, nonce: Date.now() })
-          }
-          onStartDomainTest={onStartDomainTest}
-          onStartDiagnostic={onStartDiagnostic}
-          onStartSprint={onStartSprint}
-          onOpenLab={onOpenLab}
-        />
-      </Reveal>
+          {/* Personalized Weekly Study Roadmap */}
+          <Reveal yOffset={14}>
+            <WeeklyRoadmapModule
+              progress={progress}
+              userId={userId}
+              onReviewConcept={handleInspectConcept}
+              onStartDomainTest={onStartDomainTest}
+              onStartDiagnostic={onStartDiagnostic}
+              onStartSprint={onStartSprint}
+              onOpenLab={onOpenLab}
+            />
+          </Reveal>
+        </>
+      )}
 
-      {/* Spaced Repetition Review Queue (7-Day Retention & Reinforcement) */}
+      {/* Spaced Repetition Review Queue (filtered by active subject) */}
       <Reveal yOffset={14}>
         <SpacedRepetitionModule
           progress={progress}
-          onReviewConcept={(conceptId, domain) =>
-            setLocalConceptFocus({ conceptId, domain, nonce: Date.now() })
-          }
+          selectedSubject={selectedSubject}
+          onReviewConcept={handleInspectConcept}
           onStartDomainTest={onStartDomainTest}
           onStartDiagnostic={onStartDiagnostic}
         />
       </Reveal>
 
-      {/* Community Challenge Board (Monthly Leaderboards & Collaborative Goals) */}
+      {/* Community Challenge Board (filtered by active subject) */}
       <Reveal yOffset={14}>
         <CommunityChallengeBoard
           progress={progress}
+          selectedSubject={selectedSubject}
           onStartDomainTest={onStartDomainTest}
         />
       </Reveal>
 
-      {/* Community Tips & Quick Tricks (1-Sentence Math & Science Hacks) */}
+      {/* Community Tips & Quick Tricks (Math & Science Hacks — hidden when Social/Mental filter is active) */}
+      {(selectedSubject === 'all' ||
+        selectedSubject === 'math' ||
+        selectedSubject === 'science') && (
+        <Reveal yOffset={14}>
+          <CommunityTipsSection
+            selectedSubject={selectedSubject}
+            onOpenConcept={handleInspectConcept}
+          />
+        </Reveal>
+      )}
+
+      {/* Curated "Did you know?" Editorial Note (filtered by active subject) */}
       <Reveal yOffset={14}>
-        <CommunityTipsSection
-          onOpenConcept={(conceptId, domain) =>
-            setLocalConceptFocus({ conceptId, domain, nonce: Date.now() })
-          }
+        <DidYouKnowCard
+          selectedSubject={selectedSubject}
+          onStartDomainTest={onStartDomainTest}
+          onOpenLab={onOpenLab}
         />
       </Reveal>
 
-      {/* Curated "Did you know?" Editorial Note */}
-      <Reveal yOffset={14}>
-        <DidYouKnowCard onStartDomainTest={onStartDomainTest} onOpenLab={onOpenLab} />
-      </Reveal>
-
-      {/* Four Aptitude Pillars — Architectural 2x2 Ledger Grid */}
-      <section className="space-y-6">
-        <Reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div className="space-y-1.5">
-            <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#18181B] dark:text-[#F3F1EA]">
-              Four {classMeta.shortLabel} Aptitude Pillars
-            </h2>
-            <p className="text-sm text-[#57564F] dark:text-[#A3A095] max-w-2xl">
-              {classMeta.targetOutcome}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onStartSprint}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[#18181B] dark:text-[#F3F1EA] bg-white dark:bg-[#191B17] border border-[#D6D2C7] dark:border-[#32352E] rounded-md hover:bg-[#F0EEE8] dark:hover:bg-[#232620] transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto cursor-pointer"
-          >
-            <Timer className="w-4 h-4 text-[#B45309] dark:text-[#F59E0B]" aria-hidden="true" />
-            Try 90s Mental Sprint
-          </button>
-        </Reveal>
-
-        <Reveal delay={0.06}>
-          <div className="bg-white dark:bg-[#191B17] border border-[#DEDAD0] dark:border-[#2C2F29] rounded-lg grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#E8E5DC] dark:divide-[#282B25] overflow-hidden">
-            {DOMAIN_ORDER.map((domainId, index) => {
-              const meta = DOMAIN_META[domainId];
-              const stats = getDomainMetrics(progress, domainId);
-              const classTopics = classMeta.domainSyllabus[domainId];
-              const hasBorderTop = index >= 2 ? 'md:border-t md:border-[#E8E5DC] dark:md:border-[#282B25]' : '';
-
-              return (
-                <div
-                  key={domainId}
-                  className={`p-7 flex flex-col justify-between gap-6 transition-colors hover:bg-[#FCFBF8] dark:hover:bg-[#1E211C] ${hasBorderTop}`}
-                >
-                  <div className="space-y-3.5">
-                    <div className="flex items-baseline justify-between gap-4">
-                      <span className="font-display text-2xl font-medium text-[#134E4A]/45 dark:text-[#2DD4BF]/45 tabular-nums">
-                        0{index + 1}
-                      </span>
-                      <span className="font-mono text-xs text-[#57564F] dark:text-[#A3A095] tabular-nums">
-                        {stats.accuracy !== null
-                          ? `${stats.accuracy}% accuracy · ${stats.avgSeconds}s avg`
-                          : 'Ready for baseline'}
-                      </span>
-                    </div>
-
-                    <div>
-                      <h3 className="font-display text-xl font-semibold text-[#18181B] dark:text-[#F3F1EA]">
-                        {meta.name}
-                      </h3>
-                      <p className="mt-1.5 text-sm text-[#52524E] dark:text-[#B8B5AA] leading-relaxed">
-                        {meta.tagline}
-                      </p>
-                    </div>
-
-                    {stats.accuracy !== null && (
-                      <div className="w-full h-1 bg-[#EFECE5] dark:bg-[#2A2D27] rounded-full overflow-hidden">
-                        <motion.div
-                          initial={{ width: 0 }}
-                          whileInView={{ width: `${Math.max(6, stats.accuracy)}%` }}
-                          viewport={{ once: true }}
-                          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                          className="h-full bg-[#134E4A] dark:bg-[#2DD4BF] rounded-full"
-                        />
-                      </div>
-                    )}
-
-                    <p className="text-xs text-[#6B6A62] dark:text-[#8D8A7F] leading-relaxed">
-                      {classTopics.join(' · ')}
-                    </p>
-                  </div>
-
-                  <div className="pt-4 border-t border-[#EFECE5] dark:border-[#262924] flex flex-wrap items-center justify-between gap-3">
-                    <button
-                      type="button"
-                      onClick={() => onStartDomainTest(domainId)}
-                      className="px-4 py-2 text-xs font-semibold text-[#FAF9F6] dark:text-[#111210] bg-[#18181B] dark:bg-[#EDEAE2] rounded-md hover:bg-[#2E2E33] dark:hover:bg-[#FFFFFF] transition-colors whitespace-nowrap cursor-pointer"
-                    >
-                      Practice {meta.shortName}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onOpenLab(domainId)}
-                      className="text-xs font-semibold text-[#134E4A] dark:text-[#2DD4BF] hover:underline underline-offset-4 whitespace-nowrap transition-colors cursor-pointer"
-                    >
-                      Open {meta.labTitle} →
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </Reveal>
-      </section>
+      {/* Four Aptitude Pillars — Architectural 2x2 Ledger Grid (All Subjects view) */}
+      {!isSubjectFiltered && renderAptitudePillarsSection()}
 
       {/* Combined Interactive Studio accessible when inspecting individual classes */}
-      {activeClass !== 'combined' && (
+      {!isSubjectFiltered && activeClass !== 'combined' && (
         <Reveal yOffset={14}>
           <CombinedClassStudio
             progress={progress}
             onStartCombinedDiagnostic={onStartDiagnostic}
             onStartDomainTest={onStartDomainTest}
             onOpenLab={onOpenLab}
-            onInspectConcept={(conceptId, domain) =>
-              setLocalConceptFocus({ conceptId, domain, nonce: Date.now() })
-            }
+            onInspectConcept={handleInspectConcept}
           />
         </Reveal>
       )}
 
-      {/* Syllabus Explorer — Grades 7 to 10 Curriculum Progression */}
+      {/* Syllabus Explorer — Grades 6 to 10 Curriculum Progression (filtered by active subject) */}
       <Reveal yOffset={14}>
         <SyllabusExplorer
           progress={progress}
-          onInspectConcept={(conceptId, domain) =>
-            setLocalConceptFocus({ conceptId, domain, nonce: Date.now() })
-          }
+          selectedSubject={selectedSubject}
+          onInspectConcept={handleInspectConcept}
           onStartDomainTest={onStartDomainTest}
           onOpenLab={onOpenLab}
         />
       </Reveal>
 
-      {/* Concept Library — Quick-Reference Cheat Sheets */}
+      {/* Concept Library — Quick-Reference Cheat Sheets (filtered by active subject) */}
       <Reveal yOffset={14}>
         <ConceptLibrary
           progress={progress}
+          selectedSubject={selectedSubject}
           focusRequest={activeConceptFocus}
           onStartDomainTest={onStartDomainTest}
           onOpenLab={onOpenLab}
         />
       </Reveal>
 
-      {/* Editorial 3-Step Method with Staggered Scroll Reveals */}
-      <section className="space-y-8">
-        <DraftingRule />
-        <Reveal className="space-y-1.5">
-          <h2 className="font-display text-2xl font-semibold text-[#18181B] dark:text-[#F3F1EA]">
-            How ScholarQuest Builds Quantitative Fluency
-          </h2>
-          <p className="text-sm text-[#57564F] dark:text-[#A3A095] max-w-2xl">
-            Every diagnostic connects directly to interactive visual exploration and timed mental
-            speed drills across NCERT Classes 6, 7, 8, 9, and 10.
-          </p>
-        </Reveal>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
-          <Reveal delay={0} className="space-y-2.5">
-            <p className="font-mono text-xs font-medium text-[#B45309] dark:text-[#F59E0B]">
-              01 · Adaptive Diagnosis
-            </p>
-            <h3 className="font-display text-lg font-semibold text-[#18181B] dark:text-[#F3F1EA]">
-              Speed &amp; Accuracy Mapping
-            </h3>
-            <p className="text-sm text-[#52524E] dark:text-[#B8B5AA] leading-relaxed">
-              Questions adapt across Foundation, Grade Core, and Olympiad levels while measuring
-              both accuracy and seconds per problem to pinpoint whether a topic needs concept review
-              or faster mental execution.
+      {/* Editorial 3-Step Method with Staggered Scroll Reveals (All Subjects view) */}
+      {!isSubjectFiltered && (
+        <section className="space-y-8">
+          <DraftingRule />
+          <Reveal className="space-y-1.5">
+            <h2 className="font-display text-2xl font-semibold text-[#18181B] dark:text-[#F3F1EA]">
+              How ScholarQuest Builds Quantitative Fluency
+            </h2>
+            <p className="text-sm text-[#57564F] dark:text-[#A3A095] max-w-2xl">
+              Every diagnostic connects directly to interactive visual exploration and timed mental
+              speed drills across NCERT Classes 6, 7, 8, 9, and 10.
             </p>
           </Reveal>
 
-          <Reveal delay={0.08} className="space-y-2.5">
-            <p className="font-mono text-xs font-medium text-[#B45309] dark:text-[#F59E0B]">
-              02 · Visual Concept Labs
-            </p>
-            <h3 className="font-display text-lg font-semibold text-[#18181B] dark:text-[#F3F1EA]">
-              Manipulate Formulas Directly
-            </h3>
-            <p className="text-sm text-[#52524E] dark:text-[#B8B5AA] leading-relaxed">
-              Adjust alloy ratios, inspect first and second sequence differences, compress contact
-              area under force to observe Pascal pressure, and sweep longitude across Greenwich and
-              Indian Standard Time.
-            </p>
-          </Reveal>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
+            <Reveal delay={0} className="space-y-2.5">
+              <p className="font-mono text-xs font-medium text-[#B45309] dark:text-[#F59E0B]">
+                01 · Adaptive Diagnosis
+              </p>
+              <h3 className="font-display text-lg font-semibold text-[#18181B] dark:text-[#F3F1EA]">
+                Speed &amp; Accuracy Mapping
+              </h3>
+              <p className="text-sm text-[#52524E] dark:text-[#B8B5AA] leading-relaxed">
+                Questions adapt across Foundation, Grade Core, and Olympiad levels while measuring
+                both accuracy and seconds per problem to pinpoint whether a topic needs concept review
+                or faster mental execution.
+              </p>
+            </Reveal>
 
-          <Reveal delay={0.16} className="space-y-2.5">
-            <p className="font-mono text-xs font-medium text-[#B45309] dark:text-[#F59E0B]">
-              03 · Shortcuts &amp; Mastery
-            </p>
-            <h3 className="font-display text-lg font-semibold text-[#18181B] dark:text-[#F3F1EA]">
-              Track Growth &amp; Share Reports
-            </h3>
-            <p className="text-sm text-[#52524E] dark:text-[#B8B5AA] leading-relaxed">
-              Unlock milestone badges for perfect domain scores and 5-day study streaks, reinforce
-              mental tricks in 90-second sprints, and export a clean A4 mastery PDF for parents or
-              teachers.
-            </p>
-          </Reveal>
-        </div>
-      </section>
+            <Reveal delay={0.08} className="space-y-2.5">
+              <p className="font-mono text-xs font-medium text-[#B45309] dark:text-[#F59E0B]">
+                02 · Visual Concept Labs
+              </p>
+              <h3 className="font-display text-lg font-semibold text-[#18181B] dark:text-[#F3F1EA]">
+                Manipulate Formulas Directly
+              </h3>
+              <p className="text-sm text-[#52524E] dark:text-[#B8B5AA] leading-relaxed">
+                Adjust alloy ratios, inspect first and second sequence differences, compress contact
+                area under force to observe Pascal pressure, and sweep longitude across Greenwich and
+                Indian Standard Time.
+              </p>
+            </Reveal>
+
+            <Reveal delay={0.16} className="space-y-2.5">
+              <p className="font-mono text-xs font-medium text-[#B45309] dark:text-[#F59E0B]">
+                03 · Shortcuts &amp; Mastery
+              </p>
+              <h3 className="font-display text-lg font-semibold text-[#18181B] dark:text-[#F3F1EA]">
+                Track Growth &amp; Share Reports
+              </h3>
+              <p className="text-sm text-[#52524E] dark:text-[#B8B5AA] leading-relaxed">
+                Unlock milestone badges for perfect domain scores and 5-day study streaks, reinforce
+                mental tricks in 90-second sprints, and export a clean A4 mastery PDF for parents or
+                teachers.
+              </p>
+            </Reveal>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

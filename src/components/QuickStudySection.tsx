@@ -19,6 +19,7 @@ import {
 
 interface QuickStudySectionProps {
   progress: StudentProgress;
+  selectedSubject?: DomainId | 'all';
   onStartDomainTest: (domain: DomainId) => void;
   onInspectConcept: (conceptId: string, domain: DomainId) => void;
 }
@@ -44,6 +45,7 @@ function getUrgencyVisuals(topic: QuickStudyTopicCard) {
 
 export function QuickStudySection({
   progress,
+  selectedSubject = 'all',
   onStartDomainTest,
   onInspectConcept,
 }: QuickStudySectionProps) {
@@ -51,22 +53,32 @@ export function QuickStudySection({
   const { activeClass, combinedGrades } = useClassTrack();
   const [spinCount, setSpinCount] = useState(0);
   const [selection, setSelection] = useState<QuickStudySelection>(() =>
-    selectQuickStudyTopics(progress, activeClass, combinedGrades)
+    selectQuickStudyTopics(progress, activeClass, combinedGrades, {
+      domainFilter: selectedSubject,
+    })
   );
 
   useEffect(() => {
-    setSelection(selectQuickStudyTopics(progress, activeClass, combinedGrades));
-  }, [progress, activeClass, combinedGrades]);
+    setSelection(
+      selectQuickStudyTopics(progress, activeClass, combinedGrades, {
+        domainFilter: selectedSubject,
+      })
+    );
+  }, [progress, activeClass, combinedGrades, selectedSubject]);
 
   const handleShuffle = () => {
     const currentKeys = selection.topics.map((t) => t.key);
     setSelection(
       selectQuickStudyTopics(progress, activeClass, combinedGrades, {
         excludeKeys: currentKeys,
+        domainFilter: selectedSubject,
       })
     );
     setSpinCount((c) => c + 1);
   };
+
+  const subjectLabel =
+    selectedSubject !== 'all' ? DOMAIN_META[selectedSubject].shortName : null;
 
   return (
     <section
@@ -83,7 +95,7 @@ export function QuickStudySection({
             </span>
             <span aria-hidden="true">·</span>
             <span className="font-medium text-[#3F3E38] dark:text-[#D6D3C8]">
-              {selection.classLabel}
+              {subjectLabel ? `${selection.classLabel} · ${subjectLabel}` : selection.classLabel}
             </span>
             <span aria-hidden="true">·</span>
             <span className="font-mono tabular-nums">
@@ -94,12 +106,12 @@ export function QuickStudySection({
           </div>
 
           <h2 className="font-display text-2xl font-semibold text-[#18181B] dark:text-[#F3F1EA] [text-wrap:balance]">
-            Quick Study
+            {subjectLabel ? `Quick Study · ${subjectLabel}` : 'Quick Study'}
           </h2>
           <p className="text-xs sm:text-sm text-[#57564F] dark:text-[#A3A095] max-w-2xl">
             {selection.hasWeakAreas
-              ? `Three randomly sampled urgent topics from your ${selection.classLabel} weak areas to review and drill right now.`
-              : `No weak spots logged in ${selection.classLabel} yet — here are three priority syllabus topics to baseline first.`}
+              ? `Three randomly sampled urgent ${subjectLabel ? `${subjectLabel} ` : ''}topics from your ${selection.classLabel} weak areas to review and drill right now.`
+              : `No weak spots logged in ${selection.classLabel}${subjectLabel ? ` ${subjectLabel}` : ''} yet — here are priority syllabus topics to baseline first.`}
           </p>
         </div>
 
