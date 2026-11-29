@@ -8,6 +8,7 @@ import {
   HeatmapAccuracyBand,
   HeatmapSubTopicCell,
 } from '../utils/masteryHeatmap';
+import { DomainTrendSparkline } from './DomainTrendSparkline';
 
 interface SubjectMasteryHeatmapProps {
   progress: StudentProgress;
@@ -144,7 +145,7 @@ export function SubjectMasteryHeatmap({
             className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 items-start pb-4 last:pb-0 border-b last:border-b-0 border-[#EFECE5] dark:border-[#262924]"
           >
             {/* Left Domain Summary Column */}
-            <div className="lg:col-span-3 space-y-1 pt-0.5">
+            <div className="lg:col-span-3 space-y-1.5 pt-0.5">
               <div className="flex flex-wrap items-baseline justify-between lg:justify-start gap-x-2">
                 <h3 className="font-display text-base font-semibold text-[#18181B] dark:text-[#F3F1EA]">
                   {row.shortName}
@@ -174,6 +175,13 @@ export function SubjectMasteryHeatmap({
                     </span>
                   </>
                 )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span className="text-[10px] font-medium text-[#6B6A62] dark:text-[#8D8A7F] whitespace-nowrap">
+                  Last 5 sessions
+                </span>
+                <DomainTrendSparkline progress={progress} domain={row.domain} />
               </div>
             </div>
 

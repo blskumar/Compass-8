@@ -8,6 +8,7 @@ import {
   DomainVelocityEstimate,
   VelocityStatus,
 } from '../utils/learningVelocity';
+import { DomainTrendSparkline } from './DomainTrendSparkline';
 
 interface LearningVelocityModuleProps {
   progress: StudentProgress;
@@ -167,9 +168,12 @@ export function LearningVelocityModule({
                     </span>
                   </div>
 
-                  <p className="font-mono text-xl font-semibold text-[#18181B] dark:text-[#F3F1EA] tabular-nums">
-                    {dom.estimatedTimeLabel}
-                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-mono text-xl font-semibold text-[#18181B] dark:text-[#F3F1EA] tabular-nums">
+                      {dom.estimatedTimeLabel}
+                    </p>
+                    <DomainTrendSparkline progress={progress} domain={dom.domain} compact />
+                  </div>
 
                   <div className="space-y-1.5">
                     <div className="w-full h-1.5 bg-[#EAE7DF] dark:bg-[#262924] rounded-full overflow-hidden">
