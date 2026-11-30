@@ -1,11 +1,13 @@
 import { KnowledgeCheckpointQuestion } from '../data/knowledgeCheckpoints';
-import { DomainId, GradeLevel, StudentProgress } from '../types/aptitude';
+import { DOMAIN_META, DomainId, GradeLevel, StudentProgress } from '../types/aptitude';
 
 export const CHECKPOINT_HISTORY_STORAGE_PREFIX = 'compass8_checkpoint_history_v1';
 const MAX_CHECKPOINT_HISTORY_RECORDS = 200;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export type CheckpointOutcomeFilter = 'all' | 'correct' | 'review';
 export type CheckpointDomainFilter = 'all' | DomainId;
+export type CheckpointDateRangeFilter = 'all' | 'today' | '7d' | '30d' | '90d';
 export type ConceptMasteryLevel = 'Beginner' | 'Proficient' | 'Expert';
 export type CheckpointMasteryFilter = 'all' | ConceptMasteryLevel;
 
@@ -306,31 +308,86 @@ export function clearCheckpointHistory(userId?: string | null): void {
   }
 }
 
+export function matchesCheckpointDateRange(
+  answeredAt: number,
+  dateRange: CheckpointDateRangeFilter,
+  now: number = Date.now()
+): boolean {
+  if (dateRange === 'all') return true;
+  if (!Number.isFinite(answeredAt)) return false;
+
+  if (dateRange === 'today') {
+    const startOfToday = new Date(now);
+    startOfToday.setHours(0, 0, 0, 0);
+    return answeredAt >= startOfToday.getTime() && answeredAt <= now + MS_PER_DAY;
+  }
+
+  const days = dateRange === '7d' ? 7 : dateRange === '30d' ? 30 : 90;
+  return answeredAt >= now - days * MS_PER_DAY;
+}
+
 export function filterCheckpointHistory(
   records: KnowledgeCheckpointRecord[],
   filters: {
     domain?: CheckpointDomainFilter;
     outcome?: CheckpointOutcomeFilter;
     mastery?: CheckpointMasteryFilter;
+    dateRange?: CheckpointDateRangeFilter;
+    searchQuery?: string;
     masteryMap?: Map<string, ConceptMasteryInfo>;
+    now?: number;
   }
 ): KnowledgeCheckpointRecord[] {
   const domain = filters.domain ?? 'all';
   const outcome = filters.outcome ?? 'all';
   const mastery = filters.mastery ?? 'all';
-  const resolvedMasteryMap =
-    mastery !== 'all' ? (filters.masteryMap ?? buildConceptMasteryMap(records)) : null;
+  const dateRange = filters.dateRange ?? 'all';
+  const now = filters.now ?? Date.now();
+  const searchTokens = (filters.searchQuery ?? '')
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
+  const needsMasteryLookup = mastery !== 'all' || searchTokens.length > 0;
+  const resolvedMasteryMap = needsMasteryLookup
+    ? (filters.masteryMap ?? buildConceptMasteryMap(records))
+    : null;
 
   return records.filter((record) => {
     if (domain !== 'all' && record.domain !== domain) return false;
     if (outcome === 'correct' && !record.isCorrect) return false;
     if (outcome === 'review' && record.isCorrect) return false;
-    if (mastery !== 'all' && resolvedMasteryMap) {
-      const info = resolvedMasteryMap.get(
-        getCheckpointConceptKey(record.domain, record.conceptTitle)
-      );
-      if (!info || info.level !== mastery) return false;
+    if (!matchesCheckpointDateRange(record.answeredAt, dateRange, now)) return false;
+
+    const conceptKey = getCheckpointConceptKey(record.domain, record.conceptTitle);
+    const masteryInfo = resolvedMasteryMap?.get(conceptKey);
+
+    if (mastery !== 'all') {
+      if (!masteryInfo || masteryInfo.level !== mastery) return false;
     }
+
+    if (searchTokens.length > 0) {
+      const domainMeta = DOMAIN_META[record.domain];
+      const searchableText = [
+        record.conceptTitle,
+        record.prompt,
+        record.reinforcementNote,
+        record.selectedOption,
+        record.correctOption,
+        record.domain,
+        domainMeta.name,
+        domainMeta.shortName,
+        record.grade ? `class ${record.grade}` : '',
+        masteryInfo?.level ?? '',
+      ]
+        .join(' ')
+        .toLowerCase();
+
+      for (const token of searchTokens) {
+        if (!searchableText.includes(token)) return false;
+      }
+    }
+
     return true;
   });
 }

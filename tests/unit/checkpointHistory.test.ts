@@ -267,4 +267,77 @@ describe('Unit Tests: Knowledge Checkpoint History', () => {
     expect(filterCheckpointHistory(records, { mastery: 'Proficient', masteryMap })).toHaveLength(1);
     expect(filterCheckpointHistory(records, { mastery: 'Beginner', masteryMap })).toHaveLength(1);
   });
+
+  it('filters checkpoint history by search query and date range', () => {
+    const mathQ = getCheckpointBankForDomain('math')[0];
+    const scienceQ = getCheckpointBankForDomain('science')[0];
+    const socialQ = getCheckpointBankForDomain('social')[0];
+    const mentalQ = getCheckpointBankForDomain('mental')[0];
+
+    const now = new Date('2026-11-30T14:00:00Z').getTime();
+    const dayMs = 24 * 60 * 60 * 1000;
+
+    const records = [
+      createCheckpointRecord({
+        question: mathQ,
+        selectedIndex: mathQ.correctIndex,
+        milestoneCount: 4,
+        answeredAt: now - 30 * 60 * 1000, // Today (30m ago)
+      }),
+      createCheckpointRecord({
+        question: scienceQ,
+        selectedIndex: scienceQ.correctIndex,
+        milestoneCount: 4,
+        answeredAt: now - 3 * dayMs, // 3 days ago (within 7d)
+      }),
+      createCheckpointRecord({
+        question: socialQ,
+        selectedIndex: (socialQ.correctIndex + 1) % 4,
+        milestoneCount: 4,
+        answeredAt: now - 20 * dayMs, // 20 days ago (within 30d)
+      }),
+      createCheckpointRecord({
+        question: mentalQ,
+        selectedIndex: mentalQ.correctIndex,
+        milestoneCount: 4,
+        answeredAt: now - 120 * dayMs, // 120 days ago (outside 90d)
+      }),
+    ];
+
+    expect(filterCheckpointHistory(records, { dateRange: 'today', now })).toHaveLength(1);
+    expect(filterCheckpointHistory(records, { dateRange: '7d', now })).toHaveLength(2);
+    expect(filterCheckpointHistory(records, { dateRange: '30d', now })).toHaveLength(3);
+    expect(filterCheckpointHistory(records, { dateRange: '90d', now })).toHaveLength(3);
+    expect(filterCheckpointHistory(records, { dateRange: 'all', now })).toHaveLength(4);
+
+    // Search by concept title keyword (case-insensitive)
+    const mathFirstWord = mathQ.conceptTitle.split(/\s+/)[0];
+    const searchTitleResult = filterCheckpointHistory(records, {
+      searchQuery: mathFirstWord.toLowerCase(),
+      now,
+    });
+    expect(searchTitleResult.some((r) => r.checkpointId === mathQ.id)).toBe(true);
+
+    // Search by domain display label
+    expect(filterCheckpointHistory(records, { searchQuery: 'social studies', now })).toHaveLength(1);
+
+    // Combined domain + dateRange + searchQuery
+    expect(
+      filterCheckpointHistory(records, {
+        domain: 'science',
+        dateRange: '7d',
+        searchQuery: scienceQ.conceptTitle.slice(0, 6),
+        now,
+      })
+    ).toHaveLength(1);
+
+    expect(
+      filterCheckpointHistory(records, {
+        domain: 'science',
+        dateRange: 'today',
+        searchQuery: scienceQ.conceptTitle.slice(0, 6),
+        now,
+      })
+    ).toHaveLength(0);
+  });
 });

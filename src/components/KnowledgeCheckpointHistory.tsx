@@ -4,17 +4,23 @@ import {
   Award,
   BookOpen,
   BookOpenCheck,
+  Calendar,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Compass,
+  Filter,
+  RotateCcw,
+  Search,
   ShieldCheck,
   TrendingUp,
+  X,
   XCircle,
 } from 'lucide-react';
 import { DOMAIN_META, DomainId, StudentProgress } from '../types/aptitude';
 import {
   buildConceptMasteryMap,
+  CheckpointDateRangeFilter,
   CheckpointDomainFilter,
   CheckpointMasteryFilter,
   CheckpointOutcomeFilter,
@@ -35,12 +41,20 @@ interface KnowledgeCheckpointHistoryProps {
   onTakeCheckpoint?: (domain?: DomainId) => void;
 }
 
-const DOMAIN_FILTER_TABS: { id: CheckpointDomainFilter; label: string }[] = [
-  { id: 'all', label: 'All Subjects' },
+const DOMAIN_FILTER_OPTIONS: { id: CheckpointDomainFilter; label: string }[] = [
+  { id: 'all', label: 'All Domains' },
   { id: 'math', label: 'Math' },
   { id: 'science', label: 'Science' },
   { id: 'social', label: 'Social Studies' },
   { id: 'mental', label: 'Mental Ability' },
+];
+
+const DATE_RANGE_OPTIONS: { id: CheckpointDateRangeFilter; label: string }[] = [
+  { id: 'all', label: 'All Time' },
+  { id: 'today', label: 'Today' },
+  { id: '7d', label: 'Last 7 Days' },
+  { id: '30d', label: 'Last 30 Days' },
+  { id: '90d', label: 'Last 90 Days' },
 ];
 
 const MASTERY_FILTER_OPTIONS: { id: CheckpointMasteryFilter; label: string }[] = [
@@ -115,11 +129,29 @@ export function KnowledgeCheckpointHistory({
   onRefreshConcept,
   onTakeCheckpoint,
 }: KnowledgeCheckpointHistoryProps) {
+  const [searchQuery, setSearchQuery] = useState('');
   const [domainFilter, setDomainFilter] = useState<CheckpointDomainFilter>('all');
+  const [dateRangeFilter, setDateRangeFilter] = useState<CheckpointDateRangeFilter>('all');
   const [outcomeFilter, setOutcomeFilter] = useState<CheckpointOutcomeFilter>('all');
   const [masteryFilter, setMasteryFilter] = useState<CheckpointMasteryFilter>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [showAllRows, setShowAllRows] = useState(false);
+
+  const hasActiveFilters =
+    searchQuery.trim().length > 0 ||
+    domainFilter !== 'all' ||
+    dateRangeFilter !== 'all' ||
+    outcomeFilter !== 'all' ||
+    masteryFilter !== 'all';
+
+  const resetAllFilters = () => {
+    setSearchQuery('');
+    setDomainFilter('all');
+    setDateRangeFilter('all');
+    setOutcomeFilter('all');
+    setMasteryFilter('all');
+    setShowAllRows(false);
+  };
 
   const masteryMap = useMemo(
     () => buildConceptMasteryMap(records, progress),
@@ -135,11 +167,13 @@ export function KnowledgeCheckpointHistory({
     () =>
       filterCheckpointHistory(records, {
         domain: domainFilter,
+        dateRange: dateRangeFilter,
+        searchQuery,
         outcome: outcomeFilter,
         mastery: masteryFilter,
         masteryMap,
       }),
-    [records, domainFilter, outcomeFilter, masteryFilter, masteryMap]
+    [records, domainFilter, dateRangeFilter, searchQuery, outcomeFilter, masteryFilter, masteryMap]
   );
 
   const visibleRecords = showAllRows
@@ -257,6 +291,250 @@ export function KnowledgeCheckpointHistory({
         </div>
       </div>
 
+      {/* Search Bar & Domain / Date Range Dropdown Filters */}
+      <div className="px-6 py-4 bg-[#FAF9F5] dark:bg-[#151714] border-b border-[#EFECE5] dark:border-[#262924] space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center gap-3">
+          {/* Search Input */}
+          <div className="relative flex-1 min-w-0">
+            <label htmlFor="checkpoint-history-search" className="sr-only">
+              Search checkpoint history by concept, question, or note
+            </label>
+            <Search
+              className="w-4 h-4 text-[#78756C] dark:text-[#8D8A7F] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              id="checkpoint-history-search"
+              type="search"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setShowAllRows(false);
+              }}
+              placeholder="Search concepts, questions, or reinforcement notes..."
+              className="w-full min-h-[40px] pl-9 pr-9 py-2 text-xs sm:text-sm bg-white dark:bg-[#191B17] border border-[#D6D2C7] dark:border-[#32352E] rounded-md text-[#18181B] dark:text-[#F3F1EA] placeholder:text-[#78756C] dark:placeholder:text-[#8D8A7F] focus:outline-none focus:border-[#134E4A] dark:focus:border-[#2DD4BF] focus-visible:ring-2 focus-visible:ring-[#134E4A]/20 dark:focus-visible:ring-[#2DD4BF]/25 transition-colors"
+            />
+            {searchQuery.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setShowAllRows(false);
+                }}
+                aria-label="Clear search query"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded text-[#6B6A62] dark:text-[#9D9A8F] hover:text-[#18181B] dark:hover:text-[#F3F1EA] hover:bg-[#EFECE5] dark:hover:bg-[#262924] transition-colors cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          {/* Domain & Date Range Dropdowns */}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 shrink-0">
+            <div className="relative">
+              <label htmlFor="checkpoint-domain-filter" className="sr-only">
+                Filter checkpoint history by domain
+              </label>
+              <Filter
+                className="w-3.5 h-3.5 text-[#6B6A62] dark:text-[#8D8A7F] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <select
+                id="checkpoint-domain-filter"
+                value={domainFilter}
+                onChange={(e) => {
+                  setDomainFilter(e.target.value as CheckpointDomainFilter);
+                  setShowAllRows(false);
+                }}
+                className="w-full sm:w-auto min-w-[168px] min-h-[40px] appearance-none pl-8 pr-9 py-2 text-xs font-medium bg-white dark:bg-[#191B17] border border-[#D6D2C7] dark:border-[#32352E] rounded-md text-[#18181B] dark:text-[#F3F1EA] hover:border-[#B8B3A6] dark:hover:border-[#464A41] focus:outline-none focus:border-[#134E4A] dark:focus:border-[#2DD4BF] focus-visible:ring-2 focus-visible:ring-[#134E4A]/20 dark:focus-visible:ring-[#2DD4BF]/25 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                {DOMAIN_FILTER_OPTIONS.map((opt) => {
+                  const stats = opt.id !== 'all' ? domainCountsMap.get(opt.id) : null;
+                  const optionLabel =
+                    stats && stats.total > 0
+                      ? `${opt.label} (${stats.correct}/${stats.total})`
+                      : opt.label;
+                  return (
+                    <option
+                      key={opt.id}
+                      value={opt.id}
+                      className="bg-white dark:bg-[#191B17] text-[#18181B] dark:text-[#F3F1EA]"
+                    >
+                      {optionLabel}
+                    </option>
+                  );
+                })}
+              </select>
+              <ChevronDown
+                className="w-3.5 h-3.5 text-[#6B6A62] dark:text-[#8D8A7F] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+            </div>
+
+            <div className="relative">
+              <label htmlFor="checkpoint-date-filter" className="sr-only">
+                Filter checkpoint history by date range
+              </label>
+              <Calendar
+                className="w-3.5 h-3.5 text-[#6B6A62] dark:text-[#8D8A7F] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <select
+                id="checkpoint-date-filter"
+                value={dateRangeFilter}
+                onChange={(e) => {
+                  setDateRangeFilter(e.target.value as CheckpointDateRangeFilter);
+                  setShowAllRows(false);
+                }}
+                className="w-full sm:w-auto min-w-[152px] min-h-[40px] appearance-none pl-8 pr-9 py-2 text-xs font-medium bg-white dark:bg-[#191B17] border border-[#D6D2C7] dark:border-[#32352E] rounded-md text-[#18181B] dark:text-[#F3F1EA] hover:border-[#B8B3A6] dark:hover:border-[#464A41] focus:outline-none focus:border-[#134E4A] dark:focus:border-[#2DD4BF] focus-visible:ring-2 focus-visible:ring-[#134E4A]/20 dark:focus-visible:ring-[#2DD4BF]/25 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                {DATE_RANGE_OPTIONS.map((opt) => (
+                  <option
+                    key={opt.id}
+                    value={opt.id}
+                    className="bg-white dark:bg-[#191B17] text-[#18181B] dark:text-[#F3F1EA]"
+                  >
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="w-3.5 h-3.5 text-[#6B6A62] dark:text-[#8D8A7F] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Mastery Level Filter Row + Active Filter Status */}
+        {records.length > 0 && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            {/* Color-Coded Mastery Level Filter Controls */}
+            <div
+              role="group"
+              aria-label="Filter checkpoint history by mastery proficiency level"
+              className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto max-w-full min-w-0 w-fit"
+            >
+              {MASTERY_FILTER_OPTIONS.map((opt) => {
+                const isActive = masteryFilter === opt.id;
+                const count = opt.id === 'all' ? null : summary.masteryCounts[opt.id];
+                const activeStyle =
+                  opt.id === 'Expert'
+                    ? 'bg-emerald-700 dark:bg-emerald-600 text-white shadow-xs'
+                    : opt.id === 'Proficient'
+                      ? 'bg-sky-700 dark:bg-sky-600 text-white shadow-xs'
+                      : opt.id === 'Beginner'
+                        ? 'bg-amber-700 dark:bg-amber-600 text-white shadow-xs'
+                        : 'bg-white dark:bg-[#2C2F29] text-[#18181B] dark:text-[#F3F1EA] shadow-xs';
+
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setMasteryFilter(opt.id);
+                      setShowAllRows(false);
+                    }}
+                    aria-pressed={isActive}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                      isActive
+                        ? activeStyle
+                        : 'text-[#57564F] dark:text-[#9D9A8F] hover:text-[#18181B] dark:hover:text-[#F3F1EA]'
+                    }`}
+                  >
+                    <span>{opt.label}</span>
+                    {count !== null && (
+                      <span
+                        className={`font-mono text-[11px] tabular-nums ${
+                          isActive ? 'opacity-90' : 'text-[#6B6A62] dark:text-[#8D8A7F]'
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-3 text-xs text-[#57564F] dark:text-[#A3A095] shrink-0">
+              <span className="font-mono tabular-nums">
+                {filteredRecords.length} of {records.length}{' '}
+                {records.length === 1 ? 'record' : 'records'}
+              </span>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="inline-flex items-center gap-1 font-semibold text-[#134E4A] dark:text-[#2DD4BF] hover:underline underline-offset-4 whitespace-nowrap cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  Reset Filters
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Concise Mastery Insight Line */}
+        {records.length > 0 &&
+          (summary.masteredConcepts.length > 0 || summary.needsReviewConcepts.length > 0) && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-[#E8E5DC] dark:border-[#262924] text-xs">
+              <div className="space-y-1.5 min-w-0">
+                <p className="font-medium text-[#134E4A] dark:text-[#2DD4BF]">
+                  Recent Proficient &amp; Expert Concepts
+                </p>
+                {summary.masteredConcepts.length > 0 ? (
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                    {summary.masteredConcepts.slice(0, 3).map((concept) => (
+                      <span
+                        key={`${concept.domain}::${concept.conceptTitle}`}
+                        className="inline-flex items-center gap-1.5 text-[#3F3E38] dark:text-[#D6D3C8] min-w-0"
+                      >
+                        <span className="truncate max-w-[180px]">{concept.conceptTitle}</span>
+                        <MasteryTag
+                          level={concept.masteryLevel}
+                          summaryText={`${concept.masteryLevel} · ${concept.correctCount}/${concept.attempts} verified`}
+                        />
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[#52524E] dark:text-[#B8B5AA]">
+                    Answer a checkpoint correctly to reach Proficient or Expert mastery.
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5 min-w-0">
+                <p className="font-medium text-[#B45309] dark:text-[#FBBF24]">
+                  Concepts to Reinforce
+                </p>
+                {summary.needsReviewConcepts.length > 0 ? (
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                    {summary.needsReviewConcepts.slice(0, 3).map((concept) => (
+                      <span
+                        key={`${concept.domain}::${concept.conceptTitle}`}
+                        className="inline-flex items-center gap-1.5 text-[#3F3E38] dark:text-[#D6D3C8] min-w-0"
+                      >
+                        <span className="truncate max-w-[180px]">{concept.conceptTitle}</span>
+                        <MasteryTag
+                          level={concept.masteryLevel}
+                          summaryText={`${concept.masteryLevel} · ${concept.correctCount}/${concept.attempts} verified`}
+                        />
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[#52524E] dark:text-[#B8B5AA]">
+                    None flagged — all latest checkpoint attempts are verified.
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+      </div>
+
       {/* Empty State when No Checkpoints Answered Yet */}
       {records.length === 0 ? (
         <div className="p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
@@ -282,11 +560,15 @@ export function KnowledgeCheckpointHistory({
             {onTakeCheckpoint && (
               <button
                 type="button"
-                onClick={() => onTakeCheckpoint()}
+                onClick={() =>
+                  onTakeCheckpoint(domainFilter === 'all' ? undefined : domainFilter)
+                }
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#FAF9F6] bg-[#134E4A] dark:bg-[#0F766E] rounded-md hover:bg-[#0F3F3C] dark:hover:bg-[#0D9488] transition-colors whitespace-nowrap cursor-pointer"
               >
                 <BookOpenCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                Answer First Checkpoint
+                {domainFilter === 'all'
+                  ? 'Answer First Checkpoint'
+                  : `Try ${DOMAIN_META[domainFilter].shortName} Checkpoint`}
               </button>
             )}
             <button
@@ -301,165 +583,17 @@ export function KnowledgeCheckpointHistory({
         </div>
       ) : (
         <>
-          {/* Subject Filter, Mastery Tier Filter & Mastery Over Time Strip */}
-          <div className="px-6 py-4 bg-[#FAF9F5] dark:bg-[#151714] border-b border-[#EFECE5] dark:border-[#262924] space-y-4">
-            <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-              <div
-                role="tablist"
-                aria-label="Filter checkpoint history by subject"
-                className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto max-w-full min-w-0"
-              >
-                {DOMAIN_FILTER_TABS.map((tab) => {
-                  const isActive = domainFilter === tab.id;
-                  const stats = tab.id !== 'all' ? domainCountsMap.get(tab.id) : null;
-
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      onClick={() => {
-                        setDomainFilter(tab.id);
-                        setShowAllRows(false);
-                      }}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                        isActive
-                          ? 'bg-white dark:bg-[#2C2F29] text-[#18181B] dark:text-[#F3F1EA] shadow-xs'
-                          : 'text-[#57564F] dark:text-[#9D9A8F] hover:text-[#18181B] dark:hover:text-[#F3F1EA]'
-                      }`}
-                    >
-                      <span>{tab.label}</span>
-                      {stats && stats.total > 0 && (
-                        <span className="font-mono text-[11px] text-[#6B6A62] dark:text-[#8D8A7F] tabular-nums">
-                          {stats.correct}/{stats.total}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Color-Coded Mastery Level Filter Controls */}
-              <div
-                role="group"
-                aria-label="Filter checkpoint history by mastery proficiency level"
-                className="flex items-center gap-1 p-1 bg-[#EDEAE2] dark:bg-[#1E201C] rounded-md overflow-x-auto max-w-full min-w-0 shrink-0"
-              >
-                {MASTERY_FILTER_OPTIONS.map((opt) => {
-                  const isActive = masteryFilter === opt.id;
-                  const count = opt.id === 'all' ? null : summary.masteryCounts[opt.id];
-                  const activeStyle =
-                    opt.id === 'Expert'
-                      ? 'bg-emerald-700 dark:bg-emerald-600 text-white shadow-xs'
-                      : opt.id === 'Proficient'
-                        ? 'bg-sky-700 dark:bg-sky-600 text-white shadow-xs'
-                        : opt.id === 'Beginner'
-                          ? 'bg-amber-700 dark:bg-amber-600 text-white shadow-xs'
-                          : 'bg-white dark:bg-[#2C2F29] text-[#18181B] dark:text-[#F3F1EA] shadow-xs';
-
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => {
-                        setMasteryFilter(opt.id);
-                        setShowAllRows(false);
-                      }}
-                      aria-pressed={isActive}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                        isActive
-                          ? activeStyle
-                          : 'text-[#57564F] dark:text-[#9D9A8F] hover:text-[#18181B] dark:hover:text-[#F3F1EA]'
-                      }`}
-                    >
-                      <span>{opt.label}</span>
-                      {count !== null && (
-                        <span
-                          className={`font-mono text-[11px] tabular-nums ${
-                            isActive ? 'opacity-90' : 'text-[#6B6A62] dark:text-[#8D8A7F]'
-                          }`}
-                        >
-                          {count}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Concise Mastery Insight Line */}
-            {(summary.masteredConcepts.length > 0 || summary.needsReviewConcepts.length > 0) && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-[#E8E5DC] dark:border-[#262924] text-xs">
-                <div className="space-y-1.5 min-w-0">
-                  <p className="font-medium text-[#134E4A] dark:text-[#2DD4BF]">
-                    Recent Proficient &amp; Expert Concepts
-                  </p>
-                  {summary.masteredConcepts.length > 0 ? (
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                      {summary.masteredConcepts.slice(0, 3).map((concept) => (
-                        <span
-                          key={`${concept.domain}::${concept.conceptTitle}`}
-                          className="inline-flex items-center gap-1.5 text-[#3F3E38] dark:text-[#D6D3C8] min-w-0"
-                        >
-                          <span className="truncate max-w-[180px]">{concept.conceptTitle}</span>
-                          <MasteryTag
-                            level={concept.masteryLevel}
-                            summaryText={`${concept.masteryLevel} · ${concept.correctCount}/${concept.attempts} verified`}
-                          />
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-[#52524E] dark:text-[#B8B5AA]">
-                      Answer a checkpoint correctly to reach Proficient or Expert mastery.
-                    </p>
-                  )}
-                </div>
-
-                <div className="space-y-1.5 min-w-0">
-                  <p className="font-medium text-[#B45309] dark:text-[#FBBF24]">
-                    Concepts to Reinforce
-                  </p>
-                  {summary.needsReviewConcepts.length > 0 ? (
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                      {summary.needsReviewConcepts.slice(0, 3).map((concept) => (
-                        <span
-                          key={`${concept.domain}::${concept.conceptTitle}`}
-                          className="inline-flex items-center gap-1.5 text-[#3F3E38] dark:text-[#D6D3C8] min-w-0"
-                        >
-                          <span className="truncate max-w-[180px]">{concept.conceptTitle}</span>
-                          <MasteryTag
-                            level={concept.masteryLevel}
-                            summaryText={`${concept.masteryLevel} · ${concept.correctCount}/${concept.attempts} verified`}
-                          />
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-[#52524E] dark:text-[#B8B5AA]">
-                      None flagged — all latest checkpoint attempts are verified.
-                    </p>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
           {/* Filtered Log List */}
           {filteredRecords.length === 0 ? (
             <div className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <p className="text-xs sm:text-sm text-[#57564F] dark:text-[#A3A095]">
-                No checkpoint records match this subject, correctness, and mastery level filter.
+                {searchQuery.trim()
+                  ? `No checkpoint records match "${searchQuery.trim()}" with the current domain, date range, and mastery filters.`
+                  : 'No checkpoint records match the selected domain, date range, correctness, and mastery filters.'}
               </p>
               <button
                 type="button"
-                onClick={() => {
-                  setDomainFilter('all');
-                  setOutcomeFilter('all');
-                  setMasteryFilter('all');
-                }}
+                onClick={resetAllFilters}
                 className="text-xs font-semibold text-[#134E4A] dark:text-[#2DD4BF] hover:underline underline-offset-4 whitespace-nowrap self-start sm:self-auto cursor-pointer"
               >
                 Show All Checkpoints

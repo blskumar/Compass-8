@@ -44,6 +44,9 @@ import { AvatarCustomizerModule } from './AvatarCustomizerModule';
 import { AvatarPortrait } from './AvatarPortrait';
 import { BadgeSeal } from './BadgeSeal';
 import { DailyStreakTracker } from './DailyStreakTracker';
+import { DomainHeatmap } from './DomainHeatmap';
+import { DomainKnowledgeSummary } from './DomainKnowledgeSummary';
+import { DomainProficiencyRadar } from './DomainProficiencyRadar';
 import { KnowledgeCheckpointHistory } from './KnowledgeCheckpointHistory';
 import { LearningJournalModule } from './LearningJournalModule';
 import { LearningVelocityModule } from './LearningVelocityModule';
@@ -588,12 +591,40 @@ export function ProgressView({
         </div>
       </div>
 
+      {/* Domain Knowledge Summary (Recent Test Narrative) */}
+      <Reveal yOffset={12}>
+        <DomainKnowledgeSummary
+          progress={progress}
+          onStartDomainTest={onStartDomainTest}
+          onStartDiagnostic={onStartDiagnostic}
+          onRefreshConcept={onRefreshConcept}
+        />
+      </Reveal>
+
+      {/* Four-Domain Proficiency Radar (Recharts) */}
+      <Reveal yOffset={12}>
+        <DomainProficiencyRadar
+          progress={progress}
+          onStartDomainTest={onStartDomainTest}
+          onStartDiagnostic={onStartDiagnostic}
+        />
+      </Reveal>
+
       {/* Learning Velocity & Domain Mastery Forecast */}
       <Reveal yOffset={12}>
         <LearningVelocityModule
           progress={progress}
           onStartDomainTest={onStartDomainTest}
           onStartDiagnostic={onStartDiagnostic}
+        />
+      </Reveal>
+
+      {/* Domain Study Intensity Heatmap (Cold Spots Grid) */}
+      <Reveal yOffset={12}>
+        <DomainHeatmap
+          progress={progress}
+          onStartDomainTest={onStartDomainTest}
+          onRefreshConcept={onRefreshConcept}
         />
       </Reveal>
 
